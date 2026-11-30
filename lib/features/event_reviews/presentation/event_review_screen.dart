@@ -281,6 +281,8 @@ class _EventReviewScreenState extends ConsumerState<EventReviewScreen>
                 labelText: 'Nota sobre ${p.name} (opcional)',
               ),
               textCapitalization: TextCapitalization.sentences,
+              minLines: 1,
+              maxLines: 4,
               maxLength: 500,
             ),
             const SizedBox(height: AppSpacing.md),
