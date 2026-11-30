@@ -7,6 +7,19 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.51.0 — 30/11/2026
+
+### Novidades
+- **Avaliar escala.** Depois do culto, quem lidera dá de 1 a 5 em perguntas
+  como "O louvor fluiu?", escreve o que deu certo e o que melhorar e, se
+  quiser, avalia cada pessoa que serviu. Só a liderança daquele momento lê;
+  quem entrar na liderança depois não vê, e a equipe nunca vê.
+- **Avaliações na ficha do integrante**, com a média e as notas.
+
+### Melhorias
+- Os Sugeridos e o Copiloto de Escalas passam a considerar as avaliações,
+  com peso leve.
+
 ## 0.50.0 — 28/11/2026
 
 ### Novidades
