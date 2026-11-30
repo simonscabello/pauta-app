@@ -245,6 +245,18 @@ const leaderHelpFaq = <FaqEntry>[
         'link**.',
   ),
   FaqEntry(
+    question: 'Como avalio como foi o culto?',
+    answer: 'Depois que o culto começa, abra a escala e toque em **Avaliar '
+        'escala**, no fim da tela. Dê de 1 a 5 em cada pergunta, escreva o que '
+        'deu certo e o que melhorar e, se quiser, avalie cada pessoa que '
+        'serviu. Tudo é opcional.\n\n'
+        'Só quem lidera a equipe naquele momento lê a avaliação. Quem entrar '
+        'na liderança depois não vê, e a equipe nunca vê. Os números ajudam os '
+        '**Sugeridos** e o Copiloto de Escalas; os textos não saem do Pauta. '
+        'A média e as notas de cada pessoa ficam na ficha dela, em '
+        '**Integrantes**.',
+  ),
+  FaqEntry(
     question: 'Como uso as mesmas músicas de manhã e à noite?',
     answer: 'Nas músicas da escala, monte o primeiro culto. No culto que '
         'ficou vazio aparece **Copiar de Manhã**: as músicas vêm na mesma '

@@ -1,0 +1,352 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_status_colors.dart';
+import '../../../shared/widgets/app_choice_bar.dart';
+import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_group.dart';
+import '../../../shared/widgets/app_states.dart';
+import '../../../shared/widgets/app_submit_button.dart';
+import '../../../shared/widgets/form_scaffold.dart';
+import '../../../shared/widgets/section_header.dart';
+import '../../../shared/widgets/unsaved_changes_guard.dart';
+import '../../events/data/event_repository.dart';
+import '../data/event_review_repository.dart';
+import '../domain/event_review.dart';
+
+/// Avaliação da escala pela liderança: um termômetro por pergunta, um texto,
+/// e um termômetro e uma nota opcionais por escalado. As avaliações dos
+/// outros líderes da época aparecem embaixo, só leitura.
+class EventReviewScreen extends ConsumerStatefulWidget {
+  const EventReviewScreen({super.key, required this.eventId});
+
+  final String eventId;
+
+  @override
+  ConsumerState<EventReviewScreen> createState() => _EventReviewScreenState();
+}
+
+class _EventReviewScreenState extends ConsumerState<EventReviewScreen>
+    with UnsavedChangesTracker {
+  final _text = TextEditingController();
+  final _answers = <String, int>{};
+  final _scores = <String, int?>{};
+  final _notes = <String, TextEditingController>{};
+  bool _populated = false;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    for (final c in _notes.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  TextEditingController _noteFor(String id) =>
+      _notes.putIfAbsent(id, TextEditingController.new);
+
+  @override
+  String unsavedSignature() => [
+        _text.text.trim(),
+        (_answers.entries.map((e) => '${e.key}=${e.value}').toList()..sort())
+            .join(','),
+        (_scores.entries.map((e) => '${e.key}=${e.value}').toList()..sort())
+            .join(','),
+        (_notes.entries.map((e) => '${e.key}=${e.value.text.trim()}').toList()
+              ..sort())
+            .join(','),
+      ].join('|');
+
+  void _populate(EventReview? mine) {
+    _populated = true;
+    if (mine == null) return;
+    _answers.addAll(mine.answers);
+    _text.text = mine.text ?? '';
+    for (final p in mine.people) {
+      _scores[p.membershipId] = p.score;
+      _noteFor(p.membershipId).text = p.note ?? '';
+    }
+  }
+
+  Future<void> _save(List<({String id, String name})> people) async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final saved = await ref.read(eventReviewRepositoryProvider).save(
+        widget.eventId,
+        answers: _answers,
+        text: _text.text.trim(),
+        people: [
+          for (final p in people)
+            if (_scores[p.id] != null || _noteFor(p.id).text.trim().isNotEmpty)
+              ReviewPerson(
+                membershipId: p.id,
+                name: p.name,
+                score: _scores[p.id],
+                note: _noteFor(p.id).text.trim(),
+              ),
+        ],
+      );
+      ref.invalidate(eventReviewsProvider(widget.eventId));
+      ref.invalidate(memberReviewSummaryProvider);
+      if (!mounted) return;
+      markSaved();
+      context.pop();
+      showAppSnackBar(
+        context,
+        saved.others.isEmpty
+            ? 'Avaliação salva.'
+            : 'Avaliação salva. A liderança da época também lê.',
+        tone: AppTone.success,
+      );
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _delete() async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Apagar sua avaliação?',
+      message: 'Os termômetros, o texto e as notas de cada pessoa somem. '
+          'As avaliações dos outros líderes ficam.',
+      confirmLabel: 'Apagar avaliação',
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    try {
+      await ref.read(eventReviewRepositoryProvider).delete(widget.eventId);
+      ref.invalidate(eventReviewsProvider(widget.eventId));
+      ref.invalidate(memberReviewSummaryProvider);
+      if (!mounted) return;
+      markSaved();
+      context.pop();
+      showAppSnackBar(context, 'Avaliação apagada.');
+    } on ApiException catch (error) {
+      if (mounted) {
+        showAppSnackBar(context, error.message, tone: AppTone.danger);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reviewsAsync = ref.watch(eventReviewsProvider(widget.eventId));
+    final eventAsync = ref.watch(eventProvider(widget.eventId));
+    final appBar = AppBar(title: const Text('Avaliar escala'));
+
+    if (reviewsAsync.isLoading || eventAsync.isLoading) {
+      return const Scaffold(body: AppLoading());
+    }
+    final error = reviewsAsync.error ?? eventAsync.error;
+    if (error != null) {
+      return Scaffold(
+        appBar: appBar,
+        body: AppErrorState(
+          message: error is ApiException
+              ? error.message
+              : 'Não foi possível carregar a avaliação.',
+          onRetry: () {
+            ref.invalidate(eventReviewsProvider(widget.eventId));
+            ref.invalidate(eventProvider(widget.eventId));
+          },
+        ),
+      );
+    }
+
+    final data = reviewsAsync.requireValue;
+    final event = eventAsync.requireValue.data;
+    if (!data.canReview) {
+      return Scaffold(
+        appBar: appBar,
+        body: const AppEmptyState(
+          icon: Icons.thermostat_outlined,
+          title: 'Ainda não dá para avaliar',
+          message: 'A avaliação abre depois que o culto começa.',
+        ),
+      );
+    }
+    // Quem respondeu "não posso" não serviu: o servidor recusa avaliá-lo.
+    final seen = <String>{};
+    final people = [
+      for (final group in event.assignments)
+        for (final m in group.members)
+          if (event.confirmations[m.membershipId] != false &&
+              seen.add(m.membershipId))
+            (id: m.membershipId, name: m.displayName),
+    ];
+    if (!_populated) _populate(data.mine);
+    // Os campos de nota existem antes da foto inicial: senão, só abrir a
+    // tela já contaria como alteração.
+    for (final p in people) {
+      _noteFor(p.id);
+    }
+    markUnsavedBaseline();
+
+    return FormScaffold(
+      isDirty: hasUnsavedChanges,
+      appBar: AppBar(
+        title: const Text('Avaliar escala'),
+        actions: [
+          if (data.mine != null)
+            PopupMenuButton<String>(
+              tooltip: 'Mais opções',
+              onSelected: (_) => _delete(),
+              itemBuilder: (menuContext) => [
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Text(
+                    'Apagar minha avaliação',
+                    style: TextStyle(
+                      color: Theme.of(menuContext).colorScheme.error,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+      subtitle: 'Só quem lidera agora lê. Quem entrar na liderança depois '
+          'não vê, e a equipe nunca vê.',
+      bottomAction: AppSubmitButton(
+        label: 'Salvar avaliação',
+        loading: _saving,
+        onPressed: () => _save(people),
+      ),
+      children: [
+        for (final q in data.questions) ...[
+          Text(q.text, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: AppSpacing.sm),
+          _Thermometer(
+            value: _answers[q.key],
+            onChanged: (v) => setState(() {
+              if (v == null) {
+                _answers.remove(q.key);
+              } else {
+                _answers[q.key] = v;
+              }
+            }),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
+        Text(
+          '1 = ruim · 5 = ótimo. Pode pular a pergunta.',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        TextField(
+          controller: _text,
+          enabled: !_saving,
+          onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(
+            labelText: 'O que deu certo e o que melhorar (opcional)',
+          ),
+          textCapitalization: TextCapitalization.sentences,
+          minLines: 3,
+          maxLines: 6,
+          maxLength: 2000,
+        ),
+        if (people.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xl),
+          const SectionHeader(
+            title: 'Quem serviu',
+            subtitle: 'Opcional. Os números ajudam o Copiloto de Escalas a '
+                'sugerir; as notas não saem do Pauta.',
+          ),
+          for (final p in people) ...[
+            Text(p.name, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: AppSpacing.sm),
+            _Thermometer(
+              value: _scores[p.id],
+              onChanged: (v) => setState(() => _scores[p.id] = v),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: _noteFor(p.id),
+              enabled: !_saving,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: 'Nota sobre ${p.name} (opcional)',
+              ),
+              textCapitalization: TextCapitalization.sentences,
+              maxLength: 500,
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+        ],
+        if (_error != null) FormErrorBanner(message: _error!),
+        if (data.others.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xl),
+          for (final review in data.others) ...[
+            _OtherReview(review: review, questions: data.questions),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+/// O termômetro de 1 a 5. Tocar de novo no escolhido limpa.
+class _Thermometer extends StatelessWidget {
+  const _Thermometer({required this.value, required this.onChanged});
+
+  final int? value;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppChoiceBar<int>(
+      expanded: true,
+      // 0 não é opção: sem resposta, nenhum segmento fica aceso.
+      value: value ?? 0,
+      options: [
+        for (var i = 1; i <= 5; i++) AppChoice(value: i, label: '$i'),
+      ],
+      onChanged: (v) => onChanged(v == value ? null : v),
+    );
+  }
+}
+
+class _OtherReview extends StatelessWidget {
+  const _OtherReview({required this.review, required this.questions});
+
+  final EventReview review;
+  final List<ReviewQuestion> questions;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppGroup(
+      title: 'Avaliação de ${review.authorName}',
+      children: [
+        for (final q in questions)
+          if (review.answers[q.key] != null)
+            AppGroupRow(
+              title: q.text,
+              trailing: Text('${review.answers[q.key]}'),
+              showChevron: false,
+            ),
+        if ((review.text ?? '').isNotEmpty)
+          AppGroupRow(title: review.text!, showChevron: false),
+        for (final p in review.people)
+          AppGroupRow(
+            title: p.score == null ? p.name : '${p.name} · ${p.score}',
+            subtitle: p.note,
+            showChevron: false,
+          ),
+      ],
+    );
+  }
+}

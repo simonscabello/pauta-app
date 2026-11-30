@@ -21,6 +21,7 @@ import '../../../shared/widgets/position_icon.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/auth_models.dart';
+import '../../event_reviews/presentation/member_reviews_section.dart';
 import '../../invites/presentation/invite_actions.dart';
 import '../data/team_repository.dart';
 import '../domain/team_models.dart';
@@ -408,6 +409,11 @@ class _MemberFormScreenState extends ConsumerState<MemberFormScreen>
             }),
           ),
         ],
+        if (widget.isEditing)
+          MemberReviewsSection(
+            teamId: widget.teamId,
+            membershipId: widget.member!.id,
+          ),
         const SizedBox(height: AppSpacing.xxl),
         if (_error != null) FormErrorBanner(message: _error!),
         if (!widget.isEditing)

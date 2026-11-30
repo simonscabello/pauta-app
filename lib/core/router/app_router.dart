@@ -17,6 +17,7 @@ import '../../features/assignments/presentation/assignment_form_screen.dart';
 import '../../features/events/presentation/agenda_screen.dart';
 import '../../features/copilots/presentation/schedule_copilot_screen.dart';
 import '../../features/events/presentation/event_detail_screen.dart';
+import '../../features/event_reviews/presentation/event_review_screen.dart';
 import '../../features/events/presentation/event_history_screen.dart';
 import '../../features/events/presentation/event_form_screen.dart';
 import '../../features/events/presentation/main_shell.dart';
@@ -509,6 +510,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'historico',
                     builder: (_, state) => EventHistoryScreen(
+                      eventId: state.pathParameters['eventId']!,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'avaliacao',
+                    onExit: confirmLeaveIfUnsaved,
+                    builder: (_, state) => EventReviewScreen(
+                      // Outra escala é outro formulário, não o mesmo estado.
+                      key: ValueKey(state.pathParameters['eventId']),
                       eventId: state.pathParameters['eventId']!,
                     ),
                   ),

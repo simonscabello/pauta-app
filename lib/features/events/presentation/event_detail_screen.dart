@@ -585,9 +585,22 @@ class _EventDetailBody extends StatelessWidget {
                 myMembershipId: myMembershipId,
               ),
               const SizedBox(height: AppSpacing.xl),
+              // Só a liderança, e só depois do culto: a avaliação é de quem
+              // lidera (docs/produto/avaliacoes.md).
+              if (canManage && !event.isDraft && !event.acceptsConfirmation)
+                _FooterLink(
+                  onPressed: () =>
+                      context.push('/agenda/${event.id}/avaliacao'),
+                  icon: Icons.thermostat_outlined,
+                  label: 'Avaliar escala',
+                ),
               // Para a equipe inteira, e não dentro do menu de quem lidera:
               // "quem me tirou da escala?" é pergunta de quem foi tirado.
-              _HistoryLink(eventId: event.id),
+              _FooterLink(
+                onPressed: () => context.push('/agenda/${event.id}/historico'),
+                icon: Icons.history_rounded,
+                label: 'Histórico de alterações',
+              ),
             ],
           ),
         ),
@@ -596,12 +609,18 @@ class _EventDetailBody extends StatelessWidget {
   }
 }
 
-/// Porta do histórico, discreta e no fim da tela: ela não compete com a
-/// escala em si, que é o que se abre para ver.
-class _HistoryLink extends StatelessWidget {
-  const _HistoryLink({required this.eventId});
+/// Porta discreta no fim da tela (histórico, avaliação): ela não compete
+/// com a escala em si, que é o que se abre para ver.
+class _FooterLink extends StatelessWidget {
+  const _FooterLink({
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+  });
 
-  final String eventId;
+  final VoidCallback onPressed;
+  final IconData icon;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -610,9 +629,9 @@ class _HistoryLink extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: TextButton.icon(
-        onPressed: () => context.push('/agenda/$eventId/historico'),
-        icon: const Icon(Icons.history_rounded, size: 18),
-        label: const Text('Histórico de alterações'),
+        onPressed: onPressed,
+        icon: Icon(icon, size: 18),
+        label: Text(label),
         style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
       ),
     );
