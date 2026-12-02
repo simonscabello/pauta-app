@@ -7,6 +7,22 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.52.0 — 02/12/2026
+
+### Novidades
+- **Avisos pelo WhatsApp.** Em Perfil › Avisos pelo WhatsApp, toque em
+  Ativar e envie a mensagem que abre na conversa com o Pauta. Você recebe o
+  aviso quando uma escala sua é publicada, um lembrete se ainda não
+  respondeu e outro na véspera, e responde **Confirmo** ou **Não posso** ali
+  mesmo. Para parar, desligue no Perfil ou responda SAIR.
+
+### Correções
+- Em Avaliar escala, a nota de cada pessoa quebra a linha em vez de cortar.
+
+### Removido
+- O envio da escala ao grupo do WhatsApp pelo número do Pauta. O botão de
+  compartilhar continua.
+
 ## 0.51.0 — 30/11/2026
 
 ### Novidades
