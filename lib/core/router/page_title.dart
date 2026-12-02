@@ -43,7 +43,6 @@ String pageTitleFor(String path) {
     ['equipe', 'sugestoes'] => 'Sugestões',
     ['equipe', 'sugestoes', _] => 'Sugestão',
     ['equipe', 'convites'] => 'Convites',
-    ['equipe', 'whatsapp'] => 'Grupo do WhatsApp',
     ['equipe', 'cultos'] => 'Cultos da igreja',
     ['equipe', 'funcoes'] => 'Funções',
     ['equipe', 'momentos'] => 'Momentos do culto',

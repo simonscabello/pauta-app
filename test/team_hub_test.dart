@@ -9,14 +9,11 @@ import 'package:louvor_app/features/suggestions/data/suggestion_repository.dart'
 import 'package:louvor_app/features/team/data/team_repository.dart';
 import 'package:louvor_app/features/team/domain/team_models.dart';
 import 'package:louvor_app/features/team/presentation/team_hub_screen.dart';
-import 'package:louvor_app/features/whatsapp/data/whatsapp_repository.dart';
-import 'package:louvor_app/features/whatsapp/domain/team_whatsapp.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A aba Equipe é um menu por assunto, e o que cada um vê depende do papel.
 /// O que se trava aqui: quem não lidera vê só o que pode abrir (e nenhum grupo
-/// vazio), quem lidera vê os quatro grupos, e a linha do WhatsApp segue o
-/// servidor.
+/// vazio) e quem lidera vê os quatro grupos.
 void main() {
   const members = [
     Member(
@@ -55,7 +52,6 @@ void main() {
       'Participação',
       'Configurações',
       'Dados da equipe',
-      'Grupo do WhatsApp',
     ]) {
       expect(find.text(texto), findsNothing, reason: texto);
     }
@@ -80,20 +76,6 @@ void main() {
     ]) {
       expect(find.text(texto), findsOneWidget, reason: texto);
     }
-    // O envio pelo WhatsApp está desligado no servidor.
-    expect(find.text('Grupo do WhatsApp'), findsNothing);
-  });
-
-  testWidgets('a linha do WhatsApp aparece com o envio ligado',
-      (tester) async {
-    await _pumpHub(
-      tester,
-      role: 'OWNER',
-      members: members,
-      whatsApp: const TeamWhatsApp(available: true, connected: true),
-    );
-
-    expect(find.text('Grupo do WhatsApp'), findsOneWidget);
   });
 }
 
@@ -101,7 +83,6 @@ Future<void> _pumpHub(
   WidgetTester tester, {
   required String role,
   required List<Member> members,
-  TeamWhatsApp whatsApp = TeamWhatsApp.off,
 }) async {
   tester.view.physicalSize = const Size(400, 2000);
   tester.view.devicePixelRatio = 1.0;
@@ -138,7 +119,6 @@ Future<void> _pumpHub(
         ),
         membersProvider.overrideWith((ref, _) async => members),
         openSuggestionCountProvider.overrideWith((ref, _) async => 0),
-        teamWhatsAppProvider.overrideWith((ref, _) async => whatsApp),
       ],
       child: MaterialApp(
         theme: AppTheme.light,

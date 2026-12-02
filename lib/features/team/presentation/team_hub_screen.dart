@@ -15,7 +15,6 @@ import '../../auth/application/auth_controller.dart';
 import '../../onboarding/domain/member_tour.dart';
 import '../../onboarding/presentation/tour_target.dart';
 import '../../suggestions/data/suggestion_repository.dart';
-import '../../whatsapp/data/whatsapp_repository.dart';
 import '../data/team_repository.dart';
 import '../domain/team_models.dart';
 
@@ -56,11 +55,6 @@ class TeamHubScreen extends ConsumerWidget {
     final members = ref.watch(membersProvider(teamId)).valueOrNull;
     final birthdays =
         members == null ? null : _birthdayRow(context, members, canManage);
-    // A linha só existe com o envio pelo WhatsApp ligado no servidor. Enquanto
-    // carrega, ou se a consulta falhar, ela não aparece -- é a última do
-    // grupo, então nenhuma outra muda de lugar por causa dela.
-    final whatsApp =
-        canManage ? ref.watch(teamWhatsAppProvider(teamId)).valueOrNull : null;
 
     return Scaffold(
       body: SafeArea(
@@ -220,15 +214,6 @@ class TeamHubScreen extends ConsumerWidget {
                               subtitle: 'Nome e assistentes de IA',
                               onTap: () => context.push('/equipe/dados'),
                             ),
-                            if (whatsApp != null && whatsApp.available)
-                              AppGroupRow(
-                                icon: Icons.chat_outlined,
-                                title: 'Grupo do WhatsApp',
-                                subtitle: whatsApp.group != null
-                                    ? 'Vinculado: ${whatsApp.group!.label}'
-                                    : 'Mandar a escala para o grupo pelo Pauta',
-                                onTap: () => context.push('/equipe/whatsapp'),
-                              ),
                           ],
                         ),
                       ],
