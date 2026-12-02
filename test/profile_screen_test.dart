@@ -10,6 +10,8 @@ import 'package:louvor_app/features/auth/application/biometric_service.dart';
 import 'package:louvor_app/features/auth/domain/auth_models.dart';
 import 'package:louvor_app/features/auth/domain/biometric_texts.dart';
 import 'package:louvor_app/features/profile/presentation/profile_screen.dart';
+import 'package:louvor_app/features/whatsapp/data/whatsapp_repository.dart';
+import 'package:louvor_app/features/whatsapp/domain/whatsapp_link.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -189,6 +191,7 @@ Future<void> _pumpPerfil(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        whatsAppLinkProvider.overrideWith((ref) async => WhatsAppLink.off),
         if (biometricResult != null)
           biometricsAvailableProvider.overrideWith((ref) async => true),
         authControllerProvider.overrideWith(

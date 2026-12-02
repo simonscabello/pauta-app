@@ -59,6 +59,7 @@ import '../../features/team/presentation/workload_report_screen.dart';
 import '../../shared/widgets/unsaved_changes_guard.dart';
 import 'page_title.dart';
 import '../../features/unavailability/presentation/team_unavailability_screen.dart';
+import '../../features/whatsapp/presentation/whatsapp_settings_screen.dart';
 
 /// `AAAA-MM-DD` da barra de endereço. Inválida ou ausente vira nulo: a tela
 /// cai no seu próprio padrão em vez de abrir num dia que ninguém escolheu.
@@ -593,6 +594,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'ajuda',
                 builder: (_, __) => const HelpScreen(),
+              ),
+              GoRoute(
+                path: 'whatsapp',
+                builder: (_, __) => const WhatsAppSettingsScreen(),
               ),
             ],
           ),

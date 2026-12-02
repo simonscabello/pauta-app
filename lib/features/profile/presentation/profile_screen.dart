@@ -25,6 +25,7 @@ import '../../events/application/offline_sync_coordinator.dart';
 import '../../team/data/team_repository.dart';
 import '../../onboarding/domain/member_tour.dart';
 import '../../onboarding/presentation/tour_target.dart';
+import '../../whatsapp/data/whatsapp_repository.dart';
 import 'profile_photo.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -40,6 +41,10 @@ class ProfileScreen extends ConsumerWidget {
     if (user == null) {
       return const Scaffold(body: SizedBox.shrink());
     }
+
+    // A linha só existe com o envio pelo WhatsApp ligado no servidor. Enquanto
+    // carrega, ou se a consulta falhar, ela não aparece -- é a última do grupo.
+    final whatsApp = ref.watch(whatsAppLinkProvider).valueOrNull;
 
     return Scaffold(
       body: SafeArea(
@@ -132,6 +137,14 @@ class ProfileScreen extends ConsumerWidget {
                         if (PushService.isSupported ||
                             PushService.needsInstallForPush)
                           const _PushNotificationsRow(),
+                        if (whatsApp != null && whatsApp.available)
+                          AppGroupRow(
+                            icon: Icons.chat_outlined,
+                            title: 'Avisos pelo WhatsApp',
+                            subtitle:
+                                whatsApp.isLinked ? 'Ligado' : 'Desligado',
+                            onTap: () => context.push('/perfil/whatsapp'),
+                          ),
                       ],
                     ),
 

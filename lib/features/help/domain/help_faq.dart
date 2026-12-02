@@ -125,6 +125,17 @@ const helpFaq = <FaqEntry>[
         'publicadas pelos líderes geram aviso.',
   ),
   FaqEntry(
+    question: 'Como recebo os avisos pelo WhatsApp?',
+    answer: 'Abra **Perfil › Avisos pelo WhatsApp** e toque em **Ativar**. '
+        'O WhatsApp abre numa conversa com o Pauta com a mensagem pronta: é '
+        'só enviar para ligar os avisos.\n\n'
+        'Você recebe aviso quando uma escala sua for publicada, lembrete se '
+        'ainda não respondeu e lembrete na véspera, e pode responder '
+        '**Confirmo** ou **Não posso** direto na conversa.\n\n'
+        'Para parar, abra **Perfil › Avisos pelo WhatsApp** e toque em '
+        '**Desligar**, ou responda **SAIR** no WhatsApp.',
+  ),
+  FaqEntry(
     question: 'Posso fazer parte de mais de uma equipe?',
     answer: 'Sim. A mesma conta pode participar de mais de uma equipe. Quando '
         'isso acontece, o nome da equipe aparece no topo de **Início** e da '

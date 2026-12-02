@@ -59,6 +59,7 @@ String pageTitleFor(String path) {
     ['perfil', 'assistentes'] => 'Assistentes de IA',
     ['perfil', 'assistentes', 'nova'] => 'Nova chave',
     ['perfil', 'ajuda'] => 'Ajuda',
+    ['perfil', 'whatsapp'] => 'Avisos pelo WhatsApp',
     _ => 'Pauta',
   };
   return nome == 'Pauta' ? 'Pauta' : '$nome · Pauta';
