@@ -7,6 +7,13 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.53.1 — 03/12/2026
+
+### Melhorias
+- Na escala, depois de confirmar presença ou o ensaio, a resposta vira um
+  selo discreto (**Confirmado**, **Você vai**) no quadro do topo, no lugar
+  dos dois quadros verdes. Toque no selo para mudar a resposta.
+
 ## 0.53.0 — 03/12/2026
 
 ### Novidades

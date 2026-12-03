@@ -83,11 +83,14 @@ const helpFaq = <FaqEntry>[
         '**Não posso**.\n\n'
         'Se você tocar em **Não posso**, quem lidera recebe o aviso e procura '
         'alguém no seu lugar. Você continua na escala até ser substituído.\n\n'
-        'Dá para mudar a resposta na mesma faixa até o culto começar. A equipe '
+        'Depois de confirmar, a linha dos cultos no topo da escala mostra '
+        '**Confirmado**. Toque nela para mudar a resposta até o culto '
+        'começar. A equipe '
         'vê quem confirmou e quem não pode. Quem não respondeu recebe um '
         'lembrete dois dias antes.\n\n'
         'Se a escala tem ensaio, logo abaixo aparece **Você vai ao ensaio?**, '
-        'com **Vou** e **Não vou**.\n\n'
+        'com **Vou** e **Não vou**. Quem vai vê **Você vai** na linha do '
+        'ensaio, e toca nela para mudar.\n\n'
         'Sem internet, a resposta ao culto ou ao ensaio fica no aparelho. '
         'Você pode trocar ou desfazer a escolha enquanto ela aguarda envio.',
   ),

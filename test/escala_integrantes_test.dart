@@ -222,11 +222,20 @@ void main() {
         souEu: 'm0',
         papel: 'MEMBER',
       );
-      expect(find.text('Você confirmou presença'), findsOneWidget);
+      // A resposta "sim" é um selo no cartão de fatos, e não uma faixa.
+      expect(find.text('Você confirmou presença'), findsNothing);
+      expect(find.text('Confirmado'), findsOneWidget);
       expect(find.byTooltip('Confirmou presença'), findsOneWidget);
       expect(find.text('Não pode'), findsOneWidget);
       // Trocar gente é de quem lidera.
       expect(find.text('Substituir Bruno'), findsNothing);
+
+      // Tocar no selo deixa mudar de ideia, com o mesmo aviso de antes.
+      await tester.tap(find.text('Confirmado'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Não posso mais'));
+      await tester.pumpAndSettle();
+      expect(find.text('Avisar que você não pode?'), findsOneWidget);
     });
 
     testWidgets('quem lidera vê a recusa com o atalho para substituir',

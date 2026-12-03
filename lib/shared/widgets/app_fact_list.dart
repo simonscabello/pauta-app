@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_status_colors.dart';
 import 'app_card.dart';
 
 /// Um fato de [AppFactList]: rótulo à esquerda, valor em destaque à direita.
@@ -11,6 +12,8 @@ class AppFact {
     required this.icon,
     this.hint,
     this.highlight = false,
+    this.status,
+    this.onTap,
   });
 
   final String label;
@@ -24,6 +27,13 @@ class AppFact {
 
   /// Valor e ícone na cor da marca — o que é decisão da equipe, ou sobre você.
   final bool highlight;
+
+  /// Uma resposta já dada sobre este fato ("Confirmado"), num selo verde
+  /// embaixo do valor: o que já está resolvido não ganha uma faixa própria.
+  final String? status;
+
+  /// Toque na linha (mudar a resposta do [status]).
+  final VoidCallback? onTap;
 }
 
 /// Os fatos que respondem à primeira pergunta de uma tela, um por linha.
@@ -82,14 +92,15 @@ class _FactRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final multiline = fact.value.contains('\n') || fact.hint != null;
+    final multiline =
+        fact.value.contains('\n') || fact.hint != null || fact.status != null;
 
     final valueStyle = theme.textTheme.titleMedium?.copyWith(
       fontWeight: FontWeight.w700,
       color: fact.highlight ? scheme.primary : scheme.onSurface,
     );
 
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.md,
@@ -150,12 +161,51 @@ class _FactRow extends StatelessWidget {
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
+                  if (fact.status != null) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    _StatusBadge(label: fact.status!, tappable: fact.onTap != null),
+                  ],
                 ],
               ),
             ),
           ),
         ],
       ),
+    );
+    if (fact.onTap == null) return row;
+    return InkWell(onTap: fact.onTap, child: row);
+  }
+}
+
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.label, required this.tappable});
+
+  final String label;
+  final bool tappable;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = AppStatusColors.of(context).success.foreground;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.check_circle_rounded, size: 16, color: color),
+        const SizedBox(width: AppSpacing.xs),
+        Flexible(
+          child: Text(
+            label,
+            textAlign: TextAlign.end,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        if (tappable)
+          Icon(Icons.expand_more_rounded, size: 18, color: color),
+      ],
     );
   }
 }

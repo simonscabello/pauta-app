@@ -18,6 +18,7 @@ import '../../../shared/widgets/app_detail_header.dart';
 import '../../../shared/widgets/app_fact_list.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_notice.dart';
+import '../../../shared/widgets/app_options_sheet.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/cache_stamp_banner.dart';
@@ -466,7 +467,7 @@ class _PublishBarState extends ConsumerState<_PublishBar> {
   }
 }
 
-class _EventDetailBody extends StatelessWidget {
+class _EventDetailBody extends ConsumerWidget {
   const _EventDetailBody({
     required this.event,
     required this.myMembershipId,
@@ -482,10 +483,28 @@ class _EventDetailBody extends StatelessWidget {
   final DateTime? cachedAt;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final timezone =
         event.timezone.isEmpty ? 'America/Sao_Paulo' : event.timezone;
     final youPositions = event.personalRolesFor(myMembershipId);
+    // Resposta "sim" já enviada vira selo no cartão de fatos; a pergunta, o
+    // "não posso" e a resposta na fila continuam como faixa, porque pedem
+    // atenção.
+    final queued = ref.watch(attendanceQueueProvider);
+    bool settledYes(AttendanceKind kind, bool? answer) =>
+        answer == true && queued[(event.id, kind)]?.answer == null;
+    final serviceConfirmed = event.acceptsConfirmation &&
+        youPositions.isNotEmpty &&
+        settledYes(
+          AttendanceKind.service,
+          event.confirmations[myMembershipId],
+        );
+    final rehearsalGoing = event.acceptsRehearsalAnswer &&
+        youPositions.isNotEmpty &&
+        settledYes(
+          AttendanceKind.rehearsal,
+          event.rehearsalAttendance[myMembershipId],
+        );
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -511,6 +530,8 @@ class _EventDetailBody extends StatelessWidget {
                 event: event,
                 timezone: timezone,
                 youPositions: youPositions,
+                serviceConfirmed: serviceConfirmed,
+                rehearsalGoing: rehearsalGoing,
               ),
               const SizedBox(height: AppSpacing.xl),
               // **Conflito antes de tudo.** A faixa ficava abaixo das músicas,
@@ -527,7 +548,9 @@ class _EventDetailBody extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xl),
               ],
               AttendanceErrors(event.id),
-              if (event.acceptsConfirmation && youPositions.isNotEmpty) ...[
+              if (event.acceptsConfirmation &&
+                  youPositions.isNotEmpty &&
+                  !serviceConfirmed) ...[
                 _PresenceBand(
                   event: event,
                   answer: event.confirmations[myMembershipId],
@@ -535,7 +558,9 @@ class _EventDetailBody extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xl),
               ],
-              if (event.acceptsRehearsalAnswer && youPositions.isNotEmpty) ...[
+              if (event.acceptsRehearsalAnswer &&
+                  youPositions.isNotEmpty &&
+                  !rehearsalGoing) ...[
                 _RehearsalBand(
                   event: event,
                   timezone: timezone,
@@ -558,7 +583,7 @@ class _EventDetailBody extends StatelessWidget {
                     _DeclinedBand(event: event, person: p, canManage: canManage),
                     const SizedBox(height: AppSpacing.xl),
                   ],
-              _EventNotes(event: event),
+              _EventNotes(event: event, myMembershipId: myMembershipId),
               // **O repertório vem antes da equipe.** É o que traz o músico a
               // esta tela — a cifra, o tom, a ordem —, e atrás da manchete e
               // da lista de nomes ele começava fora da tela. "Onde eu entro"
@@ -638,19 +663,27 @@ class _FooterLink extends StatelessWidget {
 /// lista de fatos responde, na ordem, **quando é o culto, quando é o ensaio e
 /// onde você entra** — a frase "Domingo 09h, você, guitarra, ensaio sábado 19h"
 /// que é a razão de o app existir. Sem você na escala, a coluna não existe.
-class _EventHeader extends StatelessWidget {
+class _EventHeader extends ConsumerWidget {
   const _EventHeader({
     required this.event,
     required this.timezone,
     required this.youPositions,
+    this.serviceConfirmed = false,
+    this.rehearsalGoing = false,
   });
 
   final Event event;
   final String timezone;
   final List<String> youPositions;
 
+  /// Você confirmou o culto: selo na linha dos cultos, e tocar muda.
+  final bool serviceConfirmed;
+
+  /// Você vai ao ensaio: selo na linha do ensaio, e tocar muda.
+  final bool rehearsalGoing;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final hasLocation = event.location?.isNotEmpty ?? false;
@@ -689,6 +722,10 @@ class _EventHeader extends StatelessWidget {
                   services.isEmpty ? event.startsAt : services.first.startsAt,
                   timezone,
                 ),
+                status: serviceConfirmed ? 'Confirmado' : null,
+                onTap: serviceConfirmed
+                    ? () => changeServiceAnswer(context, ref, event)
+                    : null,
               )
             else
               AppFact(
@@ -705,6 +742,10 @@ class _EventHeader extends StatelessWidget {
                       timezone,
                     ),
                 ].join('\n'),
+                status: serviceConfirmed ? 'Confirmado' : null,
+                onTap: serviceConfirmed
+                    ? () => changeServiceAnswer(context, ref, event)
+                    : null,
               ),
             AppFact(
               icon: Icons.schedule_rounded,
@@ -712,6 +753,10 @@ class _EventHeader extends StatelessWidget {
               value: rehearsalAt == null
                   ? 'Sem ensaio'
                   : formatRehearsalTime(rehearsalAt, event.startsAt, timezone),
+              status: rehearsalGoing ? 'Você vai' : null,
+              onTap: rehearsalGoing
+                  ? () => changeRehearsalAnswer(context, ref, event, timezone)
+                  : null,
             ),
             if (youPositions.isNotEmpty)
               AppFact(
@@ -736,16 +781,21 @@ class _EventHeader extends StatelessWidget {
 /// lado do texto deixava a linha ambígua -- podia ser tema visual da escala,
 /// e o que ela diz é como a equipe combinou de se vestir.
 class _EventNotes extends StatelessWidget {
-  const _EventNotes({required this.event});
+  const _EventNotes({required this.event, this.myMembershipId});
 
   final Event event;
+  final String? myMembershipId;
 
   @override
   Widget build(BuildContext context) {
     final hasPalette = event.colorPalette?.isNotEmpty ?? false;
     final hasNotes = event.notes?.isNotEmpty ?? false;
     final hasRehearsal = event.rehearsalNotes?.isNotEmpty ?? false;
-    final attendance = event.rehearsalAttendanceSummary;
+    // Só você respondeu: o selo "Você vai" no cartão de fatos já diz isso.
+    final attendance = event.rehearsalAttendance.keys
+            .every((id) => id == myMembershipId)
+        ? null
+        : event.rehearsalAttendanceSummary;
     if (!hasPalette && !hasNotes && !hasRehearsal && attendance == null) {
       return const SizedBox.shrink();
     }
@@ -851,6 +901,100 @@ class YouAssignmentBanner extends StatelessWidget {
       YouHighlight(positionNames: positionNames);
 }
 
+/// Responde à presença no culto. "Não posso" pergunta antes: avisa quem
+/// lidera.
+Future<void> respondToService(
+  BuildContext context,
+  WidgetRef ref,
+  String eventId,
+  bool confirmed,
+) async {
+  final queue = ref.read(attendanceQueueProvider.notifier);
+  if (!confirmed) {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Avisar que você não pode?',
+      message: 'Quem lidera recebe o aviso e procura alguém no seu lugar. '
+          'Você continua na escala até ser substituído.',
+      confirmLabel: 'Avisar que não posso',
+      cancelLabel: 'Voltar',
+    );
+    if (!ok || !context.mounted) return;
+  }
+  try {
+    await queue.submit((eventId, AttendanceKind.service), confirmed);
+  } on ApiException catch (error) {
+    if (context.mounted) {
+      showAppSnackBar(context, error.message, tone: AppTone.danger);
+    }
+  }
+}
+
+Future<void> respondToRehearsal(
+  BuildContext context,
+  WidgetRef ref,
+  String eventId,
+  bool attending,
+) async {
+  try {
+    await ref
+        .read(attendanceQueueProvider.notifier)
+        .submit((eventId, AttendanceKind.rehearsal), attending);
+  } on ApiException catch (error) {
+    if (context.mounted) {
+      showAppSnackBar(context, error.message, tone: AppTone.danger);
+    }
+  }
+}
+
+/// A linha "Confirmado" do cartão de fatos: a folha deixa mudar de ideia.
+Future<void> changeServiceAnswer(
+  BuildContext context,
+  WidgetRef ref,
+  Event event,
+) async {
+  final choice = await showAppOptionsSheet<bool>(
+    context: context,
+    title: 'Sua presença no culto',
+    selected: true,
+    options: const [
+      AppOption(value: true, label: 'Confirmo', icon: Icons.check_rounded),
+      AppOption(
+        value: false,
+        label: 'Não posso mais',
+        icon: Icons.event_busy_rounded,
+      ),
+    ],
+  );
+  if (choice == null || choice.value || !context.mounted) return;
+  await respondToService(context, ref, event.id, false);
+}
+
+/// A linha "Você vai" do ensaio: a folha deixa mudar de ideia.
+Future<void> changeRehearsalAnswer(
+  BuildContext context,
+  WidgetRef ref,
+  Event event,
+  String timezone,
+) async {
+  final when = formatRehearsalTime(event.rehearsalAt!, event.startsAt, timezone);
+  final choice = await showAppOptionsSheet<bool>(
+    context: context,
+    title: 'Ensaio: $when',
+    selected: true,
+    options: const [
+      AppOption(value: true, label: 'Vou', icon: Icons.check_rounded),
+      AppOption(
+        value: false,
+        label: 'Não vou mais',
+        icon: Icons.event_busy_rounded,
+      ),
+    ],
+  );
+  if (choice == null || choice.value || !context.mounted) return;
+  await respondToRehearsal(context, ref, event.id, false);
+}
+
 /// A pergunta a quem está escalado: você vem?
 ///
 /// Logo abaixo da manchete, porque é a única coisa que a escala pede de quem
@@ -876,24 +1020,9 @@ class _PresenceBandState extends ConsumerState<_PresenceBand> {
   bool _sending = false;
 
   Future<void> _respond(bool confirmed) async {
-    final queue = ref.read(attendanceQueueProvider.notifier);
-    final key = (widget.event.id, AttendanceKind.service);
-    if (!confirmed) {
-      final ok = await showConfirmDialog(
-        context,
-        title: 'Avisar que você não pode?',
-        message: 'Quem lidera recebe o aviso e procura alguém no seu lugar. '
-            'Você continua na escala até ser substituído.',
-        confirmLabel: 'Avisar que não posso',
-        cancelLabel: 'Voltar',
-      );
-      if (!ok || !mounted) return;
-    }
     setState(() => _sending = true);
     try {
-      await queue.submit(key, confirmed);
-    } on ApiException catch (error) {
-      if (mounted) showAppSnackBar(context, error.message, tone: AppTone.danger);
+      await respondToService(context, ref, widget.event.id, confirmed);
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -991,11 +1120,7 @@ class _RehearsalBandState extends ConsumerState<_RehearsalBand> {
   Future<void> _answer(bool attending) async {
     setState(() => _sending = true);
     try {
-      await ref
-          .read(attendanceQueueProvider.notifier)
-          .submit((widget.event.id, AttendanceKind.rehearsal), attending);
-    } on ApiException catch (error) {
-      if (mounted) showAppSnackBar(context, error.message, tone: AppTone.danger);
+      await respondToRehearsal(context, ref, widget.event.id, attending);
     } finally {
       if (mounted) setState(() => _sending = false);
     }
