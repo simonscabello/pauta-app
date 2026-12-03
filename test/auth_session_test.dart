@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth_android/local_auth_android.dart';
+import 'package:louvor_app/core/network/api_exception.dart';
 import 'package:louvor_app/core/storage/token_storage.dart';
 import 'package:louvor_app/features/auth/application/auth_controller.dart';
 import 'package:louvor_app/features/auth/application/biometric_service.dart';
@@ -160,6 +161,46 @@ void main() {
         );
       });
     }
+  });
+
+  group('abrir sem rede', () {
+    Future<AuthStatus> openWith(_OfflineAuthRepository repository) async {
+      final secure = MemoryStorage();
+      await TokenStorage(secure).save(accessToken: 'a', refreshToken: 'r');
+      final container = ProviderContainer(
+        overrides: [
+          tokenStorageProvider.overrideWithValue(TokenStorage(secure)),
+          authRepositoryProvider.overrideWithValue(repository),
+          biometricServiceProvider
+              .overrideWithValue(_FakeBiometrics(available: false)),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(authControllerProvider);
+      await _settle();
+      return container.read(authControllerProvider).status;
+    }
+
+    test('com a conta guardada, entra em vez de cair no login', () async {
+      expect(
+        await openWith(_OfflineAuthRepository(statusCode: null, cached: true)),
+        AuthStatus.authenticated,
+      );
+    });
+
+    test('sem conta guardada, vai para o login', () async {
+      expect(
+        await openWith(_OfflineAuthRepository(statusCode: null, cached: false)),
+        AuthStatus.unauthenticated,
+      );
+    });
+
+    test('sessão recusada pelo servidor não usa a cópia', () async {
+      expect(
+        await openWith(_OfflineAuthRepository(statusCode: 401, cached: true)),
+        AuthStatus.unauthenticated,
+      );
+    });
   });
 
   group('trava da biometria no login por senha', () {
@@ -334,4 +375,19 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _OfflineAuthRepository extends _FakeAuthRepository {
+  _OfflineAuthRepository({required this.statusCode, required this.cached});
+
+  final int? statusCode;
+  final bool cached;
+
+  @override
+  Future<MeResult> me() async =>
+      throw ApiException('sem rede', statusCode: statusCode);
+
+  @override
+  MeResult? cachedMe() =>
+      cached ? const MeResult(user: _user, teams: []) : null;
 }

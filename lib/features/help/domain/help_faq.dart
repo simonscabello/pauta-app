@@ -55,7 +55,11 @@ const helpFaq = <FaqEntry>[
         'acordes. As suas escalas publicadas dos próximos 30 dias (e as do '
         'mês seguinte, para quem lidera) ficam guardadas no aparelho com '
         'letras e cifras, e abrem mesmo sem conexão — assim como qualquer '
-        'outra escala que você abrir com internet.\n\n'
+        'outra escala que você abrir com internet. Embaixo das músicas, a '
+        'escala diz se está **Disponível sem internet**; se faltar alguma '
+        'música, toque em **Guardar agora** antes de sair de casa. No '
+        'navegador e no iPhone, o Pauta também abre sem internet depois de '
+        'aberto uma vez com rede.\n\n'
         'Se aparecer "Sem link", a equipe ainda não cadastrou aquele material.',
   ),
   FaqEntry(
@@ -83,7 +87,9 @@ const helpFaq = <FaqEntry>[
         'vê quem confirmou e quem não pode. Quem não respondeu recebe um '
         'lembrete dois dias antes.\n\n'
         'Se a escala tem ensaio, logo abaixo aparece **Você vai ao ensaio?**, '
-        'com **Vou** e **Não vou**.',
+        'com **Vou** e **Não vou**.\n\n'
+        'Sem internet, a resposta ao culto ou ao ensaio fica no aparelho. '
+        'Você pode trocar ou desfazer a escolha enquanto ela aguarda envio.',
   ),
   FaqEntry(
     question: 'Um colega não pode servir. Posso entrar no lugar?',

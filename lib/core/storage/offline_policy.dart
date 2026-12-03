@@ -382,6 +382,88 @@ String formatOfflineAvailability(OfflineCacheSummary summary) {
       '${formatOfflineCounts(summary.scheduleCount, summary.songCount)}';
 }
 
+/// Estado de disponibilidade sem internet de uma escala específica.
+enum EventOfflineAvailability {
+  /// A escala ou todas as músicas dela ainda não estão no cache local.
+  none,
+
+  /// A escala e parte das músicas dela estão guardadas no aparelho.
+  partial,
+
+  /// A escala e todas as músicas dela (letra e cifra) estão guardadas.
+  complete,
+}
+
+/// Diagnóstico de disponibilidade sem internet de uma escala específica.
+class EventOfflineStatus {
+  const EventOfflineStatus({
+    required this.eventCached,
+    required this.savedSongs,
+    required this.totalSongs,
+  });
+
+  final bool eventCached;
+  final int savedSongs;
+  final int totalSongs;
+
+  EventOfflineAvailability get availability {
+    if (totalSongs == 0 || !eventCached || savedSongs <= 0) {
+      return EventOfflineAvailability.none;
+    }
+    if (savedSongs >= totalSongs) {
+      return EventOfflineAvailability.complete;
+    }
+    return EventOfflineAvailability.partial;
+  }
+
+  bool get isComplete => availability == EventOfflineAvailability.complete;
+  bool get isPartial => availability == EventOfflineAvailability.partial;
+  bool get isNone => availability == EventOfflineAvailability.none;
+
+  @override
+  bool operator ==(Object other) =>
+      other is EventOfflineStatus &&
+      other.eventCached == eventCached &&
+      other.savedSongs == savedSongs &&
+      other.totalSongs == totalSongs;
+
+  @override
+  int get hashCode => Object.hash(eventCached, savedSongs, totalSongs);
+}
+
+/// Texto da linha de disponibilidade sem internet de uma escala.
+/// Nulo quando nada está guardado ([EventOfflineAvailability.none]), pois nesse
+/// caso a linha mostra apenas o botão "Guardar para usar sem internet".
+String? formatEventOfflineStatus(EventOfflineStatus status) {
+  return switch (status.availability) {
+    EventOfflineAvailability.none => null,
+    EventOfflineAvailability.complete => 'Disponível sem internet · '
+        '${status.totalSongs == 1 ? '1 música' : '${status.totalSongs} músicas'}',
+    EventOfflineAvailability.partial => 'Disponível sem internet · '
+        '${status.savedSongs} de ${status.totalSongs} músicas',
+  };
+}
+
+/// Verdadeiro quando o dia civil do último culto da escala já ficou para trás
+/// no fuso horário da equipe. No dia do culto inteiro (inclusive durante o
+/// culto), retorna `false`.
+bool isEventPastForOffline(Event event, {required DateTime now}) {
+  final tzName = event.timezone.isEmpty ? 'America/Sao_Paulo' : event.timezone;
+  final today = _civilDateInZone(now.toUtc(), tzName);
+  final lastServiceAt = event.displayServices.isEmpty
+      ? event.startsAt
+      : event.displayServices.last.startsAt;
+  final eventDay = _civilDateInZone(lastServiceAt.toUtc(), tzName);
+  return eventDay.isBefore(today);
+}
+
+/// A linha de disponibilidade sem internet só aparece em escalas com músicas
+/// cujo dia do culto ainda não passou.
+bool shouldShowEventOfflineRow(Event event, {required DateTime now}) {
+  if (event.songs.isEmpty) return false;
+  return !isEventPastForOffline(event, now: now);
+}
+
 DateTime _civilDateInZone(DateTime utc, String timezone) {
   try {
     final local = tz.TZDateTime.from(utc, tz.getLocation(timezone));

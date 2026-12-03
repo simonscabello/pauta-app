@@ -65,6 +65,13 @@ final agendaMonthProvider = FutureProvider.autoDispose
 /// Invalida as listas de escalas usadas pela Home e pela Agenda:
 /// `upcoming` (reaproveitado pela Home) e todos os recortes mensais ativos.
 void invalidateAgendaSchedules(WidgetRef ref, String teamId) {
-  ref.invalidate(eventsProvider((teamId, 'upcoming')));
-  ref.invalidate(agendaMonthProvider);
+  invalidateAgendaLists(ref.invalidate, teamId);
+}
+
+void invalidateAgendaLists(
+  void Function(ProviderOrFamily) invalidate,
+  String teamId,
+) {
+  invalidate(eventsProvider((teamId, 'upcoming')));
+  invalidate(agendaMonthProvider);
 }

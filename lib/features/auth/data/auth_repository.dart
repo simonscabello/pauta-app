@@ -1,9 +1,13 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/date/civil_date.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/storage/shared_preferences_provider.dart';
 import '../../../shared/domain/person_fields.dart';
 import '../domain/auth_models.dart';
 
@@ -15,9 +19,14 @@ class MeResult {
 }
 
 class AuthRepository {
-  const AuthRepository(this._dio);
+  const AuthRepository(this._dio, [this._prefs]);
 
   final Dio _dio;
+  final SharedPreferences? _prefs;
+
+  /// Última resposta do `/auth/me`, para abrir o app sem rede. Mora sob
+  /// `cache.offline.`, que o logout apaga (`ReadCache.clearAll`).
+  static const _meKey = 'cache.offline.me';
 
   Future<Session> register({
     required String name,
@@ -212,16 +221,30 @@ class AuthRepository {
     try {
       final response = await _dio.get<Map<String, dynamic>>('/auth/me');
       final data = response.data!;
-      return MeResult(
+      await _prefs?.setString(_meKey, jsonEncode(data));
+      return _parseMe(data);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  /// O último `/auth/me` guardado neste aparelho, ou nulo.
+  MeResult? cachedMe() {
+    final raw = _prefs?.getString(_meKey);
+    if (raw == null) return null;
+    try {
+      return _parseMe(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static MeResult _parseMe(Map<String, dynamic> data) => MeResult(
         user: AuthUser.fromJson(data['user'] as Map<String, dynamic>),
         teams: (data['teams'] as List<dynamic>)
             .map((e) => TeamSummary.fromJson(e as Map<String, dynamic>))
             .toList(),
       );
-    } on DioException catch (e) {
-      throw ApiException.fromDio(e);
-    }
-  }
 
   Future<void> logout(String refreshToken) async {
     try {
@@ -256,7 +279,13 @@ class AuthRepository {
 }
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return AuthRepository(ref.watch(dioProvider));
+  SharedPreferences? prefs;
+  try {
+    prefs = ref.watch(sharedPreferencesProvider);
+  } catch (_) {
+    // Testes sem SharedPreferences: segue sem a cópia offline.
+  }
+  return AuthRepository(ref.watch(dioProvider), prefs);
 });
 
 /// Um valor que a tela **quis** enviar, inclusive quando o valor e nulo.

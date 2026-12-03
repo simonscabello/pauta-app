@@ -141,8 +141,10 @@ class SongRepository {
     Map<String, DateTime?> remoteUpdatedAtBySongId = const {},
     int? maxRequests,
     bool Function()? shouldContinue,
+    bool Function()? canStoreNewSong,
     int? expectedSession,
     void Function(int deltaBytes)? onSongSaved,
+    void Function()? onNewSongSaved,
   }) async {
     final clock = (now ?? _clock()).toUtc();
     final session = expectedSession ?? _cache?.sessionEpoch;
@@ -160,6 +162,7 @@ class SongRepository {
         break;
       }
       final entry = _cache?.readSongEntry(songId);
+      final isNewSong = entry == null;
       if (!needsOfflineRefresh(
         cachedAt: entry?.cachedAt,
         cachedUpdatedAt: entry?.updatedAt,
@@ -174,7 +177,13 @@ class SongRepository {
           stopped = true;
           break;
         }
-      } else if (_cache != null && _cache.isByteBudgetExceeded()) {
+      } else if (_cache != null &&
+          (_cache.isByteBudgetExceeded() ||
+              (isNewSong && _cache.isSongCountBudgetExceeded()))) {
+        stopped = true;
+        break;
+      }
+      if (isNewSong && canStoreNewSong != null && !canStoreNewSong()) {
         stopped = true;
         break;
       }
@@ -202,6 +211,11 @@ class SongRepository {
         if (onSongSaved != null && _cache != null) {
           final afterBytes = _cache.songByteSize(songId);
           onSongSaved(afterBytes - beforeBytes);
+        }
+        if (isNewSong &&
+            onNewSongSaved != null &&
+            (_cache == null || _cache.readSongEntry(songId) != null)) {
+          onNewSongSaved();
         }
       } on ApiException catch (e) {
         if (session != null &&

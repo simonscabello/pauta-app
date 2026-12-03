@@ -1,9 +1,13 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:louvor_app/core/storage/read_cache.dart';
+import 'package:louvor_app/core/network/dio_client.dart';
+import 'package:louvor_app/core/storage/shared_preferences_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:louvor_app/core/theme/app_theme.dart';
 import 'package:louvor_app/features/auth/application/auth_controller.dart';
 import 'package:louvor_app/features/auth/domain/auth_models.dart';
@@ -166,6 +170,44 @@ void main() {
       expect(find.text('Você confirma presença?'), findsOneWidget);
       expect(find.text('Confirmo'), findsOneWidget);
       expect(find.text('Não posso'), findsOneWidget);
+    });
+
+    testWidgets(
+        'sem rede permite trocar e desfazer antes de avisar a liderança',
+        (tester) async {
+      final dio = Dio()
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) => handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.connectionError,
+              ),
+            ),
+          ),
+        );
+      addTearDown(dio.close);
+      await _pumpEscala(
+        tester,
+        _evento(nomes: ['Ana'], quando: futuro),
+        souEu: 'm0',
+        dio: dio,
+      );
+      await tester.tap(find.text('Confirmo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Você confirmou presença'), findsOneWidget);
+      expect(
+        find.text('Vai ser enviada quando houver internet.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Não posso mais'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Avisar que não posso'));
+      await tester.pumpAndSettle();
+      expect(find.text('Você respondeu que não pode'), findsOneWidget);
+      await tester.tap(find.text('Desfazer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Você confirma presença?'), findsOneWidget);
     });
 
     testWidgets('quem respondeu vê a resposta, e a lista marca cada um',
@@ -393,6 +435,7 @@ Future<void> _pumpEscala(
   Size size = const Size(400, 1600),
   String souEu = 'm-lider',
   String papel = 'OWNER',
+  Dio? dio,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -409,9 +452,13 @@ Future<void> _pumpEscala(
   );
   addTearDown(router.dispose);
 
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        if (dio != null) dioProvider.overrideWithValue(dio),
         eventProvider.overrideWith(
           (ref, id) async => CachedValue(data: event, fromCache: false),
         ),

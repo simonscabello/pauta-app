@@ -206,6 +206,7 @@ class HomeSummary {
     required String membershipId,
     required bool canManage,
     required DateTime now,
+    Set<String> pendingAttendance = const {},
   }) {
     // A lista já vem ordenada do servidor (a mais próxima primeiro) e é essa
     // ordem que faz "a primeira em que eu entro" ser "a próxima em que eu
@@ -234,6 +235,7 @@ class HomeSummary {
       myPositions: myNext?.personalRolesFor(membershipId) ?? const [],
       myNextNeedsAnswer: myNext != null &&
           myNext.acceptsConfirmation &&
+          !pendingAttendance.contains(myNext.id) &&
           !myNext.confirmations.containsKey(membershipId),
       // A segunda em que eu entro, e não a segunda da equipe: a manchete abriu
       // o fio de "quando eu toco", e "e depois?" continua o mesmo fio.
@@ -245,6 +247,7 @@ class HomeSummary {
         canManage: canManage,
         now: now,
         headlineId: myNext?.id,
+        pendingAttendance: pendingAttendance,
       ),
       // Sem a escala da manchete (nem as do mesmo dia que ela já mostra em
       // "Também neste dia"): o mesmo compromisso em dois blocos vizinhos é a
@@ -268,6 +271,7 @@ class HomeSummary {
     required bool canManage,
     required DateTime now,
     String? headlineId,
+    required Set<String> pendingAttendance,
   }) {
     final notices = <HomeNotice>[];
 
@@ -291,7 +295,12 @@ class HomeSummary {
 
       // Recusa em escala publicada, se não for a mesma do aviso acima.
       final recusa = events
-          .where((e) => e.id != conflito?.id && (e.presenceCounts?.declined ?? 0) > 0)
+          .where(
+            (e) =>
+                e.id != conflito?.id &&
+                !pendingAttendance.contains(e.id) &&
+                (e.presenceCounts?.declined ?? 0) > 0,
+          )
           .firstOrNull;
       if (recusa != null) {
         notices.add(

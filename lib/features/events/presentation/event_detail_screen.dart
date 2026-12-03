@@ -30,6 +30,7 @@ import '../../../shared/widgets/you_highlight.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../songs/domain/chord_sheet.dart';
 import '../../songs/presentation/lyrics_reader.dart';
+import '../application/attendance_queue.dart';
 import '../application/played_songs.dart';
 import '../data/agenda_provider.dart';
 import '../data/event_repository.dart';
@@ -41,7 +42,9 @@ import '../domain/setlist_duration.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
 import '../../suggestions/presentation/suggest_song_sheet.dart';
 import '../../unavailability/domain/unavailability_models.dart';
+import 'attendance_notice.dart';
 import 'duplicate_event_dialog.dart';
+import 'event_offline_status_row.dart';
 import 'event_song_sheet.dart';
 import 'schedule_calendar_action.dart';
 
@@ -59,11 +62,18 @@ class EventDetailScreen extends ConsumerWidget {
       loading: () => const Scaffold(body: AppLoading()),
       error: (error, _) => Scaffold(
         appBar: AppBar(title: const Text('Escala')),
-        body: AppErrorState(
-          message: error is ApiException
-              ? error.message
-              : 'Não foi possível carregar a escala.',
-          onRetry: () => ref.invalidate(eventProvider(eventId)),
+        body: Column(
+          children: [
+            AttendanceErrors(eventId),
+            Expanded(
+              child: AppErrorState(
+                message: error is ApiException
+                    ? error.message
+                    : 'Não foi possível carregar a escala.',
+                onRetry: () => ref.invalidate(eventProvider(eventId)),
+              ),
+            ),
+          ],
         ),
       ),
       data: (cached) {
@@ -516,6 +526,7 @@ class _EventDetailBody extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xl),
               ],
+              AttendanceErrors(event.id),
               if (event.acceptsConfirmation && youPositions.isNotEmpty) ...[
                 _PresenceBand(
                   event: event,
@@ -865,6 +876,8 @@ class _PresenceBandState extends ConsumerState<_PresenceBand> {
   bool _sending = false;
 
   Future<void> _respond(bool confirmed) async {
+    final queue = ref.read(attendanceQueueProvider.notifier);
+    final key = (widget.event.id, AttendanceKind.service);
     if (!confirmed) {
       final ok = await showConfirmDialog(
         context,
@@ -878,11 +891,7 @@ class _PresenceBandState extends ConsumerState<_PresenceBand> {
     }
     setState(() => _sending = true);
     try {
-      await ref
-          .read(eventRepositoryProvider)
-          .respond(widget.event.id, confirmed: confirmed);
-      ref.invalidate(eventProvider(widget.event.id));
-      invalidateAgendaSchedules(ref, widget.event.teamId);
+      await queue.submit(key, confirmed);
     } on ApiException catch (error) {
       if (mounted) showAppSnackBar(context, error.message, tone: AppTone.danger);
     } finally {
@@ -893,6 +902,16 @@ class _PresenceBandState extends ConsumerState<_PresenceBand> {
   @override
   Widget build(BuildContext context) {
     final onTap = _sending ? null : _respond;
+    final key = (widget.event.id, AttendanceKind.service);
+    final entry =
+        ref.watch(attendanceQueueProvider.select((items) => items[key]));
+    if (entry?.answer case final answer?) {
+      return PendingAttendanceNotice(
+        attendanceKey: key,
+        entry: entry!,
+        onChange: onTap == null ? null : () => onTap(!answer),
+      );
+    }
     return switch (widget.answer) {
       null => AppNotice(
           tone: AppTone.primary,
@@ -973,9 +992,8 @@ class _RehearsalBandState extends ConsumerState<_RehearsalBand> {
     setState(() => _sending = true);
     try {
       await ref
-          .read(eventRepositoryProvider)
-          .answerRehearsal(widget.event.id, attending: attending);
-      ref.invalidate(eventProvider(widget.event.id));
+          .read(attendanceQueueProvider.notifier)
+          .submit((widget.event.id, AttendanceKind.rehearsal), attending);
     } on ApiException catch (error) {
       if (mounted) showAppSnackBar(context, error.message, tone: AppTone.danger);
     } finally {
@@ -986,6 +1004,16 @@ class _RehearsalBandState extends ConsumerState<_RehearsalBand> {
   @override
   Widget build(BuildContext context) {
     final event = widget.event;
+    final key = (event.id, AttendanceKind.rehearsal);
+    final entry =
+        ref.watch(attendanceQueueProvider.select((items) => items[key]));
+    if (entry?.answer case final answer?) {
+      return PendingAttendanceNotice(
+        attendanceKey: key,
+        entry: entry!,
+        onChange: _sending ? null : () => _answer(!answer),
+      );
+    }
     final when = formatRehearsalTime(
       event.rehearsalAt!,
       event.startsAt,
@@ -1875,6 +1903,7 @@ class _SongsSection extends StatelessWidget {
               ],
             ),
           ),
+        if (event.songs.isNotEmpty) EventOfflineStatusRow(event: event),
         // Ouvir tudo em sequência é o que o músico faz na véspera do ensaio:
         // um toque em vez de abrir música por música.
         if (youtubeListenUrl(event) case final url?)

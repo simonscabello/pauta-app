@@ -7,6 +7,22 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.53.0 — 03/12/2026
+
+### Novidades
+- **Sem internet de ponta a ponta.** No navegador e no iPhone com o Pauta
+  na tela de início, o app abre mesmo sem conexão, com as escalas já
+  guardadas.
+- **Responder sem rede.** "Confirmo" e "Não posso" sem internet ficam
+  guardados e são enviados quando a conexão voltar; a escala mostra que a
+  resposta está esperando, com "Desfazer".
+- **Escala guardada no aparelho.** Na escala, o selo diz se as músicas estão
+  disponíveis sem internet, com **Guardar agora** quando falta alguma.
+
+### Correções
+- Abrir o app sem internet não leva mais à tela de entrar: ele abre com a
+  sua conta e as escalas guardadas.
+
 ## 0.52.0 — 02/12/2026
 
 ### Novidades

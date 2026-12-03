@@ -49,6 +49,73 @@ class ReadCache {
   bool _canWrite(int? expectedSession) =>
       expectedSession == null || isSessionCurrent(expectedSession);
 
+  // Pendências e recusas duram até o envio ou a ciência da pessoa. Só o
+  // logout as apaga em conjunto, nunca a limpeza por idade ou espaço.
+  Map<String, dynamic> readAttendance(String userId) {
+    final raw = _prefs.getString('${_offlinePrefix}attendance.$userId');
+    return raw == null ? {} : jsonDecode(raw) as Map<String, dynamic>;
+  }
+
+  Future<void> saveAttendance(
+    String userId,
+    Map<String, Object> entries,
+    int expectedSession,
+  ) async {
+    if (!isSessionCurrent(expectedSession)) return;
+    final key = '${_offlinePrefix}attendance.$userId';
+    final saved = entries.isEmpty
+        ? await _prefs.remove(key)
+        : await _prefs.setString(key, jsonEncode(entries));
+    if (!saved) throw StateError('Falha ao guardar resposta');
+  }
+
+  /// O PUT já confirmou a resposta, mesmo se a conexão cair antes do GET.
+  /// Atualiza só a presença nas cópias existentes, preservando a data de
+  /// leitura e os campos que o GET filtrou conforme o papel na equipe.
+  Future<void> updateCachedAttendance(
+    Map<String, dynamic> event, {
+    required int expectedSession,
+  }) async {
+    if (!isSessionCurrent(expectedSession)) return;
+    final id = event['id'] as String;
+    final fields = {
+      for (final key in ['confirmations', 'rehearsalAttendance'])
+        if (event[key] is List) key: event[key],
+    };
+    if (fields.isEmpty) return;
+    final detail = readEvent(id);
+    if (detail != null) {
+      await saveEvent(
+        id,
+        {...detail.data, ...fields},
+        now: detail.cachedAt,
+        expectedSession: expectedSession,
+      );
+    }
+    final teamId = event['teamId'] as String;
+    final prefix = '$_agendaPrefix$teamId.';
+    for (final key in _prefs.getKeys().where((key) => key.startsWith(prefix))) {
+      if (!isSessionCurrent(expectedSession)) return;
+      final scope = key.substring(prefix.length);
+      CachedPayload<List<Map<String, dynamic>>>? agenda;
+      try {
+        agenda = readAgenda(teamId, scope);
+      } catch (_) {
+        continue;
+      }
+      final row = agenda?.data.where((row) => row['id'] == id).firstOrNull;
+      if (agenda == null || row == null) continue;
+      row.addAll(fields);
+      await saveAgenda(
+        teamId,
+        scope,
+        agenda.data,
+        now: agenda.cachedAt,
+        expectedSession: expectedSession,
+      );
+    }
+  }
+
   Future<void> saveAgenda(
     String teamId,
     String scope,
@@ -268,6 +335,36 @@ class ReadCache {
     final cap = _maxCacheBytes;
     if (cap == null) return false;
     return offlineBytes() >= cap;
+  }
+
+  /// Verdadeiro apenas quando há teto de músicas (Web) e o cache offline já o
+  /// alcançou — usado antes de baixar novas músicas.
+  bool isSongCountBudgetExceeded() {
+    final cap = _maxCachedSongs;
+    if (cap == null) return false;
+    return summary().songCount >= cap;
+  }
+
+  /// Diagnóstico de disponibilidade sem internet de uma escala específica:
+  /// verifica se a escala e o detalhe de cada música distinta dela estão
+  /// gravados no cache local.
+  EventOfflineStatus eventOfflineStatus(
+    String eventId,
+    Iterable<String> songIds,
+  ) {
+    final uniqueIds = songIds.toSet();
+    final eventCached = readEvent(eventId) != null;
+    var savedSongs = 0;
+    for (final songId in uniqueIds) {
+      if (readSongEntry(songId) != null) {
+        savedSongs++;
+      }
+    }
+    return EventOfflineStatus(
+      eventCached: eventCached,
+      savedSongs: savedSongs,
+      totalSongs: uniqueIds.length,
+    );
   }
 
   /// Roda [prune] no máximo uma vez a cada [minInterval] (padrão: 1 dia),

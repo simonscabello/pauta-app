@@ -55,8 +55,18 @@
     return current.every((byte, index) => byte === bytes[index]);
   }
 
+  // `getRegistration('push/')` devolve o registro de escopo mais específico que
+  // casa com o caminho: com o `app-sw.js` na raiz (`/`), devolveria o worker da
+  // casca quando o `push-sw.js` ainda não foi registrado. Conferir o escopo
+  // exato garante que os avisos continuem sempre no `push-sw.js`.
+  async function existingPushRegistration() {
+    const scope = new URL(SW_SCOPE, document.baseURI).href;
+    const reg = await navigator.serviceWorker.getRegistration(SW_SCOPE);
+    return reg && reg.scope === scope ? reg : null;
+  }
+
   async function registration() {
-    let reg = await navigator.serviceWorker.getRegistration(SW_SCOPE);
+    let reg = await existingPushRegistration();
     if (!reg) reg = await navigator.serviceWorker.register(SW_URL, { scope: SW_SCOPE });
     if (reg.active) return reg;
     const worker = reg.installing || reg.waiting;
@@ -98,7 +108,7 @@
   async function currentSubscription() {
     if (!supported()) return null;
     try {
-      const reg = await navigator.serviceWorker.getRegistration(SW_SCOPE);
+      const reg = await existingPushRegistration();
       const sub = reg ? await reg.pushManager.getSubscription() : null;
       return sub ? JSON.stringify(sub) : null;
     } catch (_) {

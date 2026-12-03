@@ -139,5 +139,35 @@
        perguntar. -->
   <script src="pauta-web.js"></script>
   <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // Registra o service worker da casca offline depois do `load`, para não
+    // disputar rede nem CPU com o primeiro quadro do Flutter.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        // Se algum navegador antigo ainda tiver o `flutter_service_worker.js`
+        // registrado, remove antes de assumir a raiz (sem tocar no `push-sw.js`).
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          var cleanups = regs
+            .filter(function (reg) {
+              var w = reg.active || reg.waiting || reg.installing;
+              return w && w.scriptURL.indexOf('flutter_service_worker.js') !== -1;
+            })
+            .map(function (reg) {
+              return reg.unregister();
+            });
+          return Promise.all(cleanups);
+        }).catch(function () {
+          // Segue para o registro mesmo se a limpeza falhar.
+        }).then(function () {
+          return navigator.serviceWorker.register('app-sw.js', {
+            scope: './',
+            updateViaCache: 'none',
+          });
+        }).catch(function (err) {
+          console.warn('Pauta: service worker offline indisponível', err);
+        });
+      });
+    }
+  </script>
 </body>
 </html>

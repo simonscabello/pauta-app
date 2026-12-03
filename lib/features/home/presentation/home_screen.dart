@@ -19,6 +19,7 @@ import '../../../shared/widgets/cache_stamp_banner.dart';
 import '../../../shared/widgets/greeting_header.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../events/data/event_repository.dart';
+import '../../events/application/attendance_queue.dart';
 import '../../events/domain/event_datetime.dart';
 import '../../events/domain/event_models.dart';
 import '../../events/presentation/agenda_event_tile.dart';
@@ -305,6 +306,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     canManage: team.canManage,
                     summary: HomeSummary.of(
                       cached.data,
+                      pendingAttendance: {
+                        for (final item
+                            in ref.watch(attendanceQueueProvider).entries)
+                          if (item.key.$2 == AttendanceKind.service &&
+                              item.value.answer != null)
+                            item.key.$1,
+                      },
                       membershipId: team.membershipId,
                       canManage: team.canManage,
                       now: ref.watch(homeClockProvider)(),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
@@ -8,6 +9,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_date_badge.dart';
 import '../../../shared/widgets/app_pressable.dart';
 import '../../../shared/widgets/you_highlight.dart';
+import '../application/attendance_queue.dart';
 import '../domain/event_datetime.dart';
 import '../domain/event_models.dart';
 import '../domain/open_date.dart';
@@ -301,7 +303,7 @@ class OpenDateTile extends StatelessWidget {
 /// Daí os tons: âmbar no que a liderança precisa resolver para publicar,
 /// ardósia no que é só notícia -- para a equipe inteira, inclusive quem só
 /// quer saber se já pode ensaiar.
-class ScheduleStatusLines extends StatelessWidget {
+class ScheduleStatusLines extends ConsumerWidget {
   const ScheduleStatusLines({
     super.key,
     required this.event,
@@ -312,7 +314,7 @@ class ScheduleStatusLines extends StatelessWidget {
   final CrossAxisAlignment alignment;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final cores = AppStatusColors.of(context);
     final semRepertorio = event.servicesWithoutSongs;
     final blockers = event.publicationBlockers;
@@ -322,6 +324,11 @@ class ScheduleStatusLines extends StatelessWidget {
     final naHora = event.isRepertoireOnTheFly;
 
     final naoPodem = event.warnings.unavailableAssigned;
+    final pending = ref.watch(
+      attendanceQueueProvider.select(
+        (items) => items[(event.id, AttendanceKind.service)]?.answer,
+      ),
+    );
     final presenca = event.presenceCounts;
 
     return Column(
@@ -330,7 +337,13 @@ class ScheduleStatusLines extends StatelessWidget {
       children: [
         // Quem respondeu, sem abrir a escala: é por esta linha que quem lidera
         // vê onde falta gente. Vermelha só quando alguém não pode.
-        if (presenca != null) ...[
+        if (pending != null)
+          _StatusLine(
+            icon: Icons.schedule_rounded,
+            text: 'Sua resposta aguarda envio',
+            palette: cores.info,
+          )
+        else if (presenca != null) ...[
           _StatusLine(
             icon: presenca.declined > 0
                 ? Icons.event_busy_rounded

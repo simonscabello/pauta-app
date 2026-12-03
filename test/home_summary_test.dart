@@ -37,6 +37,24 @@ void main() {
       expect(resumo.myPositions, ['Vocal']);
     });
 
+    test('quem respondeu sem internet não recebe outra cobrança na Home', () {
+      final now = DateTime.now();
+      final event = _event(
+        id: 'e1',
+        startsAt: now.add(const Duration(days: 2)).toUtc().toIso8601String(),
+        assignments: _group('Vocal', ['Simon']),
+      );
+      HomeSummary summary(Set<String> pending) => HomeSummary.of(
+            [event],
+            membershipId: 'm-Simon',
+            canManage: false,
+            now: now,
+            pendingAttendance: pending,
+          );
+      expect(summary({}).myNextNeedsAnswer, isTrue);
+      expect(summary({'e1'}).myNextNeedsAnswer, isFalse);
+    });
+
     test('junta as funções quando eu entro em mais de uma', () {
       final resumo = HomeSummary.of(
         [

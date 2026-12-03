@@ -99,9 +99,19 @@ class AuthController extends StateNotifier<AuthState> {
       final me = await _repository.me();
       state = AuthState.signedIn(me.user, me.teams);
     } on ApiException catch (e) {
-      // Sem rede a sessao continua guardada: a proxima abertura a restaura.
-      if (e.statusCode == 401) await _storage.clear();
-      state = const AuthState.signedOut();
+      if (e.statusCode == 401) {
+        await _storage.clear();
+        state = const AuthState.signedOut();
+        return;
+      }
+      // Sem rede (ou servidor fora) a sessao continua guardada: abre com a
+      // ultima conta conhecida, para a escala guardada no aparelho aparecer.
+      final cached = e.statusCode == null || e.statusCode! >= 500
+          ? _repository.cachedMe()
+          : null;
+      state = cached == null
+          ? const AuthState.signedOut()
+          : AuthState.signedIn(cached.user, cached.teams);
     }
   }
 

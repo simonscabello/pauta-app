@@ -52,8 +52,11 @@ RUN case "$API_BASE_URL" in \
         exit 1 ;; \
     esac
 
+# `--no-web-resources-cdn` empacota o CanvasKit na mesma origem, para o
+# service worker da casca offline (`app-sw.js`) conseguir guardar tudo sem
+# depender do CDN gstatic.com.
 RUN flutter pub get \
- && flutter build web --release --dart-define=API_BASE_URL="$API_BASE_URL"
+ && flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL="$API_BASE_URL"
 
 FROM caddy:2-alpine
 

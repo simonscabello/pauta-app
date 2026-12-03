@@ -13,6 +13,7 @@ import '../../auth/domain/auth_models.dart';
 import '../../songs/data/song_repository.dart';
 import '../data/event_repository.dart';
 import '../domain/event_models.dart';
+import 'attendance_queue.dart';
 
 /// Relógio injetável do pré-carregamento offline, para testes determinísticos.
 final offlineClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
@@ -30,6 +31,89 @@ final offlineCacheSummaryProvider = Provider<OfflineCacheSummary>((ref) {
     return const OfflineCacheSummary(scheduleCount: 0, songCount: 0);
   }
 });
+
+/// Chave estrutural para consultar a disponibilidade offline de uma escala.
+class EventOfflineQuery {
+  EventOfflineQuery({
+    required this.eventId,
+    required Iterable<String> songIds,
+  }) : songIds = (songIds.toSet().toList()..sort());
+
+  final String eventId;
+  final List<String> songIds;
+
+  @override
+  bool operator ==(Object other) {
+    if (other is! EventOfflineQuery ||
+        other.eventId != eventId ||
+        other.songIds.length != songIds.length) {
+      return false;
+    }
+    for (var i = 0; i < songIds.length; i++) {
+      if (other.songIds[i] != songIds[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hash(eventId, Object.hashAll(songIds));
+}
+
+/// Estado de disponibilidade sem internet de uma escala específica.
+/// Reage automaticamente a qualquer alteração no cache local.
+final eventOfflineStatusProvider = Provider.autoDispose
+    .family<EventOfflineStatus, EventOfflineQuery>((ref, query) {
+  ref.watch(offlineCacheRevisionProvider);
+  try {
+    return ref
+        .watch(readCacheProvider)
+        .eventOfflineStatus(query.eventId, query.songIds);
+  } catch (_) {
+    return EventOfflineStatus(
+      eventCached: false,
+      savedSongs: 0,
+      totalSongs: query.songIds.length,
+    );
+  }
+});
+
+/// Resultado de guardar uma escala específica sob demanda para uso sem rede.
+enum EventOfflineSaveOutcome {
+  /// A escala e todas as músicas dela ficaram guardadas no aparelho.
+  completed,
+
+  /// O teto de armazenamento da Web (150 músicas ou ~2 MB) impediu guardar
+  /// tudo o que faltava.
+  webLimitReached,
+
+  /// A passada atingiu o teto de requisições ([kMaxOfflineRequestsPerPass]);
+  /// o que coube foi salvo e é possível continuar tocando novamente.
+  requestBudgetReached,
+
+  /// O servidor respondeu 429 (limite de requisições por minuto).
+  rateLimited,
+
+  /// Sem internet ou falha ao falar com o servidor.
+  networkFailed,
+
+  /// Erro 4xx do servidor (escala apagada ou sem permissão).
+  clientError,
+
+  /// A conta saiu ou mudou durante a operação.
+  sessionInvalidated,
+}
+
+class EventOfflineSaveResult {
+  const EventOfflineSaveResult({
+    required this.outcome,
+    required this.status,
+    this.errorMessage,
+  });
+
+  final EventOfflineSaveOutcome outcome;
+  final EventOfflineStatus status;
+  final String? errorMessage;
+}
 
 /// Mantém as escalas e cifras do modo culto prontas no aparelho.
 ///
@@ -69,6 +153,9 @@ class OfflineSyncCoordinator with WidgetsBindingObserver {
         }
         if (readyNow && (!wasReady || userChanged)) {
           unawaited(syncIfDue());
+        } else if (next.status == AuthStatus.authenticated &&
+            (!wasSignedIn || userChanged)) {
+          unawaited(flushAttendance());
         }
       },
       fireImmediately: true,
@@ -82,6 +169,7 @@ class OfflineSyncCoordinator with WidgetsBindingObserver {
   int _localSession = 0;
   Future<void>? _syncAllInFlight;
   final Map<String, Future<_SyncPassOutcome>> _inFlightTeams = {};
+  final Map<String, Future<EventOfflineSaveResult>> _inFlightEvents = {};
   final Set<String> _syncedTeamsInWindow = {};
   DateTime? _windowStartedAt;
 
@@ -100,6 +188,7 @@ class OfflineSyncCoordinator with WidgetsBindingObserver {
     _localSession++;
     _syncAllInFlight = null;
     _inFlightTeams.clear();
+    _inFlightEvents.clear();
     if (_lifecycleAttached) {
       WidgetsBinding.instance.removeObserver(this);
       _lifecycleAttached = false;
@@ -109,8 +198,10 @@ class OfflineSyncCoordinator with WidgetsBindingObserver {
   void _invalidateSession() {
     _localSession++;
     _readCacheOrNull()?.bumpSession();
+    _ref.invalidate(attendanceQueueProvider);
     _syncAllInFlight = null;
     _inFlightTeams.clear();
+    _inFlightEvents.clear();
     _syncedTeamsInWindow.clear();
     _windowStartedAt = null;
   }
@@ -147,6 +238,11 @@ class OfflineSyncCoordinator with WidgetsBindingObserver {
     } catch (_) {}
   }
 
+  Future<void> flushAttendance() async {
+    if (_disposed) return;
+    await _ref.read(attendanceQueueProvider.notifier).flush();
+  }
+
   /// Sincroniza todas as equipes da conta quando já se passaram ao menos 6 h
   /// desde a última sincronização (ou sempre, com [force]).
   Future<void> syncIfDue({bool force = false}) {
@@ -165,13 +261,18 @@ class OfflineSyncCoordinator with WidgetsBindingObserver {
   Future<void> _runSyncIfDue({required bool force}) async {
     if (_disposed) return;
     final auth = _ref.read(authControllerProvider);
-    if (auth.status != AuthStatus.authenticated || auth.teams.isEmpty) return;
+    if (auth.status != AuthStatus.authenticated) return;
 
     final cache = _readCacheOrNull();
     if (cache == null) return;
 
     final cacheSession = cache.sessionEpoch;
     final localSession = _localSession;
+    await flushAttendance();
+    if (!_isSessionActive(cacheSession, localSession, cache) ||
+        auth.teams.isEmpty) {
+      return;
+    }
     final now = _ref.read(offlineClockProvider)().toUtc();
     if (!force &&
         !shouldRunScheduledSync(
@@ -278,13 +379,17 @@ class OfflineSyncCoordinator with WidgetsBindingObserver {
     final cache = _readCacheOrNull();
     if (cache == null) return;
 
+    final cacheSession = cache.sessionEpoch;
+    final localSession = _localSession;
+    await flushAttendance();
+    if (!_isSessionActive(cacheSession, localSession, cache)) return;
     await _syncTeamLocked(
       team: team,
       upcomingEvents: upcomingEvents,
       now: now,
       budget: _SyncRequestBudget(_maxRequestsPerPass),
-      cacheSession: cache.sessionEpoch,
-      localSession: _localSession,
+      cacheSession: cacheSession,
+      localSession: localSession,
     );
   }
 
@@ -320,6 +425,113 @@ class OfflineSyncCoordinator with WidgetsBindingObserver {
     }
   }
 
+  /// Guarda na hora uma escala específica e as músicas que faltam no aparelho,
+  /// respeitando o mesmo orçamento de requisições (uma de cada vez) e o mesmo
+  /// teto da Web (150 músicas e ~2 MB conferidos antes de baixar).
+  Future<EventOfflineSaveResult> saveEventNow(
+    Event event, {
+    DateTime? now,
+  }) async {
+    final songIds = event.songs.map((song) => song.songId).toList();
+    if (_disposed) {
+      return EventOfflineSaveResult(
+        outcome: EventOfflineSaveOutcome.sessionInvalidated,
+        status: EventOfflineStatus(
+          eventCached: false,
+          savedSongs: 0,
+          totalSongs: songIds.toSet().length,
+        ),
+      );
+    }
+
+    final existing = _inFlightEvents[event.id];
+    if (existing != null) return existing;
+
+    final future = _runSaveEventNow(event, now: now);
+    _inFlightEvents[event.id] = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_inFlightEvents[event.id], future)) {
+        _inFlightEvents.remove(event.id);
+      }
+    }
+  }
+
+  Future<EventOfflineSaveResult> _runSaveEventNow(
+    Event event, {
+    DateTime? now,
+  }) async {
+    final songIds = event.songs.map((song) => song.songId).toList();
+    final cache = _readCacheOrNull();
+    if (cache == null) {
+      return EventOfflineSaveResult(
+        outcome: EventOfflineSaveOutcome.networkFailed,
+        status: EventOfflineStatus(
+          eventCached: false,
+          savedSongs: 0,
+          totalSongs: songIds.toSet().length,
+        ),
+      );
+    }
+
+    final cacheSession = cache.sessionEpoch;
+    final localSession = _localSession;
+    final clock = (now ?? _ref.read(offlineClockProvider)()).toUtc();
+    final eventRepo = _ref.read(eventRepositoryProvider);
+    final songRepo = _ref.read(songRepositoryProvider);
+    final budget = _SyncRequestBudget(_maxRequestsPerPass);
+    final webBudget = _WebCacheBudget(cache);
+
+    final result = await _syncSingleEvent(
+      item: event,
+      clock: clock,
+      cache: cache,
+      eventRepo: eventRepo,
+      songRepo: songRepo,
+      budget: budget,
+      webBudget: webBudget,
+      cacheSession: cacheSession,
+      localSession: localSession,
+      prioritizeMissingSongs: true,
+      requireAllKnownSongsInCache: true,
+    );
+
+    if (result.sessionInvalidated ||
+        !_isSessionActive(cacheSession, localSession, cache)) {
+      return EventOfflineSaveResult(
+        outcome: EventOfflineSaveOutcome.sessionInvalidated,
+        status: cache.eventOfflineStatus(event.id, songIds),
+      );
+    }
+
+    if (result.cacheChanged) {
+      notifyCacheChanged();
+    }
+
+    final status = cache.eventOfflineStatus(event.id, songIds);
+    final EventOfflineSaveOutcome outcome;
+    if (result.rateLimited) {
+      outcome = EventOfflineSaveOutcome.rateLimited;
+    } else if (result.networkFailed) {
+      outcome = EventOfflineSaveOutcome.networkFailed;
+    } else if (result.clientError) {
+      outcome = EventOfflineSaveOutcome.clientError;
+    } else if (result.webLimitReached) {
+      outcome = EventOfflineSaveOutcome.webLimitReached;
+    } else if (result.requestBudgetReached) {
+      outcome = EventOfflineSaveOutcome.requestBudgetReached;
+    } else {
+      outcome = EventOfflineSaveOutcome.completed;
+    }
+
+    return EventOfflineSaveResult(
+      outcome: outcome,
+      status: status,
+      errorMessage: result.errorMessage,
+    );
+  }
+
   Future<_SyncPassOutcome> _runSyncFromUpcoming({
     required TeamSummary team,
     required List<Event> upcomingEvents,
@@ -337,14 +549,7 @@ class OfflineSyncCoordinator with WidgetsBindingObserver {
     final clock = (now ?? _ref.read(offlineClockProvider)()).toUtc();
     final eventRepo = _ref.read(eventRepositoryProvider);
     final songRepo = _ref.read(songRepositoryProvider);
-
-    final maxBytes = cache.maxCacheBytes;
-    int? currentBytes;
-    bool byteBudgetExceeded() {
-      if (maxBytes == null) return false;
-      currentBytes ??= cache.offlineBytes();
-      return currentBytes! >= maxBytes;
-    }
+    final webBudget = _WebCacheBudget(cache);
 
     var candidates = upcomingEvents;
     // A consulta padrão da Home traz 20 itens. Em equipes que escalam por
@@ -363,7 +568,7 @@ class OfflineSyncCoordinator with WidgetsBindingObserver {
       final lastDay = _civilDate(upcomingEvents.last.startsAt.toUtc(), tzName);
       if (lastDay.isBefore(windowEnd) &&
           !budget.isExhausted &&
-          !byteBudgetExceeded()) {
+          !webBudget.isByteBudgetExceeded) {
         if (budget.tryConsume()) {
           try {
             final range = await eventRepo.listRange(
@@ -409,105 +614,38 @@ class OfflineSyncCoordinator with WidgetsBindingObserver {
     var stoppedEarly = false;
 
     for (final item in selected) {
-      if (!_isSessionActive(cacheSession, localSession, cache)) {
+      final step = await _syncSingleEvent(
+        item: item,
+        clock: clock,
+        cache: cache,
+        eventRepo: eventRepo,
+        songRepo: songRepo,
+        budget: budget,
+        webBudget: webBudget,
+        cacheSession: cacheSession,
+        localSession: localSession,
+      );
+      if (step.cacheChanged) {
+        cacheChanged = true;
+      }
+      if (step.sessionInvalidated) {
         return _SyncPassOutcome.sessionInvalidated;
       }
-
-      final cached = cache.readEvent(item.id);
-      final cachedUpdatedAt = cache.readEventUpdatedAt(item.id);
-      final refreshEvent = needsOfflineRefresh(
-        cachedAt: cached?.cachedAt,
-        cachedUpdatedAt: cachedUpdatedAt,
-        remoteUpdatedAt: item.updatedAt,
-        now: clock,
-      );
-
-      Event fullEvent;
-      if (refreshEvent) {
-        if (byteBudgetExceeded()) {
-          stoppedEarly = true;
-          break;
-        }
-        if (!budget.tryConsume()) {
-          stoppedEarly = true;
-          break;
-        }
-        final beforeBytes = maxBytes != null ? cache.eventByteSize(item.id) : 0;
-        try {
-          final fetched = await eventRepo.find(item.id);
-          if (!_isSessionActive(cacheSession, localSession, cache)) {
-            return _SyncPassOutcome.sessionInvalidated;
-          }
-          if (fetched.fromCache) {
-            networkFailed = true;
-            break;
-          }
-          fullEvent = fetched.data;
-          cacheChanged = true;
-          if (maxBytes != null && currentBytes != null) {
-            final afterBytes = cache.eventByteSize(item.id);
-            currentBytes = currentBytes! + (afterBytes - beforeBytes);
-          }
-        } on ApiException catch (e) {
-          if (!_isSessionActive(cacheSession, localSession, cache)) {
-            return _SyncPassOutcome.sessionInvalidated;
-          }
-          final status = e.statusCode;
-          if (status == 429) {
-            rateLimited = true;
-            break;
-          }
-          if (status != null && status >= 400 && status < 500) {
-            // 404/403 (escala apagada ou despublicada no meio): pula e segue.
-            continue;
-          }
-          networkFailed = true;
-          break;
-        } catch (_) {
-          networkFailed = true;
-          break;
-        }
-      } else {
-        fullEvent = Event.fromJson(cached!.data);
+      if (step.rateLimited) {
+        rateLimited = true;
+        break;
       }
-
-      if (fullEvent.songs.isNotEmpty) {
-        final songResult = await songRepo.prefetch(
-          team.teamId,
-          fullEvent.songs.map((song) => song.songId),
-          now: clock,
-          maxRequests: budget.remaining,
-          expectedSession: cacheSession,
-          shouldContinue: () =>
-              _isSessionActive(cacheSession, localSession, cache) &&
-              !byteBudgetExceeded(),
-          onSongSaved: maxBytes != null
-              ? (deltaBytes) {
-                  if (currentBytes != null) {
-                    currentBytes = currentBytes! + deltaBytes;
-                  }
-                }
-              : null,
-        );
-        budget.consumeCount(songResult.requestsMade);
-        if (songResult.savedCount > 0) {
-          cacheChanged = true;
-        }
-        if (!_isSessionActive(cacheSession, localSession, cache)) {
-          return _SyncPassOutcome.sessionInvalidated;
-        }
-        if (songResult.rateLimited) {
-          rateLimited = true;
-          break;
-        }
-        if (songResult.networkFailed) {
-          networkFailed = true;
-          break;
-        }
-        if (songResult.stopped || budget.isExhausted) {
-          stoppedEarly = true;
-          break;
-        }
+      if (step.networkFailed) {
+        networkFailed = true;
+        break;
+      }
+      if (step.clientError) {
+        // 404/403 (escala apagada ou despublicada no meio): pula e segue.
+        continue;
+      }
+      if (step.webLimitReached || step.requestBudgetReached) {
+        stoppedEarly = true;
+        break;
       }
     }
 
@@ -533,6 +671,161 @@ class OfflineSyncCoordinator with WidgetsBindingObserver {
     return stoppedEarly
         ? _SyncPassOutcome.budgetReached
         : _SyncPassOutcome.completed;
+  }
+
+  /// Sincroniza uma escala e o detalhe de suas músicas (letra e cifra) sob um
+  /// orçamento de requisições e um controle de teto da Web compartilhados.
+  Future<_SingleEventSyncResult> _syncSingleEvent({
+    required Event item,
+    required DateTime clock,
+    required ReadCache cache,
+    required EventRepository eventRepo,
+    required SongRepository songRepo,
+    required _SyncRequestBudget budget,
+    required _WebCacheBudget webBudget,
+    required int cacheSession,
+    required int localSession,
+    bool prioritizeMissingSongs = false,
+    bool requireAllKnownSongsInCache = false,
+  }) async {
+    if (!_isSessionActive(cacheSession, localSession, cache)) {
+      return const _SingleEventSyncResult(sessionInvalidated: true);
+    }
+
+    final cached = cache.readEvent(item.id);
+    final cachedUpdatedAt = cache.readEventUpdatedAt(item.id);
+    var refreshEvent = needsOfflineRefresh(
+      cachedAt: cached?.cachedAt,
+      cachedUpdatedAt: cachedUpdatedAt,
+      remoteUpdatedAt: item.updatedAt,
+      now: clock,
+    );
+
+    Event? cachedEvent;
+    if (!refreshEvent && cached != null) {
+      cachedEvent = Event.fromJson(cached.data);
+      if (requireAllKnownSongsInCache && item.songs.isNotEmpty) {
+        final cachedSongIds = cachedEvent.songs.map((s) => s.songId).toSet();
+        if (item.songs.any((s) => !cachedSongIds.contains(s.songId))) {
+          refreshEvent = true;
+        }
+      }
+    }
+
+    var cacheChanged = false;
+    Event fullEvent;
+    if (refreshEvent) {
+      if (webBudget.checkByteLimitExceeded()) {
+        return const _SingleEventSyncResult(webLimitReached: true);
+      }
+      if (!budget.tryConsume()) {
+        return const _SingleEventSyncResult(requestBudgetReached: true);
+      }
+      final beforeBytes =
+          webBudget.hasByteCap ? cache.eventByteSize(item.id) : 0;
+      try {
+        final fetched = await eventRepo.find(item.id);
+        if (!_isSessionActive(cacheSession, localSession, cache)) {
+          return const _SingleEventSyncResult(sessionInvalidated: true);
+        }
+        if (fetched.fromCache) {
+          return const _SingleEventSyncResult(networkFailed: true);
+        }
+        fullEvent = fetched.data;
+        cacheChanged = true;
+        if (webBudget.hasByteCap) {
+          final afterBytes = cache.eventByteSize(item.id);
+          webBudget.recordBytesDelta(afterBytes - beforeBytes);
+        }
+      } on ApiException catch (e) {
+        if (!_isSessionActive(cacheSession, localSession, cache)) {
+          return const _SingleEventSyncResult(sessionInvalidated: true);
+        }
+        final status = e.statusCode;
+        if (status == 429) {
+          return const _SingleEventSyncResult(rateLimited: true);
+        }
+        if (status != null && status >= 400 && status < 500) {
+          return _SingleEventSyncResult(
+            clientError: true,
+            errorMessage: e.message,
+          );
+        }
+        return const _SingleEventSyncResult(networkFailed: true);
+      } catch (_) {
+        return const _SingleEventSyncResult(networkFailed: true);
+      }
+    } else {
+      fullEvent = cachedEvent!;
+    }
+
+    if (fullEvent.songs.isNotEmpty) {
+      final rawSongIds = fullEvent.songs.map((song) => song.songId).toList();
+      final orderedSongIds = prioritizeMissingSongs
+          ? [
+              for (final id in rawSongIds)
+                if (cache.readSongEntry(id) == null) id,
+              for (final id in rawSongIds)
+                if (cache.readSongEntry(id) != null) id,
+            ]
+          : rawSongIds;
+
+      final songResult = await songRepo.prefetch(
+        fullEvent.teamId,
+        orderedSongIds,
+        now: clock,
+        maxRequests: budget.remaining,
+        expectedSession: cacheSession,
+        shouldContinue: () {
+          if (!_isSessionActive(cacheSession, localSession, cache)) {
+            return false;
+          }
+          return !webBudget.checkByteLimitExceeded();
+        },
+        canStoreNewSong: () => !webBudget.checkSongCapExceededForNewSong(),
+        onSongSaved: webBudget.hasByteCap
+            ? (deltaBytes) => webBudget.recordBytesDelta(deltaBytes)
+            : null,
+        onNewSongSaved:
+            webBudget.hasSongCap ? () => webBudget.recordNewSongSaved() : null,
+      );
+      budget.consumeCount(songResult.requestsMade);
+      if (songResult.savedCount > 0) {
+        cacheChanged = true;
+      }
+      if (!_isSessionActive(cacheSession, localSession, cache)) {
+        return _SingleEventSyncResult(
+          cacheChanged: cacheChanged,
+          sessionInvalidated: true,
+        );
+      }
+      if (songResult.rateLimited) {
+        return _SingleEventSyncResult(
+          cacheChanged: cacheChanged,
+          rateLimited: true,
+        );
+      }
+      if (songResult.networkFailed) {
+        return _SingleEventSyncResult(
+          cacheChanged: cacheChanged,
+          networkFailed: true,
+        );
+      }
+      if (webBudget.hitLimit) {
+        return _SingleEventSyncResult(
+          cacheChanged: cacheChanged,
+          webLimitReached: true,
+        );
+      }
+      if (songResult.stopped) {
+        return _SingleEventSyncResult(
+          cacheChanged: cacheChanged,
+          requestBudgetReached: true,
+        );
+      }
+    }
+
+    return _SingleEventSyncResult(cacheChanged: cacheChanged);
   }
 
   Future<void> _recordTeamSynced(
@@ -593,6 +886,79 @@ class _SyncRequestBudget {
     _remaining -= count;
     if (_remaining < 0) _remaining = 0;
   }
+}
+
+class _WebCacheBudget {
+  _WebCacheBudget(this._cache);
+
+  final ReadCache _cache;
+  int? _currentBytes;
+  int? _currentSongs;
+  bool _hitLimit = false;
+
+  bool get hasByteCap => _cache.maxCacheBytes != null;
+  bool get hasSongCap => _cache.maxCachedSongs != null;
+  bool get hitLimit => _hitLimit;
+
+  bool get isByteBudgetExceeded {
+    final cap = _cache.maxCacheBytes;
+    if (cap == null) return false;
+    _currentBytes ??= _cache.offlineBytes();
+    return _currentBytes! >= cap;
+  }
+
+  bool checkByteLimitExceeded() {
+    if (isByteBudgetExceeded) {
+      _hitLimit = true;
+      return true;
+    }
+    return false;
+  }
+
+  bool checkSongCapExceededForNewSong() {
+    final cap = _cache.maxCachedSongs;
+    if (cap == null) return false;
+    _currentSongs ??= _cache.summary().songCount;
+    if (_currentSongs! >= cap) {
+      _hitLimit = true;
+      return true;
+    }
+    return false;
+  }
+
+  void recordBytesDelta(int deltaBytes) {
+    if (_currentBytes != null) {
+      _currentBytes = _currentBytes! + deltaBytes;
+    }
+  }
+
+  void recordNewSongSaved() {
+    if (_currentSongs != null) {
+      _currentSongs = _currentSongs! + 1;
+    }
+  }
+}
+
+class _SingleEventSyncResult {
+  const _SingleEventSyncResult({
+    this.cacheChanged = false,
+    this.sessionInvalidated = false,
+    this.rateLimited = false,
+    this.networkFailed = false,
+    this.clientError = false,
+    this.webLimitReached = false,
+    this.requestBudgetReached = false,
+    this.errorMessage,
+  });
+
+  final bool cacheChanged;
+  final bool sessionInvalidated;
+  final bool rateLimited;
+  final bool networkFailed;
+  final bool clientError;
+  final bool webLimitReached;
+  final bool requestBudgetReached;
+  final String? errorMessage;
 }
 
 /// Observado pelo widget raiz ([LouvorApp]) para viver durante toda a sessão.

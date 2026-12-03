@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/network/auth_interceptor.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/storage/read_cache.dart';
@@ -275,15 +276,17 @@ class EventRepository {
   }
 
   /// "Confirmo" ou "não posso" de quem está escalado.
-  Future<Event> respond(String eventId, {required bool confirmed}) async {
-    return _guard(() async {
-      final response = await _dio.put<Map<String, dynamic>>(
-        '/events/$eventId/confirmation',
-        data: {'status': confirmed ? 'CONFIRMED' : 'DECLINED'},
+  Future<Event> respond(
+    String eventId, {
+    required bool confirmed,
+    bool Function()? sessionCurrent,
+  }) =>
+      _putAttendance(
+        eventId,
+        'confirmation',
+        {'status': confirmed ? 'CONFIRMED' : 'DECLINED'},
+        sessionCurrent,
       );
-      return Event.fromJson(response.data!);
-    });
-  }
 
   /// O endereço público da escala, só de leitura. Cria o link na primeira
   /// vez e devolve o mesmo nas seguintes.
@@ -306,13 +309,39 @@ class EventRepository {
   }
 
   /// "Vou" ou "não vou" ao ensaio da escala.
-  Future<Event> answerRehearsal(String eventId, {required bool attending}) {
+  Future<Event> answerRehearsal(
+    String eventId, {
+    required bool attending,
+    bool Function()? sessionCurrent,
+  }) =>
+      _putAttendance(
+        eventId,
+        'rehearsal-attendance',
+        {'attending': attending},
+        sessionCurrent,
+      );
+
+  Future<Event> _putAttendance(
+    String eventId,
+    String path,
+    Map<String, Object> data,
+    bool Function()? sessionCurrent,
+  ) {
+    final session = _cache.sessionEpoch;
     return _guard(() async {
       final response = await _dio.put<Map<String, dynamic>>(
-        '/events/$eventId/rehearsal-attendance',
-        data: {'attending': attending},
+        '/events/$eventId/$path',
+        options: sessionCurrent == null
+            ? null
+            : AuthInterceptor.forSession(sessionCurrent),
+        data: data,
       );
-      return Event.fromJson(response.data!);
+      final json = response.data!;
+      final event = Event.fromJson(json);
+      if (sessionCurrent?.call() ?? true) {
+        await _cache.updateCachedAttendance(json, expectedSession: session);
+      }
+      return event;
     });
   }
 
@@ -568,10 +597,18 @@ final eventProvider =
   (ref, eventId) async {
     final songRepo = ref.read(songRepositoryProvider);
     final coordinator = ref.read(offlineSyncCoordinatorProvider);
-    final result = await ref.watch(eventRepositoryProvider).find(eventId);
+    late final CachedValue<Event> result;
+    try {
+      result = await ref.watch(eventRepositoryProvider).find(eventId);
+    } on ApiException catch (e) {
+      // Uma escala despublicada pode dar 404 no GET e no PUT pendente.
+      if (e.statusCode != null) unawaited(coordinator.flushAttendance());
+      rethrow;
+    }
     // Com a escala aberta e a rede de pé, a cifra e a letra das músicas dela
     // vão para o aparelho em segundo plano: é no ensaio que a rede cai.
     if (!result.fromCache) {
+      unawaited(coordinator.flushAttendance());
       coordinator.notifyCacheChanged();
       if (result.data.songs.isNotEmpty) {
         unawaited(

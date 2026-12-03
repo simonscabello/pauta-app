@@ -17,11 +17,28 @@ class AuthInterceptor extends Interceptor {
 
   /// Dio proprio, sem interceptors: renovar a sessao não pode cair no mesmo
   /// tratamento de 401 e virar recursao.
-  final Dio _refreshDio = Dio(BaseOptions(baseUrl: AppConfig.apiUrl));
+  final Dio _refreshDio = Dio(
+    BaseOptions(
+      baseUrl: AppConfig.apiUrl,
+      connectTimeout: AppConfig.connectTimeout,
+      receiveTimeout: AppConfig.receiveTimeout,
+    ),
+  );
 
   /// Varias requisicoes podem receber 401 ao mesmo tempo; todas esperam a mesma
   /// renovacao em vez de dispararem uma cada.
   Future<bool>? _refreshing;
+
+  /// Uma resposta offline pertence à conta que a deixou no aparelho. Confira
+  /// a sessão depois de ler o token, inclusive ao repetir um PUT após um 401.
+  static Options forSession(bool Function() current) =>
+      Options(extra: {'sessionCurrent': current});
+
+  static bool _current(RequestOptions options) =>
+      (options.extra['sessionCurrent'] as bool Function()?)?.call() ?? true;
+
+  static DioException _cancelled(RequestOptions options) =>
+      DioException(requestOptions: options, type: DioExceptionType.cancel);
 
   /// Rotas que nunca devem tentar renovar: não ha sessao a renovar nelas.
   static const _skipPaths = {
@@ -38,6 +55,7 @@ class AuthInterceptor extends Interceptor {
   ) async {
     if (!_skipPaths.contains(options.path)) {
       final token = await _storage.readAccessToken();
+      if (!_current(options)) return handler.reject(_cancelled(options));
       if (token != null) {
         options.headers['Authorization'] = 'Bearer $token';
       }
@@ -63,14 +81,25 @@ class AuthInterceptor extends Interceptor {
     // Outra requisicao pode ter renovado a sessao entre o envio e este 401.
     // Reusar o refresh antigo aqui seria interpretado como replay no servidor.
     final currentAccess = await _storage.readAccessToken();
+    if (!_current(options)) return handler.reject(_cancelled(options));
     final failedAccess = options.headers['Authorization'];
     if (currentAccess != null && failedAccess != 'Bearer $currentAccess') {
       return _retry(options, handler);
     }
 
     final pending = _refreshing ??= _refresh();
-    final renewed = await pending;
-    if (identical(_refreshing, pending)) _refreshing = null;
+    bool renewed;
+    try {
+      renewed = await pending;
+    } on DioException catch (refreshError) {
+      // O PUT ainda não foi autorizado. Uma queda de rede no refresh não é
+      // uma recusa da resposta de presença.
+      return handler.next(
+        options.extra.containsKey('sessionCurrent') ? refreshError : err,
+      );
+    } finally {
+      if (identical(_refreshing, pending)) _refreshing = null;
+    }
 
     if (!renewed) {
       return handler.next(err);
@@ -87,6 +116,7 @@ class AuthInterceptor extends Interceptor {
       options.extra['retried'] = true;
       options.headers['Authorization'] =
           'Bearer ${await _storage.readAccessToken()}';
+      if (!_current(options)) return handler.reject(_cancelled(options));
       final response = await _refreshDio.fetch<dynamic>(options);
       handler.resolve(response);
     } on DioException catch (e) {
@@ -117,7 +147,7 @@ class AuthInterceptor extends Interceptor {
       // timeout o refresh token continua valido, e apaga-lo deslogaria quem so
       // abriu o app no metro.
       final status = e.response?.statusCode;
-      if (status != 401 && status != 400) return false;
+      if (status != 401 && status != 400) rethrow;
       if (await _storage.clearIfRefreshMatches(refreshToken)) {
         await _onSessionExpired();
       }
