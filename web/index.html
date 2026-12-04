@@ -42,9 +42,9 @@
 
        Entre abrir a pagina e o primeiro quadro renderizado o navegador baixa e
        compila alguns megabytes: sem nada aqui, o que se ve nesse intervalo e
-       uma pagina branca. Esta tela faz a animacao da marca -- a pauta se
-       desenha, a nota sai dela, da uma volta e vira o p de "pauta" -- e
-       termina no mesmo cobalto, no mesmo corpo e no mesmo lugar em que a
+       uma pagina branca. Esta tela faz a animacao da marca -- a nota sai do
+       centro da tela em linha reta, diminui ate virar o p de "pauta" e o
+       resto do nome acende -- e termina no mesmo cobalto, no mesmo corpo e no mesmo lugar em que a
        splash do Flutter desenha o nome (SplashFrame, que na Web ja nasce
        parada). A troca para o primeiro quadro e entao so a troca de quem
        desenha.
@@ -119,42 +119,25 @@
       border: 2.5px solid rgba(255, 255, 255, 0.3);
       border-top-color: #FFFFFF;
       border-radius: 50%;
-      animation: pauta-spin 900ms linear infinite, pauta-show 200ms ease-out 1.2s both;
+      animation: pauta-spin 900ms linear infinite, pauta-show 200ms ease-out 370ms both;
     }
 
-    /* Os tempos e as curvas sao os do quadro "Abertura do app". */
-    #pauta-boot .s-in { transform-origin: -65.52px 0; animation: s-in 250ms cubic-bezier(.4, 0, .2, 1) both; }
-    #pauta-boot .s-out { transform-origin: 223.22px 0; animation: s-out 200ms cubic-bezier(.5, 0, .8, .4) 450ms both; }
-    #pauta-boot .n-x { animation: n-x 650ms cubic-bezier(.45, 0, .3, 1) 450ms both; }
-    #pauta-boot .n-y { animation: n-y 790ms linear 450ms both; }
-    #pauta-boot .n-r { transform-origin: 50px 34px; animation: n-r 1s linear 100ms both; }
-    #pauta-boot .cur { transform-origin: 158.15px 0; animation: cur 400ms cubic-bezier(.3, 0, .2, 1) 900ms both; }
-    #pauta-boot .tagline { animation: pauta-show 200ms ease-out 1.2s both; }
+    /* Os mesmos tempos do SplashFrame: a nota sai do centro (o quadrado de
+       192px da abertura do Android, 2,596 vezes o do nome) e pousa em 450 ms;
+       o "auta" acende na segunda metade, e o resto no fim. A origem e o
+       centro do desenho da nota; o deslocamento leva ate o centro da coluna. */
+    #pauta-boot .note { transform-origin: 20.18px 42.95px; animation: land 450ms cubic-bezier(.2, 0, 0, 1) 100ms both; }
+    #pauta-boot .auta { animation: pauta-show 250ms ease-out 300ms both; }
+    #pauta-boot .tagline { animation: pauta-show 200ms ease-out 370ms both; }
 
-    @keyframes s-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-    @keyframes s-out { from { transform: scaleX(1); opacity: 1; } to { transform: scaleX(0); opacity: 0; } }
-    @keyframes n-x { from { transform: translateX(150.24px); } to { transform: translateX(0); } }
-    @keyframes n-y {
-      0% { transform: translateY(-8.82px); animation-timing-function: cubic-bezier(.2, .65, .35, 1); }
-      31.6% { transform: translateY(-75px); animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
-      82.3% { transform: translateY(0); animation-timing-function: ease-out; }
-      91.1% { transform: translateY(-3px); animation-timing-function: ease-in; }
-      100% { transform: translateY(0); }
-    }
-    @keyframes n-r {
-      0% { transform: scale(.5) rotate(0deg); opacity: 0; animation-timing-function: cubic-bezier(.3, 1.4, .6, 1); }
-      22%, 35% { transform: scale(.8) rotate(0deg); opacity: 1; animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
-      100% { transform: scale(1) rotate(-360deg); opacity: 1; }
-    }
-    @keyframes cur { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+    @keyframes land { from { transform: translate(56.4px, 38.86px) scale(2.596); } to { transform: none; } }
     @keyframes pauta-show { from { opacity: 0; } to { opacity: 1; } }
     @keyframes pauta-spin { to { transform: rotate(360deg); } }
 
-    /* Quem pediu menos movimento ve o nome pronto: sem pauta, sem voo, sem
-       rodinha girando. */
+    /* Quem pediu menos movimento ve o nome pronto: sem voo nem rodinha
+       girando. */
     @media (prefers-reduced-motion: reduce) {
       #pauta-boot * { animation: none !important; }
-      #pauta-boot .staff, #pauta-boot .cur { display: none; }
     }
   </style>
 </head>
@@ -162,9 +145,7 @@
   <div id="pauta-boot">
     <svg class="mark" viewBox="0 0 153.15 70.62" role="img" aria-label="Pauta">
       <text class="auta" x="39.80" y="46.13" font-size="56" letter-spacing="-1.96" fill="#FFFFFF">auta</text>
-      <rect class="cur" x="36.80" y="-5.60" width="121.34" height="72.80" fill="#2448D8"/>
-      <g class="staff"><g class="s-in"><g class="s-out"><path d="M-65.52 -12.88H223.22M-65.52 11.82H223.22M-65.52 36.51H223.22M-65.52 61.20H223.22M-65.52 85.89H223.22" fill="none" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1.5"/></g></g></g>
-      <g transform="translate(-16.80 5.53) scale(0.7396)"><g class="n-x"><g class="n-y"><g class="n-r"><path fill="#CBEF5B" fill-rule="evenodd" d="M74.9 24.94A26.5 20 -20 1 1 25.1 43.06A26.5 20 -20 1 1 74.9 24.94ZM61.82 24.77A15 7 -38 1 1 38.18 43.23A15 7 -38 1 1 61.82 24.77Z"/><path d="M29.2 38V83" fill="none" stroke="#CBEF5B" stroke-width="10" stroke-linecap="round"/></g></g></g></g>
+      <g class="note"><g transform="translate(-16.80 5.53) scale(0.7396)"><path fill="#CBEF5B" fill-rule="evenodd" d="M74.9 24.94A26.5 20 -20 1 1 25.1 43.06A26.5 20 -20 1 1 74.9 24.94ZM61.82 24.77A15 7 -38 1 1 38.18 43.23A15 7 -38 1 1 61.82 24.77Z"/><path d="M29.2 38V83" fill="none" stroke="#CBEF5B" stroke-width="10" stroke-linecap="round"/></g></g>
     </svg>
     <div class="tagline">Sua equipe no mesmo ritmo.</div>
     <div class="spinner"></div>

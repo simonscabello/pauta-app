@@ -7,6 +7,12 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.55.1 — 04/12/2026
+
+### Melhorias
+- A abertura do app ficou mais simples: a nota vai direto do centro da tela
+  ao nome, sem girar, e o app abre mais rápido na primeira vez.
+
 ## 0.55.0 — 04/12/2026
 
 ### Novidades

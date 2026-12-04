@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -35,7 +33,7 @@ const _systemSplash = MethodChannel('pauta/abertura');
 ///   (`MainActivity`). Antes ela voava escondida, e aparecia no meio da volta;
 /// - o app só sai da abertura depois de a nota pousar (o redirect de `/`).
 ///   Sem isso, sem sessão, o login entrava logo e ninguém via a animação. São
-///   0,9 s, uma vez por processo.
+///   0,45 s, uma vez por processo.
 void holdSplashOpening() {
   _waitsForSystemSplash = true;
   splashOpeningLanded.value = false;
@@ -59,8 +57,8 @@ void resetSplashOpening([double value = 0]) {
 /// **No Android a nota continua a abertura do sistema.** O sistema mostra a
 /// nota lima parada no centro (`splash_symbol`); o primeiro quadro do Flutter
 /// a desenha no mesmo lugar e no mesmo tamanho, a `MainActivity` tira a tela do
-/// sistema, e em 0,7 s a nota dá uma volta e pousa no nome, que se revela atrás
-/// dela. Na primeira abertura o app espera ela pousar antes de seguir
+/// sistema, e em 0,45 s a nota vai em linha reta até o lugar do p, enquanto o
+/// "auta" acende atrás dela. Na primeira abertura o app espera ela pousar antes de seguir
 /// ([holdSplashOpening]); na Web o boot do `index.html` já fez a animação, e a
 /// tela seguinte entra quando estiver pronta. Com "remover animações" ligado, o
 /// nome já aparece pronto.
@@ -91,7 +89,7 @@ class _SplashFrameState extends State<SplashFrame>
     with SingleTickerProviderStateMixin {
   late final AnimationController _opening = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    duration: const Duration(milliseconds: 450),
     value: _openingProgress,
   )..addListener(() {
       _openingProgress = _opening.value;
@@ -100,11 +98,12 @@ class _SplashFrameState extends State<SplashFrame>
 
   bool _starting = false;
 
-  // A nota voa nos primeiros 700 ms; o nome se revela da metade ao fim do voo;
-  // o subtítulo e o indicador entram quando ela pousa.
-  static const _flight = Interval(0, 0.78, curve: Cubic(.45, 0, .3, 1));
-  static const _reveal = Interval(0.5, 0.95, curve: Cubic(.3, 0, .2, 1));
-  static const _settle = Interval(0.8, 1, curve: Curves.easeOut);
+  // Um movimento só, que desacelera até o lugar do p; o "auta" acende na
+  // segunda metade, e o subtítulo e o indicador no fim. Sem volta, pulo nem
+  // cortina: a primeira versão tinha os três e ficou exagerada.
+  static const _flight = Cubic(.2, 0, 0, 1);
+  static const _name = Interval(0.45, 1, curve: Curves.easeOut);
+  static const _settle = Interval(0.6, 1, curve: Curves.easeOut);
 
   @override
   void didChangeDependencies() {
@@ -181,10 +180,8 @@ class _SplashFrameState extends State<SplashFrame>
                                         ),
                                 decorateText: t >= 1
                                     ? null
-                                    : (text) => ClipRect(
-                                          clipper: _RevealClipper(
-                                            _reveal.transform(t),
-                                          ),
+                                    : (text) => Opacity(
+                                          opacity: _name.transform(t),
                                           child: text,
                                         ),
                               ),
@@ -218,7 +215,8 @@ class _SplashFrameState extends State<SplashFrame>
   }
 }
 
-/// Desenha a nota a caminho do seu lugar no nome, saindo do centro da tela.
+/// Desenha a nota a caminho do seu lugar no nome, saindo do centro da tela em
+/// linha reta e diminuindo até o corpo do nome.
 ///
 /// O leiaute não muda: a nota ocupa o lugar dela no nome desde o primeiro
 /// quadro, e só a pintura é deslocada. Por isso a posição de partida é medida
@@ -261,9 +259,6 @@ class _RenderFlyFromCenter extends RenderProxyBox {
   /// que o sistema põe no centro da tela.
   static const Offset _anchor = Offset(0.5, 0.506);
 
-  /// Quanto a nota sobe no meio do caminho, em dp.
-  static const double _hop = 24;
-
   double _t;
   set t(double value) {
     if (value == _t) return;
@@ -287,13 +282,11 @@ class _RenderFlyFromCenter extends RenderProxyBox {
     final anchor = Offset(size.width * _anchor.dx, size.height * _anchor.dy);
     final rest = localToGlobal(anchor);
     final start = _screen.center(Offset.zero);
-    final at = Offset.lerp(start, rest, _t)! -
-        Offset(0, _hop * math.sin(math.pi * _t));
+    final at = Offset.lerp(start, rest, _t)!;
     final scale = _systemBox / size.width + (1 - _systemBox / size.width) * _t;
     final delta = at - rest;
     return Matrix4.identity()
       ..translateByDouble(anchor.dx + delta.dx, anchor.dy + delta.dy, 0, 1)
-      ..rotateZ(-2 * math.pi * _t)
       ..scaleByDouble(scale, scale, 1, 1)
       ..translateByDouble(-anchor.dx, -anchor.dy, 0, 1);
   }
@@ -320,27 +313,6 @@ class _RenderFlyFromCenter extends RenderProxyBox {
       oldLayer: layer is TransformLayer ? layer as TransformLayer : null,
     );
   }
-}
-
-/// Revela o texto da esquerda para a direita, como a cortina do design.
-class _RevealClipper extends CustomClipper<Rect> {
-  const _RevealClipper(this.fraction);
-
-  final double fraction;
-
-  @override
-  Rect getClip(Size size) =>
-      // A altura sobra para cima e para baixo: o recorte é só na largura.
-      Rect.fromLTRB(
-        -size.width,
-        -size.height,
-        size.width * fraction,
-        size.height * 2,
-      );
-
-  @override
-  bool shouldReclip(_RevealClipper oldClipper) =>
-      oldClipper.fraction != fraction;
 }
 
 /// O indicador da abertura, o mesmo nas duas telas.
