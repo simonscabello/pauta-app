@@ -7,6 +7,13 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.53.2 — 04/12/2026
+
+### Correções
+- A cifra muda de verdade ao trocar entre tom maior e menor: uma cifra em A
+  aberta em Am agora aparece com os acordes de lá menor (Am, C, G), e não
+  mais com os de lá maior.
+
 ## 0.53.1 — 03/12/2026
 
 ### Melhorias
