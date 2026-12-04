@@ -169,7 +169,7 @@ void main() {
       );
       expect(find.text('Você confirma presença?'), findsOneWidget);
       expect(find.text('Confirmo'), findsOneWidget);
-      expect(find.text('Não posso'), findsOneWidget);
+      expect(find.text('Surgiu um imprevisto'), findsOneWidget);
     });
 
     testWidgets(
@@ -200,11 +200,11 @@ void main() {
         find.text('Vai ser enviada quando houver internet.'),
         findsOneWidget,
       );
-      await tester.tap(find.text('Não posso mais'));
+      await tester.tap(find.text('Surgiu um imprevisto'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Avisar que não posso'));
+      await tester.tap(find.text('Avisar a liderança'));
       await tester.pumpAndSettle();
-      expect(find.text('Você respondeu que não pode'), findsOneWidget);
+      expect(find.text('Você avisou que surgiu um imprevisto'), findsOneWidget);
       await tester.tap(find.text('Desfazer'));
       await tester.pumpAndSettle();
       expect(find.text('Você confirma presença?'), findsOneWidget);
@@ -233,9 +233,9 @@ void main() {
       // Tocar no selo deixa mudar de ideia, com o mesmo aviso de antes.
       await tester.tap(find.text('Confirmado'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Não posso mais'));
+      await tester.tap(find.text('Surgiu um imprevisto'));
       await tester.pumpAndSettle();
-      expect(find.text('Avisar que você não pode?'), findsOneWidget);
+      expect(find.text('Avisar que surgiu um imprevisto?'), findsOneWidget);
     });
 
     testWidgets('quem lidera vê a recusa com o atalho para substituir',
@@ -248,7 +248,7 @@ void main() {
           respostas: {'m1': 'DECLINED'},
         ),
       );
-      expect(find.text('Bruno respondeu que não pode'), findsOneWidget);
+      expect(find.text('Bruno avisou que surgiu um imprevisto'), findsOneWidget);
       expect(find.text('Substituir Bruno'), findsOneWidget);
       // Fora da escala, ninguém pergunta se ele vem.
       expect(find.text('Você confirma presença?'), findsNothing);

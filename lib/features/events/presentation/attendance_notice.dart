@@ -43,7 +43,7 @@ class PendingAttendanceNotice extends ConsumerWidget {
       tone: AppTone.info,
       icon: Icons.schedule_rounded,
       title: service
-          ? (yes ? 'Você confirmou presença' : 'Você respondeu que não pode')
+          ? (yes ? 'Você confirmou presença' : 'Você avisou que surgiu um imprevisto')
           : (yes ? 'Você vai ao ensaio' : 'Você não vai ao ensaio'),
       message: 'Vai ser enviada quando houver internet.',
       action: Wrap(
@@ -54,7 +54,7 @@ class PendingAttendanceNotice extends ConsumerWidget {
             onPressed: entry.sending ? null : onChange,
             child: Text(
               service
-                  ? (yes ? 'Não posso mais' : 'Agora posso')
+                  ? (yes ? 'Surgiu um imprevisto' : 'Agora posso')
                   : (yes ? 'Não vou mais' : 'Agora vou'),
             ),
           ),

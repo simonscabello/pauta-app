@@ -146,9 +146,9 @@ void main() {
 
       expect(
         find.text(
-          'Aviso quando uma escala sua for publicada, lembrete se você ainda '
-          'não respondeu e lembrete na véspera. Você responde Confirmo ou Não '
-          'posso direto no WhatsApp.',
+          'Na segunda da semana de cada escala sua, o pedido de '
+          'confirmação, com Confirmo direto no WhatsApp; na véspera, um '
+          'lembrete. Imprevisto se avisa pela escala, no app.',
         ),
         findsOneWidget,
       );

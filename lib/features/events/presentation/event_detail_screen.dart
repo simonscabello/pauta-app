@@ -901,8 +901,9 @@ class YouAssignmentBanner extends StatelessWidget {
       YouHighlight(positionNames: positionNames);
 }
 
-/// Responde à presença no culto. "Não posso" pergunta antes: avisa quem
-/// lidera.
+/// Responde à presença no culto. "Surgiu um imprevisto" pergunta antes: avisa
+/// quem lidera. É exceção, e não a outra metade de uma escolha: a escala já é
+/// montada com a indisponibilidade de cada um (decisão de 04/12/2026).
 Future<void> respondToService(
   BuildContext context,
   WidgetRef ref,
@@ -913,10 +914,10 @@ Future<void> respondToService(
   if (!confirmed) {
     final ok = await showConfirmDialog(
       context,
-      title: 'Avisar que você não pode?',
+      title: 'Avisar que surgiu um imprevisto?',
       message: 'Quem lidera recebe o aviso e procura alguém no seu lugar. '
           'Você continua na escala até ser substituído.',
-      confirmLabel: 'Avisar que não posso',
+      confirmLabel: 'Avisar a liderança',
       cancelLabel: 'Voltar',
     );
     if (!ok || !context.mounted) return;
@@ -961,7 +962,7 @@ Future<void> changeServiceAnswer(
       AppOption(value: true, label: 'Confirmo', icon: Icons.check_rounded),
       AppOption(
         value: false,
-        label: 'Não posso mais',
+        label: 'Surgiu um imprevisto',
         icon: Icons.event_busy_rounded,
       ),
     ],
@@ -1047,19 +1048,21 @@ class _PresenceBandState extends ConsumerState<_PresenceBand> {
           icon: Icons.how_to_reg_outlined,
           title: 'Você confirma presença?',
           message: 'Quem lidera vê a sua resposta.',
-          action: Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
+          // O imprevisto embaixo, como botão de texto: é exceção, e não a
+          // outra metade de uma escolha.
+          action: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               FilledButton.tonal(
                 style: AppButtonStyles.compact,
                 onPressed: onTap == null ? null : () => onTap(true),
                 child: const Text('Confirmo'),
               ),
+              const SizedBox(height: AppSpacing.xs),
               TextButton(
                 style: AppButtonStyles.compactText,
                 onPressed: onTap == null ? null : () => onTap(false),
-                child: const Text('Não posso'),
+                child: const Text('Surgiu um imprevisto'),
               ),
             ],
           ),
@@ -1071,13 +1074,13 @@ class _PresenceBandState extends ConsumerState<_PresenceBand> {
           action: TextButton(
             style: AppButtonStyles.compactText,
             onPressed: onTap == null ? null : () => onTap(false),
-            child: const Text('Não posso mais'),
+            child: const Text('Surgiu um imprevisto'),
           ),
         ),
       false => AppNotice(
           tone: AppTone.warning,
           icon: Icons.event_busy_rounded,
-          title: 'Você respondeu que não pode',
+          title: 'Você avisou que surgiu um imprevisto',
           message: switch (widget.event.coverOffers[widget.myId]) {
             null =>
               'Quem lidera já foi avisado e vai achar alguém no seu lugar.',
@@ -1264,7 +1267,7 @@ class _DeclinedBandState extends ConsumerState<_DeclinedBand> {
     return AppNotice(
       tone: AppTone.danger,
       icon: Icons.event_busy_rounded,
-      title: '${p.name} respondeu que não pode',
+      title: '${p.name} avisou que surgiu um imprevisto',
       message: offer == null
           ? '${p.name} ${event.rolesPhraseFor(p.id) ?? ''}'.trim()
           : '${offer.name} se ofereceu para cobrir $roles.',

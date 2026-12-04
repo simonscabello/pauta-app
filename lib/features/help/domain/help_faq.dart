@@ -79,15 +79,16 @@ const helpFaq = <FaqEntry>[
   FaqEntry(
     question: 'Como confirmo que vou servir?',
     answer: 'Abra a escala em que você está: logo abaixo da data aparece '
-        '**Você confirma presença?**. Toque em **Confirmo** ou em '
-        '**Não posso**.\n\n'
-        'Se você tocar em **Não posso**, quem lidera recebe o aviso e procura '
+        '**Você confirma presença?**. Toque em **Confirmo**.\n\n'
+        'A escala é montada com os dias em que cada um avisou que não pode, '
+        'então a resposta esperada é confirmar. Se surgir algo depois, toque '
+        'em **Surgiu um imprevisto**: quem lidera recebe o aviso e procura '
         'alguém no seu lugar. Você continua na escala até ser substituído.\n\n'
         'Depois de confirmar, a linha dos cultos no topo da escala mostra '
         '**Confirmado**. Toque nela para mudar a resposta até o culto '
         'começar. A equipe '
-        'vê quem confirmou e quem não pode. Quem não respondeu recebe um '
-        'lembrete dois dias antes.\n\n'
+        'vê quem confirmou e quem teve um imprevisto. Quem não respondeu recebe '
+        'um lembrete dois dias antes.\n\n'
         'Se a escala tem ensaio, logo abaixo aparece **Você vai ao ensaio?**, '
         'com **Vou** e **Não vou**. Quem vai vê **Você vai** na linha do '
         'ensaio, e toca nela para mudar.\n\n'
@@ -96,7 +97,8 @@ const helpFaq = <FaqEntry>[
   ),
   FaqEntry(
     question: 'Um colega não pode servir. Posso entrar no lugar?',
-    answer: 'Pode se oferecer. Quando alguém responde **Não posso**, a escala '
+    answer: 'Pode se oferecer. Quando alguém avisa **Surgiu um imprevisto**, a '
+        'escala '
         'mostra, para quem não está nela, **Posso cobrir**. Toque, e quem '
         'lidera recebe o aviso para aprovar a troca.\n\n'
         'Você entra nas mesmas funções quando a liderança aprovar. Até lá dá '
@@ -138,9 +140,9 @@ const helpFaq = <FaqEntry>[
     answer: 'Abra **Perfil › Avisos pelo WhatsApp** e toque em **Ativar**. '
         'O WhatsApp abre numa conversa com o Pauta com a mensagem pronta: é '
         'só enviar para ligar os avisos.\n\n'
-        'Você recebe aviso quando uma escala sua for publicada, lembrete se '
-        'ainda não respondeu e lembrete na véspera, e pode responder '
-        '**Confirmo** ou **Não posso** direto na conversa.\n\n'
+        'Na semana de cada escala sua, na segunda de manhã, chega o pedido de '
+        'confirmação, e você toca em **Confirmo** direto na conversa. Na '
+        'véspera chega um lembrete. Imprevisto se avisa pela escala, no app.\n\n'
         'Para parar, abra **Perfil › Avisos pelo WhatsApp** e toque em '
         '**Desligar**, ou responda **SAIR** no WhatsApp.',
   ),
@@ -249,7 +251,8 @@ const leaderHelpFaq = <FaqEntry>[
         'com a pessoa em destaque. Toque em **Tirar de todas as funções**, '
         'escolha quem entra e salve.\n\n'
         'Se a pessoa ministrava, lembre de escolher quem ministra no lugar.\n\n'
-        'Vale o mesmo para quem respondeu **Não posso** na escala publicada: '
+        'Vale o mesmo para quem avisou **Surgiu um imprevisto** na escala '
+        'publicada: '
         'você recebe o aviso e a escala mostra **Substituir**. Se alguém se '
         'ofereceu para cobrir, aparece **Aprovar** com o nome da pessoa.',
   ),

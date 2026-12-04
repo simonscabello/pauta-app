@@ -7,6 +7,17 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.54.0 — 04/12/2026
+
+### Melhorias
+- Na escala, o "Não posso" virou "Surgiu um imprevisto", num botão discreto
+  embaixo do "Confirmo": a escala já é montada com os dias em que cada um
+  avisou que não pode, então confirmar é a resposta esperada. O imprevisto
+  continua avisando a liderança e abrindo a vaga para alguém cobrir.
+- Pelo WhatsApp, o pedido de confirmação chega na segunda da semana do
+  culto, só com "Confirmo". A tela de Avisos pelo WhatsApp e a Ajuda
+  explicam o novo horário.
+
 ## 0.53.2 — 04/12/2026
 
 ### Correções
