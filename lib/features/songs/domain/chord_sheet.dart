@@ -345,14 +345,16 @@ String chordDegree(String chord, String? key) {
   return '${degree(match[1]!)}${match[2]}${bass == null ? '' : '/${degree(bass)}'}';
 }
 
+/// O tom menor conta pelo relativo maior: Am e C têm o mesmo campo harmônico.
+int _relativeMajorPitch(String key) => _pitch(key) + (isMinorKey(key) ? 3 : 0);
+
 /// Quantas quintas separam dois tons no círculo (0 a 6); o tom menor conta
 /// pelo relativo maior. Até 2 é vizinho: de C para G, D, F ou Bb.
 int? keyDistance(String? a, String? b) {
   final from = normalizeMusicalKey(a);
   final to = normalizeMusicalKey(b);
   if (from == null || to == null) return null;
-  int major(String key) => _pitch(key) + (isMinorKey(key) ? 3 : 0);
-  final fifths = (major(to) - major(from)) * 7 % 12;
+  final fifths = (_relativeMajorPitch(to) - _relativeMajorPitch(from)) * 7 % 12;
   return fifths > 6 ? 12 - fifths : fifths;
 }
 
@@ -360,7 +362,9 @@ String transposeChordSheet(String sheet, String? sourceKey, String? targetKey) {
   final source = normalizeMusicalKey(sourceKey);
   final target = normalizeMusicalKey(targetKey);
   if (source == null || target == null) return sheet;
-  final distance = _pitch(target) - _pitch(source);
+  // Pelo campo harmônico, e não só pela nota: cifra em A (F#m, D, E) pedida
+  // em Am vai para Am, F, G — pela nota, A → Am não mudava nada.
+  final distance = _relativeMajorPitch(target) - _relativeMajorPitch(source);
   return sheet.replaceAllMapped(_brackets, (marker) {
     final chord = transposeChord(
       marker[1]!,

@@ -112,7 +112,17 @@ void main() {
       transposeChordSheet('[C] [G/B] [Am]', 'C', 'F#'),
       '[F#] [C#/F] [D#m]',
     );
-    expect(transposeChordSheet('[C] [Ab]', 'C', 'dm'), '[D] [Bb]');
+    // Mudança de modo vai pelo campo harmônico: C pedido em Dm vira F.
+    expect(transposeChordSheet('[C] [Ab]', 'C', 'dm'), '[F] [Db]');
+    // A cifra de "Ainda Que a Figueira", gravada em A e pedida em Am.
+    expect(
+      transposeChordSheet('[F#m] [A] [E9] [Bm7] [D]', 'A', 'Am'),
+      '[Am] [C] [G9] [Dm7] [F]',
+    );
+    expect(
+      transposeChordSheet('[F#m] [A] [E9] [Bm7] [D]', 'F#m', 'Am'),
+      '[Am] [C] [G9] [Dm7] [F]',
+    );
     expect(transposeChordSheet('[E#/B#] [Fb/Cb]', 'C', 'C'), '[F/C] [E/B]');
     expect(transposeChord('F#m/D#', 0, preferFlats: true), 'Gbm/Eb');
   });
