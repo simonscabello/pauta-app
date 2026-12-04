@@ -199,20 +199,20 @@ void main() {
       });
 
       test('o botão da manchete é legível sobre ela', () {
-        // "Ver detalhes" é lavanda com tinta violeta profunda, e é o mesmo par
-        // nos dois temas -- a manchete é escura nos dois.
+        // "Ver detalhes" é lima com texto em tinta, e é o mesmo par nos dois
+        // temas -- a manchete é escura nos dois.
         expectContrast(
-          'texto do botão sobre a lavanda',
-          AppColors.brandDeepViolet,
-          AppColors.brandLavender,
+          'texto do botão sobre a lima',
+          AppColors.brandInk,
+          AppColors.brandLime,
           4.5,
         );
         for (final fundo in AppColors.heroRamp(s.brightness)) {
           // O botão é um controle sobre a manchete: 3:1 de contraste não
           // textual, para a forma dele existir sem depender de borda.
           expectContrast(
-            'a lavanda do botão contra a manchete',
-            AppColors.brandLavender,
+            'a lima do botão contra a manchete',
+            AppColors.brandLime,
             fundo,
             3,
           );

@@ -11,6 +11,7 @@ import '../../features/auth/presentation/change_password_screen.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
+import '../../features/auth/presentation/splash_frame.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/auth/presentation/unlock_screen.dart';
 import '../../features/assignments/presentation/assignment_form_screen.dart';
@@ -182,10 +183,20 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   final router = GoRouter(
     initialLocation: '/',
-    refreshListenable: refresh,
+    refreshListenable: Listenable.merge([refresh, splashOpeningLanded]),
     redirect: (context, state) {
       final status = ref.read(authControllerProvider).status;
       final location = state.matchedLocation;
+
+      // A primeira abertura no Android só sai de `/` com a nota pousada
+      // (holdSplashOpening). O desbloqueio continua a mesma animação e não
+      // espera.
+      if (location == '/' &&
+          !splashOpeningLanded.value &&
+          status != AuthStatus.unknown &&
+          status != AuthStatus.locked) {
+        return null;
+      }
 
       switch (status) {
         case AuthStatus.unknown:
@@ -658,7 +669,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       SystemChrome.setApplicationSwitcherDescription(
         ApplicationSwitcherDescription(
           label: pageTitleFor(path),
-          primaryColor: 0xFF4F46E5,
+          primaryColor: 0xFF2448D8,
         ),
       );
     }

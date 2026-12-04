@@ -2,35 +2,34 @@ import 'package:flutter/material.dart';
 
 /// Tokens de cor da identidade Pauta (claro e escuro).
 ///
-/// **A marca é violeta/índigo**, e os três valores que a definem aparecem aqui
-/// literalmente, cada um no papel em que faz trabalho:
+/// **A marca é cobalto e lima** (12/2026, com a mínima caligráfica no lugar do
+/// p de "pauta"). Os cinco valores que a definem aparecem aqui literalmente,
+/// cada um no papel em que faz trabalho:
 ///
-/// | `#4F46E5` | índigo   | `primary` no claro, `inversePrimary` no escuro |
-/// | `#312E81` | violeta profundo | texto sobre a tinta clara; tinta no escuro |
-/// | `#EDE9FE` | lavanda  | texto sobre o violeta profundo, no escuro |
-/// | `#22C55E` | verde    | `success` do tema escuro |
+/// | `#2448D8` | cobalto          | `primary` no claro; o ícone e a abertura |
+/// | `#1C3187` | cobalto profundo | tinta de container no escuro; a base da manchete |
+/// | `#0E1A3A` | tinta            | o texto no claro; o texto sobre a lima |
+/// | `#DCE3FF` | suave            | a tinta clara do cobalto |
+/// | `#CBEF5B` | lima             | a cor de contraste: a nota da abertura e o botão da manchete |
+/// | `#22C55E` | verde            | `success` do tema escuro |
 ///
-/// **Os neutros carregam um traço do violeta da marca** (matiz 246, saturação
-/// baixa) em vez de serem cinzas puros. É o que faz a tela parecer de um
-/// produto e não de um painel administrativo: sem nomear nenhuma cor, tudo
-/// pertence à mesma família. Cinza neutro ao lado de um violeta saturado sempre
-/// lê como "tema padrão com a cor trocada". A matiz 246 fica entre o índigo
-/// (243) e a lavanda (251) — os neutros são a média da marca, não um quarto
-/// tom.
+/// **A lima só vai sobre o cobalto, o marinho ou com tinta por cima.** Sobre o
+/// papel ela dá 1,2:1 e some; como fundo de um botão com texto em tinta ela dá
+/// 13:1, e sobre o cobalto da manchete, 5,4:1. Por isso ela não é `primary`
+/// nem `tertiary` de nenhum tema: é a peça de destaque dentro do que já é da
+/// marca.
 ///
-/// **A troca de azul para violeta foi feita a luminância constante.** Cada
-/// neutro é o antigo com a matiz girada e a claridade reajustada até a
-/// luminância relativa (WCAG) bater com a de antes. Não é preciosismo: violeta
-/// tem menos verde que azul-ardósia, e o verde pesa 0,72 na fórmula de
-/// luminância — girar a matiz mantendo a claridade HSL teria escurecido a
-/// paleta inteira e derrubado os contrastes que `test/theme_contrast_test.dart`
-/// cobra. Com a luminância presa, **toda a arquitetura tonal abaixo sobrevive
-/// intacta à mudança de marca**, e o que muda é só a cor.
+/// **No claro, a página é papel e o texto é tinta.** Os neutros de superfície
+/// são quentes (a família do `#F4F2EC`, matiz 45, a mesma do site, que é papel
+/// de partitura); os de texto e de borda são uma ardósia fria (matiz 226), a
+/// família da tinta. No escuro inverte: superfícies marinho e texto em papel.
 ///
-/// O `#F8FAFC` do enunciado da marca ("background neutral") não é o fundo da
-/// página aqui, e a razão está na regra 3: um fundo tão claro não sustenta o
-/// cartão branco sem sombra. Ele descreve a *família* do neutro claro, que é o
-/// que os tokens de superfície seguem.
+/// **A troca de violeta para cobalto foi feita a luminância constante**, como
+/// a de azul para violeta antes dela. Cada neutro é o anterior com a matiz e a
+/// saturação novas e a claridade reajustada até a luminância relativa (WCAG)
+/// bater com a de antes. Com a luminância presa, **toda a arquitetura tonal
+/// abaixo sobrevive intacta à mudança de marca**, e os contrastes que
+/// `test/theme_contrast_test.dart` cobra continuam onde estavam.
 ///
 /// **A página é um passo mais funda que o cartão** porque o cartão não tem
 /// sombra. Não é gosto: com a sombra removida, é a diferença de cor que passa a
@@ -55,40 +54,47 @@ class AppColors {
 
   // --- A marca, antes de virar papel de tema ---
   //
-  // Os três valores da identidade, nomeados pela cor e não pela função. Todo
-  // token abaixo que for exatamente um deles aponta para cá: assim a pergunta
-  // "onde está o violeta da Pauta?" tem uma resposta, e não seis ocorrências
-  // do mesmo hexadecimal espalhadas pelo arquivo.
+  // Os valores da identidade, nomeados pela cor e não pela função. Todo token
+  // abaixo que for exatamente um deles aponta para cá: assim a pergunta "onde
+  // está o cobalto da Pauta?" tem uma resposta, e não seis ocorrências do
+  // mesmo hexadecimal espalhadas pelo arquivo.
 
-  /// Índigo. A cor que o app é.
-  static const Color brandIndigo = Color(0xFF4F46E5);
+  /// Cobalto. A cor que o app é, e o chão da abertura: splash do Android, boot
+  /// da Web e splash do Flutter têm exatamente este valor.
+  static const Color brandCobalt = Color(0xFF2448D8);
 
-  /// Violeta profundo. A superfície de abertura — splash do Android, boot da
-  /// Web, splash do Flutter — e a tinta do primário no tema escuro.
-  static const Color brandDeepViolet = Color(0xFF312E81);
+  /// Cobalto profundo: a base da manchete e a tinta do primário no escuro.
+  static const Color brandDeepCobalt = Color(0xFF1C3187);
 
-  /// Lavanda. O claro da marca: texto sobre o violeta profundo.
-  static const Color brandLavender = Color(0xFFEDE9FE);
+  /// Tinta. O texto do tema claro e o texto sobre a lima.
+  static const Color brandInk = Color(0xFF0E1A3A);
+
+  /// Suave. O claro da marca: tinta de container e texto de apoio sobre o
+  /// cobalto.
+  static const Color brandSoft = Color(0xFFDCE3FF);
+
+  /// Lima. A cor de contraste — ver a regra dela no topo do arquivo.
+  static const Color brandLime = Color(0xFFCBEF5B);
 
   // --- Light ---
 
-  static const Color lightPrimary = brandIndigo;
+  static const Color lightPrimary = brandCobalt;
   static const Color lightOnPrimary = Color(0xFFFFFFFF);
-  static const Color lightPrimaryContainer = Color(0xFFE5E3FE);
+  static const Color lightPrimaryContainer = brandSoft;
 
-  /// O violeta profundo da marca, como texto sobre a tinta clara.
-  static const Color lightOnPrimaryContainer = brandDeepViolet;
+  /// A tinta da marca, como texto sobre a tinta clara do cobalto.
+  static const Color lightOnPrimaryContainer = brandInk;
 
-  static const Color lightSecondary = Color(0xFF535076);
+  static const Color lightSecondary = Color(0xFF4C546D);
   static const Color lightOnSecondary = Color(0xFFFFFFFF);
-  static const Color lightSecondaryContainer = Color(0xFFE8E6F2);
-  static const Color lightOnSecondaryContainer = Color(0xFF282448);
+  static const Color lightSecondaryContainer = Color(0xFFE4E7F1);
+  static const Color lightOnSecondaryContainer = Color(0xFF1E2846);
 
   /// Âmbar: o papel de **atenção**, que não é erro.
   ///
   /// "Falta o tom desta música", "ninguém escalado ainda", "esta pessoa avisou
   /// que não pode" são coisas para notar, não para se assustar — e usar o
-  /// vermelho nelas gastava o alarme em situações comuns. O violeta não serve:
+  /// vermelho nelas gastava o alarme em situações comuns. O cobalto não serve:
   /// ele é a cor do que está certo e do que se toca.
   ///
   /// **Não mudou com a marca**, e é de propósito: âmbar é um papel semântico,
@@ -125,18 +131,18 @@ class AppColors {
   static const Color lightOnSuccessContainer = Color(0xFF0A5224);
 
   /// A página. Funda o bastante para o cartão branco existir sem sombra.
-  static const Color lightSurface = Color(0xFFEEECF7);
-  static const Color lightOnSurface = Color(0xFF161236);
-  static const Color lightOnSurfaceVariant = Color(0xFF59547F);
+  static const Color lightSurface = Color(0xFFF0EDE7);
+  static const Color lightOnSurface = brandInk;
+  static const Color lightOnSurfaceVariant = Color(0xFF52586D);
 
   /// A superfície do cartão.
   static const Color lightSurfaceContainerLowest = Color(0xFFFFFFFF);
 
   /// Preenchimento de campo e cartão discreto.
-  static const Color lightSurfaceContainerLow = Color(0xFFF6F5FC);
-  static const Color lightSurfaceContainer = Color(0xFFE5E4F3);
-  static const Color lightSurfaceContainerHigh = Color(0xFFDCD9EE);
-  static const Color lightSurfaceContainerHighest = Color(0xFFD1CEE9);
+  static const Color lightSurfaceContainerLow = Color(0xFFF7F6F0);
+  static const Color lightSurfaceContainer = Color(0xFFE9E5DC);
+  static const Color lightSurfaceContainerHigh = Color(0xFFDFDBD1);
+  static const Color lightSurfaceContainerHighest = Color(0xFFD5D1C4);
 
   /// O fundo do bloco rebaixado (`CardSurface.sunken`): "Nenhuma música
   /// escolhida ainda", o recurso sem link.
@@ -154,32 +160,32 @@ class AppColors {
           : scheme.surfaceContainerLow;
 
   /// Borda de controle: campo, botão contornado, o que se toca. 3:1.
-  static const Color lightOutline = Color(0xFF807DA3);
+  static const Color lightOutline = Color(0xFF7A8196);
 
   /// Fio de divisão entre blocos, e a borda de cabelo do cartão sem sombra.
   /// Decorativo — separa, não delimita um controle, então não precisa dos 3:1.
-  static const Color lightOutlineVariant = Color(0xFFE2E1F0);
+  static const Color lightOutlineVariant = Color(0xFFE5E2DA);
 
-  static const Color lightInverseSurface = Color(0xFF1E1C3A);
-  static const Color lightOnInverseSurface = Color(0xFFF4F4FB);
-  static const Color lightInversePrimary = Color(0xFFB4ABFF);
+  static const Color lightInverseSurface = Color(0xFF171F36);
+  static const Color lightOnInverseSurface = Color(0xFFF6F5EF);
+  static const Color lightInversePrimary = Color(0xFF9EB2FF);
   static const Color lightScrim = Color(0xFF000000);
   static const Color lightShadow = Color(0xFF000000);
 
   // --- Dark ---
-  static const Color darkPrimary = Color(0xFFB4ABFF);
-  static const Color darkOnPrimary = Color(0xFF1E1B4B);
+  static const Color darkPrimary = Color(0xFF9EB2FF);
+  static const Color darkOnPrimary = brandInk;
 
-  /// O violeta profundo da marca, como tinta de container no escuro.
-  static const Color darkPrimaryContainer = brandDeepViolet;
+  /// O cobalto profundo da marca, como tinta de container no escuro.
+  static const Color darkPrimaryContainer = brandDeepCobalt;
 
-  /// A lavanda da marca, no valor exato, sobre o violeta profundo.
-  static const Color darkOnPrimaryContainer = brandLavender;
+  /// O suave da marca, no valor exato, sobre o cobalto profundo.
+  static const Color darkOnPrimaryContainer = brandSoft;
 
-  static const Color darkSecondary = Color(0xFFB5B2D2);
-  static const Color darkOnSecondary = Color(0xFF282448);
-  static const Color darkSecondaryContainer = Color(0xFF353154);
-  static const Color darkOnSecondaryContainer = Color(0xFFE8E6F2);
+  static const Color darkSecondary = Color(0xFFADB5CD);
+  static const Color darkOnSecondary = Color(0xFF1E2846);
+  static const Color darkSecondaryContainer = Color(0xFF2C3551);
+  static const Color darkOnSecondaryContainer = Color(0xFFE4E7F1);
 
   static const Color darkTertiary = Color(0xFFF0B357);
   static const Color darkOnTertiary = Color(0xFF412402);
@@ -199,30 +205,30 @@ class AppColors {
 
   /// A página, e o ponto mais escuro do tema.
   ///
-  /// Quase preto, mas **violeta, nunca cinza** — no escuro é onde o traço de
-  /// matiz mais aparece, e um cinza puro faria o violeta da marca parecer um
+  /// Quase preto, mas **marinho, nunca cinza** — no escuro é onde o traço de
+  /// matiz mais aparece, e um cinza puro faria o cobalto da marca parecer um
   /// adesivo colado por cima.
-  static const Color darkSurface = Color(0xFF0B0916);
-  static const Color darkOnSurface = Color(0xFFEDEBF8);
-  static const Color darkOnSurfaceVariant = Color(0xFFAFACCB);
+  static const Color darkSurface = Color(0xFF080B14);
+  static const Color darkOnSurface = Color(0xFFF0EDE3);
+  static const Color darkOnSurfaceVariant = Color(0xFFA8AFC5);
 
   /// A superfície do cartão — **mais clara** que a página, ao contrário do que
   /// o nome do Material 3 sugere. Ver a regra 1 no topo do arquivo.
-  static const Color darkSurfaceContainerLowest = Color(0xFF1B1930);
+  static const Color darkSurfaceContainerLowest = Color(0xFF161B2E);
 
   /// Preenchimento de campo e cartão discreto: acima da página, abaixo do
   /// cartão.
-  static const Color darkSurfaceContainerLow = Color(0xFF121122);
-  static const Color darkSurfaceContainer = Color(0xFF22203C);
-  static const Color darkSurfaceContainerHigh = Color(0xFF2E2A4B);
-  static const Color darkSurfaceContainerHighest = Color(0xFF373457);
+  static const Color darkSurfaceContainerLow = Color(0xFF0E1321);
+  static const Color darkSurfaceContainer = Color(0xFF1C2238);
+  static const Color darkSurfaceContainerHigh = Color(0xFF262E46);
+  static const Color darkSurfaceContainerHighest = Color(0xFF2E3753);
 
-  static const Color darkOutline = Color(0xFF6B6793);
-  static const Color darkOutlineVariant = Color(0xFF302D4C);
+  static const Color darkOutline = Color(0xFF616B8C);
+  static const Color darkOutlineVariant = Color(0xFF283048);
 
-  static const Color darkInverseSurface = Color(0xFFECEAF7);
-  static const Color darkOnInverseSurface = Color(0xFF1C1A2F);
-  static const Color darkInversePrimary = brandIndigo;
+  static const Color darkInverseSurface = Color(0xFFEFECE1);
+  static const Color darkOnInverseSurface = Color(0xFF151C31);
+  static const Color darkInversePrimary = brandCobalt;
   static const Color darkScrim = Color(0xFF000000);
   static const Color darkShadow = Color(0xFF000000);
 
@@ -233,7 +239,7 @@ class AppColors {
   // hierarquia acima do cartão comum — que no tema claro já é branco, o ponto
   // mais alto da escala de superfícies. Não havia para onde subir clareando.
   //
-  // Subiu escurecendo: o violeta profundo da marca vira o chão da manchete, e
+  // Subiu escurecendo: o cobalto da marca vira o chão da manchete, e
   // o texto passa a ser branco. É o mesmo movimento do `inverseSurface` do
   // Material (a superfície que se destaca invertendo, e não somando tinta),
   // com a diferença de que aqui ela carrega a cor da marca em vez do neutro.
@@ -246,22 +252,22 @@ class AppColors {
   // cobra os dois extremos separadamente.
   //
   // No escuro a rampa desce um pouco mais: sobre a página quase preta, o
-  // violeta do tema claro brilharia como um anúncio.
+  // cobalto do tema claro brilharia como um anúncio.
 
-  static const Color lightHeroTop = Color(0xFF3F3AA8);
-  static const Color lightHeroBottom = brandDeepViolet;
-  static const Color darkHeroTop = Color(0xFF3A3596);
-  static const Color darkHeroBottom = Color(0xFF241F5C);
+  static const Color lightHeroTop = brandCobalt;
+  static const Color lightHeroBottom = brandDeepCobalt;
+  static const Color darkHeroTop = Color(0xFF233B97);
+  static const Color darkHeroBottom = Color(0xFF162459);
 
   /// Texto sobre a manchete: o que se lê primeiro.
   static const Color onHero = Color(0xFFFFFFFF);
 
   /// Texto de apoio sobre a manchete.
   ///
-  /// Lavanda acinzentada, e não branco com alfa: sobre um gradiente, o alfa
+  /// Um azul-claro opaco, e não branco com alfa: sobre um gradiente, o alfa
   /// entrega um contraste diferente em cada ponto da rampa — o que passa em
   /// cima reprova embaixo. Uma cor opaca tem uma razão só, e ela é medida.
-  static const Color onHeroVariant = Color(0xFFC7C3F0);
+  static const Color onHeroVariant = Color(0xFFCBD5FF);
 
   /// A rampa da manchete, do topo para a base.
   static LinearGradient heroGradient(ColorScheme scheme) {

@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android 12+ desenha a abertura pelo sistema. Usar apenas o simbolo
-         evita mostrar um quadrado violeta dentro de outro fundo violeta. -->
+    <!-- Android 12+ desenha a abertura pelo sistema: a nota lima parada no
+         centro do cobalto. O primeiro quadro do Flutter a desenha no mesmo
+         lugar e no mesmo tamanho, e dali ela voa para o nome (SplashFrame).
+         Sem cor de fundo de icone: com ela o sistema encolhe o icone para
+         240dp, e as medidas (288dp, a nota a 29 por cento) deixam de bater.
+         Medidas em tools/generate_brand_assets.py. -->
     <style name="LaunchTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowSplashScreenBackground">@color/brand_primary</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/brand_primary</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_symbol</item>
     </style>
 
     <style name="NormalTheme" parent="Theme.AppCompat.Light.NoActionBar">

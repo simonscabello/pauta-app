@@ -81,11 +81,11 @@ class HeroActionButton extends StatelessWidget {
     return FilledButton.icon(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
-        // A tinta clara da marca sobre o violeta escuro: o mesmo par do botão
-        // primário do tema escuro, que é o contexto em que este botão vive
-        // mesmo quando o app está no tema claro.
-        backgroundColor: AppColors.brandLavender,
-        foregroundColor: AppColors.brandDeepViolet,
+        // A lima da marca com texto em tinta: a cor de contraste no único
+        // lugar em que ela é botão. A manchete é cobalto nos dois temas, e
+        // sobre ela a lima dá 5,4:1 de forma; o texto, 13:1.
+        backgroundColor: AppColors.brandLime,
+        foregroundColor: AppColors.brandInk,
         // Menor que o botão principal de um formulário (52): aqui ele é a ação
         // de um cartão, não a ação da tela.
         minimumSize: const Size(0, 44),

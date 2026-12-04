@@ -13,6 +13,7 @@ import 'core/router/app_router.dart';
 import 'core/storage/shared_preferences_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_controller.dart';
+import 'features/auth/presentation/splash_frame.dart';
 import 'features/events/application/offline_sync_coordinator.dart';
 import 'features/onboarding/presentation/tour_overlay.dart';
 
@@ -31,6 +32,11 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   // Antes do `runApp`, para ser consultado antes do roteador.
   KeyboardBackGuard.install();
+  // A nota espera a abertura do sistema sair e pousa antes de o app seguir
+  // (SplashFrame). Só no Android: é ele que tem a abertura nativa.
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    holdSplashOpening();
+  }
   runApp(
     ProviderScope(
       overrides: [

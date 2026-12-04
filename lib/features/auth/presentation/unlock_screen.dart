@@ -102,8 +102,9 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                 ],
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: AppColors.brandDeepViolet,
+                    // O par da marca sobre o cobalto: lima com texto em tinta.
+                    backgroundColor: AppColors.brandLime,
+                    foregroundColor: AppColors.brandInk,
                     minimumSize: const Size.fromHeight(48),
                   ),
                   onPressed: _unlock,

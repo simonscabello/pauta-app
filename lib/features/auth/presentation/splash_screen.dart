@@ -11,9 +11,9 @@ import 'splash_frame.dart';
 /// esquerda, que é o que fazia a abertura parecer desalinhada em tablet e no
 /// navegador. O layout é o [SplashFrame], o mesmo do desbloqueio.
 ///
-/// **Nada anima aqui além do indicador.** A abertura é o intervalo entre tocar
-/// no ícone e ver a escala; qualquer coisa que precise de tempo para acontecer
-/// só faz esse intervalo parecer maior.
+/// **A animação da nota não segura o app.** A abertura é o intervalo entre
+/// tocar no ícone e ver a escala: a nota pousa no nome em 0,7 s (ver
+/// [SplashFrame]), e se a sessão resolver antes, a escala entra por cima dela.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 

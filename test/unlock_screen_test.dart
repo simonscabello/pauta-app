@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:louvor_app/core/router/app_router.dart';
 import 'package:louvor_app/features/auth/application/auth_controller.dart';
 import 'package:louvor_app/features/auth/domain/biometric_texts.dart';
+import 'package:louvor_app/shared/widgets/app_brand_mark.dart';
 
 /// Com a sessão guardada e a biometria ligada, o fundo do pedido de digital é
 /// a tela de desbloqueio, e não o formulário de login -- que fazia parecer que
@@ -14,7 +15,7 @@ void main() {
     final auth = await _pumpApp(tester, BiometricUnlock.cancelled);
 
     expect(auth.unlocks, 1);
-    expect(find.text('PAUTA'), findsOneWidget);
+    expect(find.byType(AppWordmark), findsOneWidget);
     // Nada de formulário por trás do pedido.
     expect(find.widgetWithText(TextFormField, 'E-mail'), findsNothing);
     // Cancelado, as duas saídas aparecem.

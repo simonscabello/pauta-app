@@ -1,21 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 
-/// A marca do app.
+/// A marca como ícone: o ladrilho cobalto com a nota branca.
 ///
-/// Existe como componente porque estava desenhada à mão em três lugares — na
-/// abertura com 80px e raio de cartão, no cabeçalho dos formulários com 56px, e
-/// cada uma com o seu tom. Marca desenhada de novo a cada tela é a definição de
-/// não ter marca.
-///
-/// **É o único lugar do app com gradiente**, e por isso ele pode existir: um
-/// degradê curto entre dois violetas vizinhos, que dá volume à peça sem virar
-/// efeito. Espalhado por botões e cabeçalhos, seria exatamente o excesso que o
-/// resto da interface evita; concentrado num quadrado de 60px que aparece duas
-/// vezes na vida do usuário, é o que faz a marca parecer feita e não escolhida
-/// de um catálogo de ícones.
+/// É o ícone do aparelho em miniatura, e por isso não segue o tema: no escuro
+/// ele continua cobalto com a nota branca, como na tela de início. Aparece
+/// onde o logotipo inteiro não cabe — a barra lateral recolhida e o tour.
 class AppBrandMark extends StatelessWidget {
   const AppBrandMark({super.key, this.size = 56});
 
@@ -23,116 +17,163 @@ class AppBrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return Semantics(
       label: 'Pauta',
       excludeSemantics: true,
       child: Container(
         width: size,
         height: size,
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              scheme.primary,
-              // O segundo tom nasce do primeiro, não de outra cor: no claro
-              // escurece, no escuro clareia — o degradê sempre corre para
-              // dentro do tema, nunca contra ele.
-              Color.lerp(
-                scheme.primary,
-                scheme.brightness == Brightness.dark
-                    ? Colors.white
-                    : Colors.black,
-                0.22,
-              )!,
-            ],
-          ),
-          borderRadius: BorderRadius.circular(size * 0.3),
+          color: AppColors.brandCobalt,
+          borderRadius: BorderRadius.circular(size * 0.22),
         ),
-        child: AppBrandGlyph(
-          size: size,
-          // Qual das duas artes cabe aqui é uma pergunta sobre o ladrilho, não
-          // sobre o tema: no claro o quadrado é índigo e pede o símbolo branco;
-          // no escuro o `primary` é um violeta claro, e ali a arte branca
-          // sumiria. Medir a luminância do que está atrás resolve os dois casos
-          // sem o widget precisar saber qual tema está ativo.
-          onDark: ThemeData.estimateBrightnessForColor(scheme.primary) ==
-              Brightness.dark,
+        // 0,76 do lado: a nota ocupa um terço do raio, como no ícone
+        // (`RAIO_ICONE` em tools/generate_brand_assets.py).
+        child: AppBrandGlyph(size: size * 0.76, color: Colors.white),
+      ),
+    );
+  }
+}
+
+/// A nota da marca — a mínima caligráfica que é o p de "pauta".
+///
+/// **É um PNG branco tingido na hora**, gerado por
+/// `tools/generate_brand_assets.py` a partir da mesma geometria dos ícones e
+/// do boot da Web. A marca tem uma cor só, então um arquivo serve a todos os
+/// fundos: cobalto no papel, lima na abertura, branco no ladrilho.
+///
+/// O desenho ocupa o quadrado de 100 unidades do design **sem recentrar**: o
+/// [AppWordmark] alinha a nota ao texto pelas medidas desse quadrado.
+class AppBrandGlyph extends StatelessWidget {
+  const AppBrandGlyph({super.key, required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.asset(
+      'assets/branding/pauta_glyph.png',
+      width: size,
+      height: size,
+      color: color,
+      colorBlendMode: BlendMode.srcIn,
+      filterQuality: FilterQuality.medium,
+      // Decorativa em todo lugar: quem a envolve já diz "Pauta" ao leitor de
+      // tela.
+      excludeFromSemantics: true,
+    );
+  }
+}
+
+/// O logotipo: "pauta" em minúsculas, com a nota no lugar do p.
+///
+/// As medidas vêm do quadro de design, em fração do corpo [fontSize]: o
+/// quadrado da nota tem 1,3208 corpos e desce 0,5957 abaixo da linha de base;
+/// a margem de -0,3 encosta o desenho no começo e a de -0,31 traz o "a" para
+/// junto da cabeça da nota. É posição calculada, e não `Text.rich`, porque a
+/// abertura anima a nota e o resto do nome em separado
+/// ([decorateGlyph], [decorateText]).
+///
+/// O nome não acompanha a escala de fonte do aparelho: é desenho, e a nota não
+/// cresceria junto.
+class AppWordmark extends StatelessWidget {
+  const AppWordmark({
+    super.key,
+    required this.fontSize,
+    this.glyphColor,
+    this.textColor,
+    this.decorateGlyph,
+    this.decorateText,
+  });
+
+  final double fontSize;
+
+  /// A nota; por padrão o `primary` do tema.
+  final Color? glyphColor;
+
+  /// O "auta"; por padrão o `onSurface` do tema.
+  final Color? textColor;
+
+  final Widget Function(Widget glyph)? decorateGlyph;
+  final Widget Function(Widget text)? decorateText;
+
+  static const double _box = 1.3208;
+  static const double _below = 0.5957;
+  static const double _left = 0.3;
+  static const double _right = 0.31;
+
+  /// Onde a haste termina, em fração do quadrado da nota (83 + meia haste).
+  static const double _stemEnd = 0.88;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final f = fontSize;
+    final style = TextStyle(
+      fontFamily: AppTypography.fontFamily,
+      fontSize: f,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.035 * f,
+      height: 1.0,
+      color: textColor ?? scheme.onSurface,
+    );
+    final painter = TextPainter(
+      text: TextSpan(text: 'auta', style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling,
+    )..layout();
+    final baseline =
+        painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+    final textWidth = painter.width;
+    final textHeight = painter.height;
+    painter.dispose();
+
+    final box = _box * f;
+    final glyphTop = baseline - (_box - _below) * f;
+    final textLeft = box - (_left + _right) * f;
+
+    Widget glyph =
+        AppBrandGlyph(size: box, color: glyphColor ?? scheme.primary);
+    Widget text = Text(
+      'auta',
+      style: style,
+      textScaler: TextScaler.noScaling,
+      maxLines: 1,
+      softWrap: false,
+    );
+    if (decorateGlyph != null) glyph = decorateGlyph!(glyph);
+    if (decorateText != null) text = decorateText!(text);
+
+    return Semantics(
+      label: 'Pauta',
+      excludeSemantics: true,
+      child: SizedBox(
+        width: textLeft + textWidth,
+        height: math.max(textHeight, glyphTop + _stemEnd * box),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: -_left * f,
+              top: glyphTop,
+              width: box,
+              height: box,
+              child: glyph,
+            ),
+            Positioned(left: textLeft, top: 0, child: text),
+          ],
         ),
       ),
     );
   }
 }
 
-/// O símbolo oficial da marca, isolado.
-///
-/// No ícone ele vive dentro do quadrado violeta; na abertura nativa e na splash
-/// o fundo já é violeta, então repetir o quadrado criaria uma moldura sem
-/// função.
-///
-/// **É um arquivo, não um desenho em código.** Até o rebranding esta classe
-/// pintava o glifo num `CustomPainter`, com as coordenadas duplicadas no
-/// gerador dos ícones — duas fontes para a mesma forma, que era o problema que
-/// o `CustomPainter` tinha vindo resolver. Com a marca entregue pelo design, a
-/// única cópia fiel é o próprio arquivo: qualquer redesenho em Dart seria uma
-/// terceira versão do P, parecida e diferente.
-///
-/// A identidade entrega **duas artes** do mesmo símbolo, e nenhuma serve nos
-/// dois fundos: a colorida vai de índigo a azul-marinho e sobre o violeta
-/// profundo da marca entrega 1,19:1 — some. Por isso [onDark] escolhe o arquivo
-/// em vez de tingir um só: um `ColorFilter` sobre a arte colorida jogaria fora
-/// o degradê que ela tem.
-class AppBrandGlyph extends StatelessWidget {
-  const AppBrandGlyph({
-    super.key,
-    required this.size,
-    required this.onDark,
-  });
-
-  final double size;
-
-  /// `true` quando o símbolo fica sobre violeta ou sobre qualquer fundo escuro
-  /// — é quando entra a arte branca.
-  final bool onDark;
-
-  @override
-  Widget build(BuildContext context) {
-    return Image.asset(
-      onDark
-          ? 'assets/branding/pauta_symbol_on_dark.png'
-          : 'assets/branding/pauta_symbol_on_light.png',
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      // A marca é decorativa em todo lugar onde aparece: quem a envolve
-      // (`AppBrandMark`, a splash) já diz "Pauta" ao leitor de tela, e repetir
-      // aqui faria o leitor anunciar a marca duas vezes seguidas.
-      excludeFromSemantics: true,
-    );
-  }
-}
-
-/// Marca com o nome ao lado, para cabeçalhos de formulário e para a barra
-/// lateral.
-///
-/// O nome é **texto**, e não o `pauta_logo.png`: o logotipo horizontal tem a
-/// palavra em azul-marinho fixo, que no tema escuro ficaria quase invisível
-/// sobre a página. Composto assim, o símbolo vem do arquivo oficial e a palavra
-/// segue o tema.
+/// O logotipo no tamanho de cabeçalho: formulários e barra lateral aberta.
 class AppBrandLockup extends StatelessWidget {
   const AppBrandLockup({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const AppBrandMark(size: 40),
-        const SizedBox(width: AppSpacing.md),
-        Text('PAUTA', style: AppTypography.wordmark(context, size: 17)),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => const AppWordmark(fontSize: 26);
 }

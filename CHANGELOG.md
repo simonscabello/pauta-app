@@ -7,6 +7,14 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.55.0 — 04/12/2026
+
+### Novidades
+- Logo nova: "pauta" com uma mínima no lugar do p, e cores novas, cobalto
+  com destaque em verde-limão. O ícone do aparelho e o do navegador mudam
+  junto.
+- Ao abrir o app, a nota sai do centro da tela e vai para o nome.
+
 ## 0.54.0 — 04/12/2026
 
 ### Melhorias

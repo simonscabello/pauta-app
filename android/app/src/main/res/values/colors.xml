@@ -1,18 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- O violeta profundo da marca (AppColors.brandDeepViolet). E a cor da
-         janela enquanto o processo sobe: a splash do Flutter usa exatamente
-         este valor, entao a troca do splash do sistema para o primeiro quadro
-         nao tem clarao nem mudanca de cor. -->
-    <color name="brand_primary">#312E81</color>
-    <!-- Fundo do adaptive icon. Mesmo violeta profundo, e nao o indigo: a
-         camada de frente e o simbolo branco da marca, e e sobre este tom que
-         ele entrega 11,13:1, o mesmo par do icone completo entregue pelo
-         design. Escrito pelo flutter_launcher_icons a partir do pubspec; para
+    <!-- O cobalto da marca (AppColors.brandCobalt). E a cor da janela enquanto
+         o processo sobe: a splash do Flutter usa exatamente este valor, entao
+         a troca do splash do sistema para o primeiro quadro nao tem clarao nem
+         mudanca de cor. -->
+    <color name="brand_primary">#2448D8</color>
+    <!-- Fundo do adaptive icon, o mesmo cobalto, com a nota branca na frente
+         (7:1). Escrito pelo flutter_launcher_icons a partir do pubspec; para
          mudar, mude la.
 
          Nenhum comentario deste arquivo pode conter dois hifens seguidos: o
          packageReleaseResources recusa a sequencia dentro de comentario XML, e
          o build so quebra no Android, depois de analyze e test passarem. -->
-    <color name="ic_launcher_background">#312E81</color>
+    <color name="ic_launcher_background">#2448D8</color>
 </resources>
