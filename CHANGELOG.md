@@ -7,6 +7,13 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.56.0 — 05/12/2026
+
+### Melhorias
+- Quem ainda não pôs foto ganha um desenho com a marca do Pauta no lugar da
+  inicial. Cada pessoa tem sempre o mesmo desenho, em qualquer tela e
+  aparelho.
+
 ## 0.55.2 — 04/12/2026
 
 ### Correções

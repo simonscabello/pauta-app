@@ -9,7 +9,7 @@ import 'app_avatar.dart';
 /// gente"; um quadro vazio diz o contrário, e os dois são lidos de relance.
 ///
 /// **A listagem da agenda não devolve foto** — ela traz o nome de quem está
-/// escalado, e nada mais. Por isso a pilha cai sempre na inicial do
+/// escalado, e nada mais. Por isso a pilha cai sempre no desenho do
 /// [AppAvatar], que é justamente o caminho já previsto por ele para foto
 /// ausente. Buscar as fotos aqui custaria uma requisição por escala para
 /// enfeitar um canto de cartão; quando o dado aparecer na resposta, [people]
@@ -40,10 +40,8 @@ class AppAvatarStack extends StatelessWidget {
 
   final double radius;
 
-  /// A tinta dos círculos — dos rostos e do "+N".
-  ///
-  /// Vale para os dois de propósito: com o "+N" numa cor e as iniciais em
-  /// outra, a pilha se lê como duas coisas diferentes encostadas.
+  /// A tinta do "+N". Os rostos têm as cores do desenho de cada pessoa
+  /// ([AppAvatar]).
   final Color? background;
   final Color? foreground;
 
@@ -82,8 +80,6 @@ class AppAvatarStack extends StatelessWidget {
               name: people[i].name,
               imageUrl: people[i].imageUrl,
               radius: radius,
-              backgroundColor: background,
-              foregroundColor: foreground,
             ),
           ),
         ),

@@ -67,8 +67,8 @@ class Member {
   final String? phone;
   final String? email;
 
-  /// Foto da conta, quando o integrante tem uma. Membro sem conta cai na
-  /// inicial do nome.
+  /// Foto da conta, quando o integrante tem uma. Membro sem conta cai no
+  /// desenho da pessoa (`BrandAvatar`).
   final String? avatarUrl;
 
   /// Nascimento e gênero **vêm da conta**, não da ficha da equipe: são da

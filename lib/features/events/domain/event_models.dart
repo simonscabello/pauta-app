@@ -33,7 +33,7 @@ class AssignmentMember {
   /// Foto da conta, quando ela existe. Caminho relativo ao host da API, como
   /// em toda resposta do servidor -- quem monta o endereço é o [AppAvatar].
   ///
-  /// Nula em três casos, e todos caem na inicial do nome: integrante sem
+  /// Nula em três casos, e todos caem no desenho da pessoa: integrante sem
   /// conta, convidado, e cache gravado antes desta versão. **A listagem da
   /// agenda continua sem foto**: ela devolve dezenas de escalas por resposta,
   /// e nenhum card mostra rosto.
@@ -775,7 +775,7 @@ class Event {
   ///
   /// Serve a pilha de rostos da manchete. **Sem foto**: a listagem da agenda
   /// devolve o nome de quem esta escalado e nada mais, e o campo existe aqui
-  /// para o dia em que ela devolver a URL -- ate la a inicial do `AppAvatar`
+  /// para o dia em que ela devolver a URL -- ate la o desenho do `AppAvatar`
   /// e o que aparece, que e o caminho que ele ja prevê para foto ausente.
   ///
   /// Quem acumula duas funcoes conta uma vez, pela mesma razao de

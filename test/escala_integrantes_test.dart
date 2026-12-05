@@ -15,6 +15,7 @@ import 'package:louvor_app/features/events/data/event_repository.dart';
 import 'package:louvor_app/features/events/domain/event_models.dart';
 import 'package:louvor_app/features/events/presentation/event_detail_screen.dart';
 import 'package:louvor_app/shared/widgets/app_avatar.dart';
+import 'package:louvor_app/shared/widgets/brand_avatar.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 /// A seção de integrantes da escala.
@@ -115,7 +116,7 @@ void main() {
     expect(find.text('Pessoa 7'), findsOneWidget);
   });
 
-  testWidgets('quem tem foto leva a foto; quem não tem fica com a inicial',
+  testWidgets('quem tem foto leva a foto; quem não tem fica com o desenho',
       (tester) async {
     await _pumpEscala(
       tester,
@@ -140,7 +141,7 @@ void main() {
   /// O `HttpClient` do `flutter_test` recusa toda requisição, então esta é a
   /// própria situação de "a foto não carregou": o que não pode acontecer é a
   /// lista ficar com um buraco ou um ícone quebrado no lugar da pessoa.
-  testWidgets('foto que não carrega volta para a inicial do nome',
+  testWidgets('foto que não carrega volta para o desenho da pessoa',
       (tester) async {
     await _pumpEscala(
       tester,
@@ -151,7 +152,13 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('A'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byWidgetPredicate((w) => w is AppAvatar && w.name == 'Ana'),
+        matching: find.byType(BrandAvatar),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
