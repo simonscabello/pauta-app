@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
 import '../platform/web_bridge.dart';
+import '../theme/app_colors.dart';
 
 /// O canal em que o aviso aparece no Android.
 ///
@@ -139,7 +140,7 @@ class PushService {
 
       await _plugin.initialize(
         settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          android: AndroidInitializationSettings('@drawable/ic_stat_pauta'),
         ),
         onDidReceiveNotificationResponse: (response) {
           final payload = response.payload;
@@ -278,6 +279,7 @@ class PushService {
           channelDescription: _androidChannel.description,
           importance: Importance.high,
           priority: Priority.high,
+          color: AppColors.brandCobalt,
         ),
       ),
       payload: jsonEncode(message.data),

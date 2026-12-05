@@ -28,7 +28,8 @@ Escreve:
     assets/branding/pauta_symbol.svg         a nota em currentColor
     assets/branding/pauta_favicon.svg        ícone pequeno: cobalto e nota branca
     android/.../drawable-*/splash_symbol.png a nota lima da abertura do Android
-    web/icons/*, web/favicon.png
+    android/.../drawable-*/ic_stat_pauta.png a nota branca dos avisos (barra de status)
+    web/icons/*, web/favicon.png             (badge-96.png: a nota branca do aviso da Web)
 """
 
 from __future__ import annotations
@@ -69,6 +70,7 @@ RAIO_ADAPTIVE = 0.29
 RAIO_SPLASH = 0.29
 RAIO_MASKABLE = 0.36
 RAIO_ICONE = 0.33
+RAIO_STATUS = 0.46  # a barra de status: 22dp úteis em 24
 
 SS = 4  # superamostragem: desenha a 4x e reduz, para a borda sair lisa
 
@@ -200,6 +202,16 @@ def main() -> None:
     for pasta, fator in (("mdpi", 1), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), ("xxxhdpi", 4)):
         salvar(nota_centrada(round(288 * fator), RAIO_SPLASH, LIME, STEM_W),
                RES / f"drawable-{pasta}/splash_symbol.png")
+
+    # O ícone da barra de status: o Android pinta só o alfa, de branco. Com o
+    # ícone do app no lugar ele virava um quadrado branco. 24dp com 1dp de
+    # folga; a haste é a do favicon, porque a nota fica com uns 15dp.
+    for pasta, fator in (("mdpi", 1), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), ("xxxhdpi", 4)):
+        salvar(nota_centrada(round(24 * fator), RAIO_STATUS, WHITE, 14.0),
+               RES / f"drawable-{pasta}/ic_stat_pauta.png")
+    # O mesmo para o aviso da Web: o Chrome do Android usa o `badge` como
+    # máscara na barra de status, e com o ícone colorido dava o quadrado.
+    salvar(nota_centrada(96, RAIO_STATUS, WHITE, 14.0), ROOT / "web/icons/badge-96.png")
 
     for lado in (192, 512):
         salvar(icone(lado, RAIO_ICONE, 0.22), ROOT / f"web/icons/Icon-{lado}.png")

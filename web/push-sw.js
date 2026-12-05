@@ -24,7 +24,8 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(title, {
       body: payload.body || '',
       icon: '../icons/Icon-192.png',
-      badge: '../icons/Icon-192.png',
+      // A nota branca: o Chrome do Android pinta o badge só pelo alfa.
+      badge: '../icons/badge-96.png',
       data,
       // Avisos da mesma escala substituem o anterior em vez de empilhar.
       tag: data.route || undefined,

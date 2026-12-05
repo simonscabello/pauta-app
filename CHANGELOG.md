@@ -7,6 +7,13 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.55.2 — 04/12/2026
+
+### Correções
+- No Android, os avisos aparecem com a nota do Pauta na barra de status, em
+  vez de um quadrado branco, tanto no app quanto no Pauta aberto pelo
+  navegador.
+
 ## 0.55.1 — 04/12/2026
 
 ### Melhorias
