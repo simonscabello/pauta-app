@@ -574,7 +574,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
           label: 'Compasso',
           value: _timeSignature,
           options: {for (final t in timeSignatures) t: t},
-          hint: 'Em 6/8 e 12/8, o BPM conta os tempos de 3 colcheias',
+          hint: 'Em 6/8 e 12/8 o BPM conta os tempos de 3 colcheias; em 7/8, cada colcheia',
           onChanged:
               _saving ? null : (v) => setState(() => _timeSignature = v),
         ),

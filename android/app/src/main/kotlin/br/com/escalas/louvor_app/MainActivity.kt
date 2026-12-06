@@ -67,11 +67,19 @@ class MainActivity : FlutterFragmentActivity() {
                         bpm = call.argument<Int>("bpm")!!
                         beats = call.argument<Int>("beats")!!
                         subdivision = call.argument<Int>("subdivision")!!
+                        accents = call.argument<List<Int>>("accents")!!.toIntArray()
+                        countIn = call.argument<Int>("countIn")!!
+                        voice = call.argument<Int>("sound")!!
+                        mainVol = call.argument<Double>("mainVol")!!.toFloat()
+                        accentVol = call.argument<Double>("accentVol")!!.toFloat()
                     }
                     result.success(null)
                 }
                 "play" -> result.success(engine.play())
+                "pause" -> { engine.stop(reset = false); result.success(null) }
                 "stop" -> { engine.stop(reset = true); result.success(null) }
+                "outputs" -> result.success(engine.outputs())
+                "setOutput" -> { engine.setOutput(call.arguments as String?); result.success(null) }
                 else -> result.notImplemented()
             }
         }

@@ -66,6 +66,20 @@ const helpFaq = <FaqEntry>[
         'Se aparecer "Sem link", a equipe ainda não cadastrou aquele material.',
   ),
   FaqEntry(
+    question: 'Como ajusto o metrônomo?',
+    answer: 'Na letra ou na cifra de uma música com BPM, o botão com o número, '
+        'embaixo, liga e desliga o click. O ícone de ajustes, no alto, abre o '
+        'metrônomo inteiro: **−** e **+** mudam o BPM (segure para pular de 5 '
+        'em 5), cada tempo alterna entre normal, acento e mudo, e dá para '
+        'escolher a subdivisão, a contagem de entrada, o timbre e os volumes '
+        '(no Android, também a saída de áudio).\n\n'
+        'BPM e compasso são da música, para a equipe toda: quem lidera grava em '
+        '**Editar música** ou em **Salvar … bpm na música**, depois de acertar '
+        'no ensaio. O resto cada um escolhe no seu aparelho, e ele lembra por '
+        'música. Para estudar sem música, use **Perfil › Metrônomo**. O click '
+        'para com a tela bloqueada ou o Pauta em segundo plano.',
+  ),
+  FaqEntry(
     question: 'Como informo minha disponibilidade?',
     answer: 'Abra **Minha disponibilidade**: ela fica em **Início**, nos '
         'acessos rápidos, e no **Perfil**. Toque em **Escolher dias**, marque '

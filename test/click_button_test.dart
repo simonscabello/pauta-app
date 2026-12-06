@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:louvor_app/core/metronome/metronome.dart';
+import 'package:louvor_app/core/storage/shared_preferences_provider.dart';
 import 'package:louvor_app/features/songs/presentation/click_button.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _channel = MethodChannel('pauta/metronome');
 
@@ -18,9 +19,19 @@ void main() {
       return switch (call.method) {
         'supported' => supported,
         'play' => true,
+        'outputs' => <String>[],
         _ => null,
       };
     });
+  }
+
+  Future<void> beat(WidgetTester tester, int beat, [int count = 0]) async {
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      _channel.name,
+      _channel.codec.encodeMethodCall(MethodCall('beat', [beat, count])),
+      (_) {},
+    );
+    await tester.pump();
   }
 
   tearDown(
@@ -28,21 +39,21 @@ void main() {
         .setMockMethodCallHandler(_channel, null),
   );
 
-  Widget app(Widget child) => ProviderScope(
-        child: MaterialApp(home: Scaffold(body: Center(child: child))),
-      );
+  Future<Widget> app(Widget child, {Map<String, Object> prefs = const {}}) async {
+    SharedPreferences.setMockInitialValues(prefs);
+    final shared = await SharedPreferences.getInstance();
+    return ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(shared)],
+      child: MaterialApp(home: Scaffold(body: Center(child: child))),
+    );
+  }
 
-  test('6/8 e 12/8 contam a semínima pontuada', () {
-    expect(meter('6/8'), (2, 3));
-    expect(meter('12/8'), (4, 3));
-    expect(meter('3/4'), (3, 1));
-    expect(meter(null), (4, 1));
-  });
-
-  testWidgets('sem motor (Web, Android 7), o botão não aparece',
+  testWidgets('sem motor (Android 7, navegador sem Web Audio), não aparece',
       (tester) async {
     mockEngine(supported: false);
-    await tester.pumpWidget(app(const ClickButton(bpm: 72)));
+    await tester.pumpWidget(
+      await app(const ClickButton(songId: 's1', bpm: 72)),
+    );
     await tester.pumpAndSettle();
     expect(find.text('72'), findsNothing);
   });
@@ -51,24 +62,29 @@ void main() {
       (tester) async {
     mockEngine(supported: true);
     await tester.pumpWidget(
-      app(const ClickButton(bpm: 60, timeSignature: '6/8')),
+      await app(const ClickButton(songId: 's1', bpm: 60, timeSignature: '6/8')),
     );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('60'));
     await tester.pumpAndSettle();
     final set = calls.singleWhere((c) => c.method == 'set');
-    expect(set.arguments, {'bpm': 60, 'beats': 2, 'subdivision': 3});
+    // 6/8: dois tempos de semínima pontuada, com as colcheias ligadas.
+    expect(set.arguments, {
+      'bpm': 60,
+      'beats': 2,
+      'subdivision': 3,
+      'accents': [1, 0],
+      'countIn': 0,
+      'sound': 0,
+      'mainVol': 0.8,
+      'accentVol': 1.0,
+    });
     expect(calls.last.method, 'play');
     expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
 
-    // O motor avisa o primeiro tempo: o botão acende na cor forte.
-    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-      _channel.name,
-      _channel.codec.encodeMethodCall(const MethodCall('beat', [0, 0])),
-      (_) {},
-    );
-    await tester.pump();
+    // O primeiro tempo acende na cor forte.
+    await beat(tester, 0);
     expect(find.text('1'), findsOneWidget);
     final button = tester.widget<TextButton>(find.byType(TextButton));
     final context = tester.element(find.byType(TextButton));
@@ -77,18 +93,43 @@ void main() {
       Theme.of(context).colorScheme.primary,
     );
 
-    // O segundo tempo muda o número e apaga a cor forte.
-    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-      _channel.name,
-      _channel.codec.encodeMethodCall(const MethodCall('beat', [1, 0])),
-      (_) {},
-    );
-    await tester.pump();
+    await beat(tester, 1);
     expect(find.text('2'), findsOneWidget);
 
     // Sair do leitor (ou trocar de música) desmonta o botão e para o click.
-    await tester.pumpWidget(app(const SizedBox()));
+    await tester.pumpWidget(await app(const SizedBox()));
     await tester.pumpAndSettle();
     expect(calls.last.method, 'stop');
+  });
+
+  testWidgets('toca com o ritmo que a pessoa guardou para a música e conta',
+      (tester) async {
+    mockEngine(supported: true);
+    await tester.pumpWidget(
+      await app(
+        const ClickButton(songId: 's1', bpm: 90),
+        prefs: {
+          'metronome_song_s1':
+              '{"subdivision":2,"countIn":1,"accents":[1,0,2,0]}',
+          'metronome_sound': 2,
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('90'));
+    await tester.pumpAndSettle();
+    final set = calls.singleWhere((c) => c.method == 'set');
+    expect(
+      set.arguments,
+      containsPair('accents', [1, 0, 2, 0]),
+    );
+    expect(set.arguments, containsPair('subdivision', 2));
+    expect(set.arguments, containsPair('countIn', 1));
+    expect(set.arguments, containsPair('sound', 2));
+
+    // Na contagem de entrada o botão mostra quantos tempos faltam.
+    await beat(tester, 0, 4);
+    expect(find.text('4'), findsOneWidget);
   });
 }

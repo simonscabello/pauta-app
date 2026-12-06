@@ -178,49 +178,69 @@
 })();
 
 // O click do metrônomo no navegador e no iPhone
-// (lib/core/metronome/metronome_engine_web.dart). O mesmo som do motor do
-// Android (Sequencer.kt), agendado no relógio do áudio 120 ms à frente: o
-// timer só acorda o agendador, e uma tela pesada não faz o click tremer.
+// (lib/core/metronome/metronome_engine_web.dart). A mesma conta do motor do
+// Android (Sequencer.kt) — timbres, acento/mudo por tempo, contagem de entrada
+// e volumes —, agendada no relógio do áudio 120 ms à frente: o timer só acorda
+// o agendador, e uma tela pesada não faz o click tremer.
 (function () {
   const AC = window.AudioContext || window.webkitAudioContext;
   const LOOKAHEAD = 0.12;
   const WAKE_MS = 25;
 
   let ctx = null;
-  let voices = null; // acento, tempo, subdivisão
-  let cfg = { bpm: 120, beats: 4, subdivision: 1 };
+  let voices = null; // por timbre: acento, tempo, subdivisão
+  let cfg = {
+    bpm: 120, beats: 4, subdivision: 1, accents: [], countIn: 0,
+    sound: 0, mainVol: 0.8, accentVol: 1,
+  };
   let timer = null;
   let next = 0;
   let tick = 0;
+  let fresh = true;
+  let countLeft = 0;
   let onBeat = null;
   let onInterrupted = null;
   // Cada play/stop vira uma geração: o play que ainda esperava o som ligar e
   // as batidas atrasadas de antes desistem quando a geração mudou.
   let generation = 0;
   const scheduled = new Set();
+  // Cada tempo agendado e ainda não tocado, com o estado de antes dele: a
+  // pausa volta ao primeiro que não soou, em vez de pular os já agendados.
+  let queue = [];
 
-  // Bloco de madeira, como o `woodblock` do Sequencer.kt: fundamental +
-  // parcial inarmônico, 60 ms, ataque e fim suaves para não estalar.
-  function woodblock(freq) {
+  // Como o `tone` do Sequencer.kt: 0,5 ms de ataque e 2 ms de fim, sem estalo.
+  function tone(ms, decay, wave) {
     const sr = ctx.sampleRate;
-    const n = Math.floor(sr * 0.06);
+    const n = Math.floor((sr * ms) / 1000);
     const buffer = ctx.createBuffer(1, n, sr);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < n; i++) {
       const t = i / sr;
       const attack = Math.min(1, i / (sr * 0.0005));
       const release = Math.min(1, (n - i) / (sr * 0.002));
-      const wave = (Math.sin(2 * Math.PI * freq * t) + 0.45 * Math.sin(2 * Math.PI * freq * 2.72 * t)) / 1.45;
-      data[i] = wave * Math.exp(-t / 0.011) * attack * release;
+      data[i] = wave(t) * Math.exp(-t / decay) * attack * release;
     }
     return buffer;
   }
+
+  const TAU = 2 * Math.PI;
+  const woodblock = (f) =>
+    tone(60, 0.011, (t) => (Math.sin(TAU * f * t) + 0.45 * Math.sin(TAU * f * 2.72 * t)) / 1.45);
+  const sine = (f, decay) => tone(50, decay, (t) => Math.sin(TAU * f * t));
+  const cowbell = (p) =>
+    tone(180, 0.045, (t) => (Math.sign(Math.sin(TAU * 540 * p * t)) + Math.sign(Math.sin(TAU * 800 * p * t))) * 0.3);
 
   function context() {
     // O iPhone fecha o áudio de uma página parada há muito tempo.
     if (!ctx || ctx.state === 'closed') {
       ctx = new AC();
-      voices = [woodblock(1700), woodblock(1250), woodblock(900)];
+      // Madeira, Digital, Cowbell, Clave (Metronome.soundNames no Dart).
+      voices = [
+        [woodblock(1700), woodblock(1250), woodblock(900)],
+        [sine(1760, 0.016), sine(1320, 0.016), sine(880, 0.016)],
+        [cowbell(1), cowbell(0.8), cowbell(0.62)],
+        [sine(2500, 0.007), sine(2000, 0.007), sine(1500, 0.007)],
+      ];
       // Ligação no iPhone, outra aba tomando o som: para e avisa a tela.
       ctx.onstatechange = () => {
         if (timer && ctx.state !== 'running') interrupt();
@@ -250,13 +270,27 @@
     } catch (_) {}
   }
 
-  function configure(bpm, beats, subdivision) {
-    cfg = { bpm, beats, subdivision };
+  // Vale na hora, tocando ou não: o próximo click já sai com o ajuste novo.
+  // Os padrões cobrem um `main.dart.js` antigo no cache, que manda só os três
+  // primeiros.
+  function configure(bpm, beats, subdivision, accents, countIn, sound, mainVol, accentVol) {
+    const num = (v, fallback) => (typeof v === 'number' && !Number.isNaN(v) ? v : fallback);
+    cfg = {
+      bpm: num(bpm, 120),
+      beats: Math.max(1, num(beats, 4)),
+      subdivision: Math.max(1, num(subdivision, 1)),
+      accents: Array.from(accents || []),
+      countIn: Math.max(0, num(countIn, 0)),
+      sound: num(sound, 0),
+      mainVol: num(mainVol, 0.8),
+      accentVol: num(accentVol, 1),
+    };
   }
 
-  function sound(time, voice, gain) {
+  function sound(time, buffer, gain) {
+    if (gain <= 0) return;
     const source = ctx.createBufferSource();
-    source.buffer = voices[voice];
+    source.buffer = buffer;
     const volume = ctx.createGain();
     volume.gain.value = gain;
     source.connect(volume).connect(ctx.destination);
@@ -266,24 +300,36 @@
   }
 
   function schedule() {
-    const subs = Math.max(1, cfg.subdivision);
     // Voltou de um engasgo grande: recomeça logo em vez de despejar atrasados.
     if (next < ctx.currentTime - 0.05) next = ctx.currentTime + 0.05;
+    while (queue.length && queue[0].time < ctx.currentTime) queue.shift();
     while (next < ctx.currentTime + LOOKAHEAD) {
+      queue.push({ time: next, tick, countLeft, fresh });
+      const subs = Math.max(1, cfg.subdivision);
+      if (fresh) {
+        fresh = false;
+        countLeft = Math.max(0, cfg.countIn) * cfg.beats;
+      }
       if (tick >= cfg.beats * subs) tick = 0;
       const beat = Math.floor(tick / subs);
-      const onBeatStart = tick % subs === 0;
-      if (onBeatStart) {
-        sound(next, beat === 0 ? 0 : 1, beat === 0 ? 1 : 0.8);
+      const first = beat === 0 ? 1 : 0;
+      // Na contagem todo tempo soa, mesmo os configurados como mudos.
+      const state = countLeft > 0 ? first : (cfg.accents[beat] ?? first);
+      const voice = voices[Math.min(Math.max(cfg.sound, 0), voices.length - 1)];
+      if (tick % subs !== 0) {
+        sound(next, voice[2], state === 2 ? 0 : cfg.mainVol * 0.5);
+      } else {
+        if (state === 1) sound(next, voice[0], cfg.accentVol);
+        else if (state !== 2) sound(next, voice[1], cfg.mainVol);
         const current = generation;
+        const count = countLeft;
         // A tela acende quando o som sai, não quando foi agendado.
         const latency = ctx.outputLatency || ctx.baseLatency || 0;
         const delay = (next - ctx.currentTime + latency) * 1000;
         setTimeout(() => {
-          if (current === generation && onBeat) onBeat(beat);
+          if (current === generation && onBeat) onBeat(beat, count);
         }, Math.max(0, delay));
-      } else {
-        sound(next, 2, 0.4);
+        if (countLeft > 0) countLeft--;
       }
       tick++;
       next += 60 / (Math.min(Math.max(cfg.bpm, 20), 400) * subs);
@@ -303,14 +349,13 @@
     // Pediram para parar (ou outro play começou) enquanto o som ligava.
     if (current !== generation) return false;
     if (!c || c.state !== 'running' || document.hidden) {
-      stop();
+      stop(false);
       return false;
     }
     halt();
     audioSession('playback');
     onBeat = beatCallback;
     onInterrupted = interruptedCallback;
-    tick = 0;
     next = c.currentTime + 0.05;
     schedule();
     timer = setInterval(schedule, WAKE_MS);
@@ -334,17 +379,27 @@
     scheduled.clear();
   }
 
+  // `reset` volta ao primeiro tempo (e à contagem); sem ele é a pausa.
   // Suspenso, o áudio não segura a sessão de som do aparelho.
-  function stop() {
+  function stop(reset) {
     generation++;
+    if (reset === false && ctx) {
+      const first = queue.find((e) => e.time >= ctx.currentTime);
+      if (first) ({ tick, countLeft, fresh } = first);
+    }
+    queue = [];
     halt();
+    if (reset !== false) {
+      tick = 0;
+      fresh = true;
+    }
     audioSession('auto');
     if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
   }
 
   function interrupt() {
     const callback = onInterrupted;
-    stop();
+    stop(true);
     if (callback) callback();
   }
 

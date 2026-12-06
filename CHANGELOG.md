@@ -7,6 +7,24 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.59.0 — 06/12/2026
+
+### Novidades
+- Metrônomo completo, como no app de metrônomo: no ícone de ajustes da letra
+  e da cifra, o BPM muda ao vivo (segure − ou + para pular de 5), cada tempo
+  vira normal, acento ou mudo, e dá para escolher subdivisão (colcheias,
+  tercinas, semicolcheias), contagem de entrada, timbre (Madeira, Digital,
+  Cowbell, Clave), volumes e, no Android, a saída de áudio. Cada um escolhe no
+  seu aparelho, e ele lembra por música.
+- Quem lidera grava na música o BPM acertado no ensaio, direto do metrônomo.
+- Metrônomo livre, para estudar sem música, em Perfil › Metrônomo, com
+  compasso, Bater o tempo, Pausar e Parar.
+- Compassos 5/4 e 7/8 na música.
+
+### Melhorias
+- No Android, o click para quando o Pauta vai para segundo plano, como no
+  navegador.
+
 ## 0.58.0 — 06/12/2026
 
 ### Novidades

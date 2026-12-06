@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/metronome/metronome.dart';
+import '../../../core/metronome/metronome_prefs.dart';
 import '../../../shared/widgets/app_feedback.dart';
 
 /// O click da música, na faixa de baixo do leitor: o BPM no botão e, tocando,
@@ -9,10 +10,18 @@ import '../../../shared/widgets/app_feedback.dart';
 ///
 /// Uma instância por música (o leitor passa a chave): trocar de música ou
 /// sair do leitor para o click, e o andamento novo entra no próximo toque.
-/// Onde não há motor (Web, Android 7) não ocupa lugar nenhum.
+/// Toca com o ritmo que esta pessoa escolheu para a música (subdivisão,
+/// contagem, acentos) e o som do aparelho, ajustados na folha do metrônomo.
+/// Onde não há motor (Android 7, navegador sem Web Audio) não ocupa lugar.
 class ClickButton extends ConsumerStatefulWidget {
-  const ClickButton({super.key, required this.bpm, this.timeSignature});
+  const ClickButton({
+    super.key,
+    required this.songId,
+    required this.bpm,
+    this.timeSignature,
+  });
 
+  final String songId;
   final int bpm;
   final String? timeSignature;
 
@@ -29,9 +38,17 @@ class _ClickButtonState extends ConsumerState<ClickButton> {
     _metronome = ref.read(metronomeProvider);
   }
 
+  String get _track => 'song:${widget.songId}';
+
   Future<void> _toggle() async {
     if (_metronome.playing) return _metronome.stop();
-    await _metronome.load(widget.bpm, widget.timeSignature);
+    _metronome.prime(); // dentro do toque, antes de qualquer `await` (Safari)
+    await _metronome.load(
+      _track,
+      ref
+          .read(metronomePrefsProvider)
+          .forSong(widget.songId, widget.bpm, widget.timeSignature),
+    );
     if (!mounted) return;
     final ok = await _metronome.play();
     // Trocou de música enquanto o som ligava: o `dispose` chegou antes.
@@ -45,7 +62,7 @@ class _ClickButtonState extends ConsumerState<ClickButton> {
 
   @override
   void dispose() {
-    _metronome.stop();
+    if (_metronome.track == _track) _metronome.stop();
     super.dispose();
   }
 
@@ -61,8 +78,10 @@ class _ClickButtonState extends ConsumerState<ClickButton> {
       builder: (context, _) => ValueListenableBuilder<int>(
         valueListenable: _metronome.beat,
         builder: (context, beat, _) {
-          final playing = _metronome.playing;
-          final first = beat == 0;
+          final playing = _metronome.playing && _metronome.track == _track;
+          // Na contagem de entrada o botão mostra quantos tempos faltam.
+          final left = _metronome.count.value;
+          final first = beat == 0 && left == 0;
           return Tooltip(
             message: playing ? 'Parar o click' : 'Tocar o click',
             child: TextButton.icon(
@@ -84,7 +103,13 @@ class _ClickButtonState extends ConsumerState<ClickButton> {
               label: ConstrainedBox(
                 constraints: const BoxConstraints(minWidth: 28),
                 child: Text(
-                  playing ? (beat < 0 ? '·' : '${beat + 1}') : '${widget.bpm}',
+                  !playing
+                      ? '${widget.bpm}'
+                      : left > 0
+                          ? '$left'
+                          : beat < 0
+                              ? '·'
+                              : '${beat + 1}',
                   textAlign: TextAlign.center,
                   semanticsLabel: 'Click a ${widget.bpm} bpm',
                 ),

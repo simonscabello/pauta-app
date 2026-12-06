@@ -316,7 +316,11 @@ class _Body extends StatelessWidget {
           // Menos que entre os outros blocos: o cabeçalho da letra tem a altura
           // do botão "Ver completa", e a folga dele já faz parte do respiro.
           const SizedBox(height: AppSpacing.md),
-          _LyricsPreview(song: song, cachedAt: cachedAt),
+          _LyricsPreview(
+            song: song,
+            cachedAt: cachedAt,
+            manageTeamId: showHistory ? teamId : null,
+          ),
         ],
         if (showHistory) _SongHistorySection(teamId: teamId, songId: song.id),
       ],
@@ -495,7 +499,13 @@ class _Preparation extends StatelessWidget {
                     )
                 : null,
             onOpenLyrics: song.hasLyrics
-                ? () => _openLyrics(context, song, cachedAt: cachedAt)
+                // Quem lidera também na letra: é dali que grava o BPM do click.
+                ? () => _openLyrics(
+                      context,
+                      song,
+                      cachedAt: cachedAt,
+                      manageTeamId: manageTeamId,
+                    )
                 : null,
           ),
         ),
@@ -514,10 +524,11 @@ class _Preparation extends StatelessWidget {
 /// Curta, aparece inteira e selecionável, sem "Ver completa" para abrir o
 /// mesmo texto.
 class _LyricsPreview extends StatelessWidget {
-  const _LyricsPreview({required this.song, this.cachedAt});
+  const _LyricsPreview({required this.song, this.cachedAt, this.manageTeamId});
 
   final Song song;
   final DateTime? cachedAt;
+  final String? manageTeamId;
 
   static const _previewLines = 6;
 
@@ -569,6 +580,7 @@ class _LyricsPreview extends StatelessWidget {
                                 context,
                                 song,
                                 cachedAt: cachedAt,
+                                manageTeamId: manageTeamId,
                               ),
                               iconAlignment: IconAlignment.end,
                               icon: const Icon(
@@ -591,7 +603,12 @@ class _LyricsPreview extends StatelessWidget {
             ),
             AppCard(
               onTap: long
-                  ? () => _openLyrics(context, song, cachedAt: cachedAt)
+                  ? () => _openLyrics(
+                        context,
+                        song,
+                        cachedAt: cachedAt,
+                        manageTeamId: manageTeamId,
+                      )
                   : null,
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: long

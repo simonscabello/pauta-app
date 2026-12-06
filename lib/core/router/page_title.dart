@@ -60,6 +60,7 @@ String pageTitleFor(String path) {
     ['perfil', 'assistentes'] => 'Assistentes de IA',
     ['perfil', 'assistentes', 'nova'] => 'Nova chave',
     ['perfil', 'ajuda'] => 'Ajuda',
+    ['perfil', 'metronomo'] => 'Metrônomo',
     ['perfil', 'whatsapp'] => 'Avisos pelo WhatsApp',
     _ => 'Pauta',
   };

@@ -115,6 +115,12 @@ class ProfileScreen extends ConsumerWidget {
                           subtitle: 'Os dias em que você não pode ser escalado',
                           onTap: () => context.push('/disponibilidade'),
                         ),
+                        AppGroupRow(
+                          icon: Icons.av_timer_rounded,
+                          title: 'Metrônomo',
+                          subtitle: 'Para estudar, com compasso e acentos',
+                          onTap: () => context.push('/perfil/metronomo'),
+                        ),
                         _TeamRow(teams: auth.teams),
                       ],
                     ),

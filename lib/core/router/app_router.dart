@@ -27,6 +27,7 @@ import '../../features/events/domain/agenda_entry.dart';
 import '../../features/events/domain/event_models.dart';
 import '../../features/health/presentation/health_screen.dart';
 import '../../features/help/presentation/help_screen.dart';
+import '../../features/metronome/presentation/free_metronome_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/invites/presentation/invites_screen.dart';
 import '../../features/invites/presentation/join_team_screen.dart';
@@ -619,6 +620,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'whatsapp',
                 builder: (_, __) => const WhatsAppSettingsScreen(),
+              ),
+              // O metrônomo livre (estudo), como no pauta-metronomo: é uma
+              // ferramenta da pessoa, e não da equipe.
+              GoRoute(
+                path: 'metronomo',
+                builder: (_, __) => const FreeMetronomeScreen(),
               ),
             ],
           ),

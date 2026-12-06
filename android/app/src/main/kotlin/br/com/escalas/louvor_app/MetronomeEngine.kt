@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
@@ -17,7 +18,7 @@ import androidx.annotation.RequiresApi
 
 /**
  * Toca o [Sequencer] num AudioTrack de baixa latência e cuida de foco de áudio
- * e interrupções. Veio do pauta-metronomo; a escolha da saída de áudio ficou lá.
+ * e interrupções, e a saída de áudio escolhida. Veio do pauta-metronomo.
  *
  * Android 8+ (`AudioFocusRequest`, `PERFORMANCE_MODE_LOW_LATENCY`): abaixo disso
  * o canal responde que não há metrônomo e o botão não aparece.
@@ -41,6 +42,34 @@ class MetronomeEngine(
 
     @Volatile private var running = false
     private var thread: Thread? = null
+
+    /** Saída escolhida, pelo nome de [outputs]; null = a que o Android escolher. */
+    @Volatile private var output: String? = null
+
+    private fun label(d: AudioDeviceInfo): String? = when (d.type) {
+        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Alto-falante do aparelho"
+        AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "Saída de fone (P2)"
+        AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET -> "USB · ${d.productName}"
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "Bluetooth · ${d.productName}"
+        AudioDeviceInfo.TYPE_HDMI -> "HDMI"
+        else -> null
+    }
+
+    private fun devices() = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+
+    /** Saídas que dá para escolher agora. */
+    fun outputs(): List<String> = devices().mapNotNull(::label).distinct()
+
+    fun setOutput(name: String?) {
+        if (output == name) return
+        output = name
+        // Tocando, reabre o áudio já na saída nova, sem voltar ao primeiro tempo.
+        // Sem o foco de volta, a tela precisa saber que parou.
+        if (running) {
+            stop(reset = false)
+            if (!play()) onInterrupted()
+        }
+    }
 
     private val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -111,6 +140,8 @@ class MetronomeEngine(
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
             track = out
+            // Saída que não está mais conectada: fica a padrão do Android.
+            devices().firstOrNull { output != null && label(it) == output }?.let(out::setPreferredDevice)
             // Atrasa o indicador visual pelo tempo que o áudio leva para sair do buffer.
             val latencyMs = out.bufferSizeInFrames * 1000L / sampleRate
             val buf = ShortArray(chunk)

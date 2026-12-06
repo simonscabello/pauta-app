@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../../core/metronome/metronome.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -19,6 +20,7 @@ import '../../auth/application/auth_controller.dart';
 import '../../events/application/played_songs.dart';
 import '../../events/data/event_repository.dart';
 import '../../events/domain/event_models.dart';
+import '../../metronome/presentation/metronome_panel.dart';
 import '../data/song_repository.dart';
 import '../domain/chord_sheet.dart';
 import '../domain/musical_keys.dart';
@@ -374,11 +376,13 @@ AppBar _readerAppBar(
   required String? url,
   required String? currentKey,
   required ValueChanged<int>? onStep,
+  VoidCallback? onMetronome,
 }) {
   return AppBar(
     title: Text(title),
     actions: [
       if (chordMode) _KeyStepper(currentKey: currentKey, onStep: onStep),
+      if (onMetronome != null) _MetronomeAction(onPressed: onMetronome),
       IconButton(
         tooltip: 'Aparência da leitura',
         icon: const Icon(Icons.palette_outlined),
@@ -395,6 +399,26 @@ AppBar _readerAppBar(
         ),
     ],
   );
+}
+
+/// Abre os ajustes do click (folha do metrônomo). Só onde há motor, como o
+/// botão do click na faixa de baixo.
+class _MetronomeAction extends ConsumerWidget {
+  const _MetronomeAction({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!(ref.watch(metronomeSupportedProvider).valueOrNull ?? false)) {
+      return const SizedBox.shrink();
+    }
+    return IconButton(
+      tooltip: 'Ajustar o click',
+      icon: const Icon(Icons.tune_rounded),
+      onPressed: onPressed,
+    );
+  }
 }
 
 class _KeyStepper extends StatelessWidget {
@@ -954,15 +978,14 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
         normalizeMusicalKey(version?.chordsKey ?? song?.chordsKey);
     final target = _readerTarget(atualKey, sourceKey, _steps);
     // Papel da equipe DA ESCALA, não da equipe ativa (armadilha 10).
-    final canManage = widget.chordMode &&
-        widget.eventId != null &&
-        (ref
-                .watch(authControllerProvider)
-                .teams
-                .where((t) => t.teamId == widget.teamId)
-                .firstOrNull
-                ?.canManage ??
-            false);
+    final leadsTeam = ref
+            .watch(authControllerProvider)
+            .teams
+            .where((t) => t.teamId == widget.teamId)
+            .firstOrNull
+            ?.canManage ??
+        false;
+    final canManage = widget.chordMode && widget.eventId != null && leadsTeam;
     final offerKey = canManage &&
             _steps != null &&
             target != null &&
@@ -998,6 +1021,16 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
         onStep: sourceKey != null && song!.hasChords
             ? (step) => setState(() => _steps = (_steps ?? 0) + step)
             : null,
+        onMetronome: tempoBpm == null
+            ? null
+            : () => showMetronomeSheet(
+                  context,
+                  songId: atual.songId,
+                  title: atual.title,
+                  bpm: tempoBpm,
+                  timeSignature: meter,
+                  saveTeamId: leadsTeam ? widget.teamId : null,
+                ),
       ),
       body: SafeArea(
         top: false,
@@ -1058,6 +1091,7 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
                       ? null
                       : ClickButton(
                           key: ValueKey(_slot(atual)),
+                          songId: atual.songId,
                           bpm: tempoBpm,
                           timeSignature: meter,
                         ),
@@ -1188,7 +1222,8 @@ class SongLyricsScreen extends StatefulWidget {
   /// Quando a música veio do aparelho, sem rede.
   final DateTime? cachedAt;
 
-  /// A equipe, só para quem lidera: libera criar e editar versões da cifra.
+  /// A equipe, só para quem lidera: libera criar e editar versões da cifra
+  /// e gravar o BPM pela folha do metrônomo.
   final String? manageTeamId;
 
   @override
@@ -1202,6 +1237,9 @@ class _SongLyricsScreenState extends State<SongLyricsScreen> {
   late Song _song = widget.song;
   String? _versionId;
 
+  /// O BPM que quem lidera acabou de gravar pela folha do metrônomo.
+  int? _tempo;
+
   @override
   Widget build(BuildContext context) {
     final song = _song;
@@ -1209,6 +1247,7 @@ class _SongLyricsScreenState extends State<SongLyricsScreen> {
     final url = widget.chordMode ? song.chordsUrl : song.lyricsUrl;
     final sourceKey = normalizeMusicalKey(version?.chordsKey ?? song.chordsKey);
     final target = _readerTarget(song.defaultKey, sourceKey, _steps);
+    final tempo = _tempo ?? song.tempoBpm;
 
     return KeepScreenOn(
       child: _ReaderThemed(
@@ -1223,6 +1262,19 @@ class _SongLyricsScreenState extends State<SongLyricsScreen> {
               onStep: sourceKey != null && song.hasChords
                   ? (step) => setState(() => _steps = (_steps ?? 0) + step)
                   : null,
+              onMetronome: tempo == null
+                  ? null
+                  : () => showMetronomeSheet(
+                        context,
+                        songId: song.id,
+                        title: song.title,
+                        bpm: tempo,
+                        timeSignature: song.timeSignature,
+                        saveTeamId: widget.manageTeamId,
+                        onBpmSaved: (bpm) {
+                          if (mounted) setState(() => _tempo = bpm);
+                        },
+                      ),
             ),
             body: SafeArea(
               top: false,
@@ -1234,10 +1286,11 @@ class _SongLyricsScreenState extends State<SongLyricsScreen> {
                     Expanded(
                       child: _AutoScrollList(
                         restartKey: song.id,
-                        click: song.tempoBpm == null
+                        click: tempo == null
                             ? null
                             : ClickButton(
-                                bpm: song.tempoBpm!,
+                                songId: song.id,
+                                bpm: tempo,
                                 timeSignature: song.timeSignature,
                               ),
                         children: [
