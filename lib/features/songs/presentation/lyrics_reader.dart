@@ -24,6 +24,7 @@ import '../domain/chord_sheet.dart';
 import '../domain/musical_keys.dart';
 import '../domain/song_models.dart';
 import 'chord_versions.dart';
+import 'click_button.dart';
 import 'reader_appearance.dart';
 import '../../../shared/widgets/open_link.dart';
 
@@ -127,11 +128,15 @@ class _AutoScrollList extends ConsumerStatefulWidget {
     required this.restartKey,
     required this.children,
     this.navigation,
+    this.click,
   });
 
   final Object restartKey;
   final List<Widget> children;
   final Widget? navigation;
+
+  /// O click da música ([ClickButton]), quando ela tem BPM.
+  final Widget? click;
 
   @override
   ConsumerState<_AutoScrollList> createState() => _AutoScrollListState();
@@ -225,6 +230,7 @@ class _AutoScrollListState extends ConsumerState<_AutoScrollList>
             child: Row(
               children: [
                 Expanded(child: widget.navigation ?? const SizedBox.shrink()),
+                if (widget.click != null) widget.click!,
                 Tooltip(
                   message: 'Velocidade da rolagem',
                   child: TextButton.icon(
@@ -967,6 +973,10 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
     final offerVersion = canManage &&
         _version != null &&
         version?.id != song?.chordVersion(scheduleVersion)?.id;
+    // A música buscada agora vence a cópia da escala: quem lidera pode ter
+    // acabado de gravar o BPM pelo repertório.
+    final tempoBpm = song != null ? song.tempoBpm : atual.tempoBpm;
+    final meter = song != null ? song.timeSignature : atual.timeSignature;
     final detalhes = [
       if (widget.songs.length > 1) '${_index + 1} de ${widget.songs.length}',
       if (atual.hymnal != null) atual.hymnal!.label,
@@ -1044,6 +1054,13 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
                 child: _AutoScrollList(
                   restartKey: atual.songId,
                   navigation: navigation,
+                  click: tempoBpm == null
+                      ? null
+                      : ClickButton(
+                          key: ValueKey(_slot(atual)),
+                          bpm: tempoBpm,
+                          timeSignature: meter,
+                        ),
                   children: [
                     ..._readerHeader(context, atual.title, detalhes),
                     if (atual.note?.isNotEmpty ?? false) ...[
@@ -1217,6 +1234,12 @@ class _SongLyricsScreenState extends State<SongLyricsScreen> {
                     Expanded(
                       child: _AutoScrollList(
                         restartKey: song.id,
+                        click: song.tempoBpm == null
+                            ? null
+                            : ClickButton(
+                                bpm: song.tempoBpm!,
+                                timeSignature: song.timeSignature,
+                              ),
                         children: [
                           ..._readerHeader(
                             context,

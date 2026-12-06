@@ -58,6 +58,8 @@ class EventSong {
     this.keyOverride,
     this.defaultKey,
     this.bpm,
+    this.tempoBpm,
+    this.timeSignature,
     this.durationSeconds,
     this.note,
     this.chordVersionId,
@@ -91,6 +93,10 @@ class EventSong {
   final String? keyOverride;
   final String? defaultKey;
   final int? bpm;
+
+  /// O andamento da equipe e o compasso: o click do leitor (`Song.tempoBpm`).
+  final int? tempoBpm;
+  final String? timeSignature;
   final int? durationSeconds;
 
   /// Recado da música ("entra só o teclado", "repetir o refrão").
@@ -200,6 +206,8 @@ class EventSong {
       keyOverride: json['keyOverride'] as String?,
       defaultKey: json['defaultKey'] as String?,
       bpm: json['bpm'] as int?,
+      tempoBpm: json['tempoBpm'] as int?,
+      timeSignature: json['timeSignature'] as String?,
       durationSeconds: json['durationSeconds'] as int?,
       note: json['note'] as String?,
       chordVersionId: json['chordVersionId'] as String?,

@@ -410,6 +410,15 @@ class _Facts extends StatelessWidget {
     final hasRecording = _filled(song.originalKey);
     final hasKind = song.kind == 'HYMN' || song.kind == 'SONG';
     final hasPace = paceLabel(song.pace) != '—';
+    // Calma · 72 bpm · 6/8. Sem nada da equipe, o BPM da gravação.
+    final pace = [
+      if (hasPace) paceLabel(song.pace),
+      if (song.tempoBpm case final bpm?) ...[
+        '$bpm bpm',
+        if (song.timeSignature case final meter?) meter,
+      ],
+    ];
+    if (pace.isEmpty && song.bpm != null) pace.add('${song.bpm} bpm');
 
     final facts = [
       if (hasKey || hasRecording)
@@ -427,11 +436,11 @@ class _Facts extends StatelessWidget {
           label: 'Tipo',
           value: kindLabel(song.kind),
         ),
-      if (hasPace || song.bpm != null)
+      if (pace.isNotEmpty)
         AppFact(
           icon: Icons.speed_rounded,
           label: 'Andamento',
-          value: hasPace ? paceLabel(song.pace) : '${song.bpm} bpm',
+          value: pace.join(' · '),
         ),
       if (song.durationSeconds case final seconds?)
         AppFact(

@@ -41,6 +41,47 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> waiting = result
                 }
             }
+        configureMetronome(flutterEngine)
+    }
+
+    /** O click do leitor (`lib/core/metronome/`). Sem motor abaixo do Android 8. */
+    private fun configureMetronome(flutterEngine: FlutterEngine) {
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pauta/metronome")
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            channel.setMethodCallHandler { call, result ->
+                if (call.method == "supported") result.success(false) else result.notImplemented()
+            }
+            return
+        }
+        val engine = MetronomeEngine(
+            applicationContext,
+            onBeat = { beat, count -> channel.invokeMethod("beat", listOf(beat, count)) },
+            onInterrupted = { channel.invokeMethod("interrupted", null) },
+        )
+        metronome = engine
+        channel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "supported" -> result.success(true)
+                "set" -> {
+                    engine.sequencer.apply {
+                        bpm = call.argument<Int>("bpm")!!
+                        beats = call.argument<Int>("beats")!!
+                        subdivision = call.argument<Int>("subdivision")!!
+                    }
+                    result.success(null)
+                }
+                "play" -> result.success(engine.play())
+                "stop" -> { engine.stop(reset = true); result.success(null) }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private var metronome: MetronomeEngine? = null
+
+    override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) metronome?.stop(reset = true)
+        super.onDestroy()
     }
 
     // Tirar antes de o Flutter desenhar mostraria o fundo cobalto sem a nota.

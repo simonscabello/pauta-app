@@ -89,6 +89,8 @@ android {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    // SequencerTest: a precisão do click do metrônomo, na JVM.
+    testImplementation("junit:junit:4.13.2")
 }
 
 kotlin {

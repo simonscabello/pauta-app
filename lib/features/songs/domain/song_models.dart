@@ -48,6 +48,8 @@ class Song {
     this.defaultKey,
     this.originalKey,
     this.bpm,
+    this.tempoBpm,
+    this.timeSignature,
     this.durationSeconds,
     this.lyrics,
     this.chords,
@@ -80,7 +82,16 @@ class Song {
 
   /// O tom da gravação, lido do CifraClub. Sugestão, não decisão.
   final String? originalKey;
+
+  /// O andamento da gravação, lido do CifraClub. Sugestão, como [originalKey].
   final int? bpm;
+
+  /// O andamento em que a equipe toca: é o do click no leitor. Só a equipe
+  /// preenche, como [defaultKey].
+  final int? tempoBpm;
+
+  /// '4/4', '3/4', '2/4', '6/8' ou '12/8'; nulo toca em 4.
+  final String? timeSignature;
   final int? durationSeconds;
 
   final String? lyrics;
@@ -161,6 +172,8 @@ class Song {
       defaultKey: json['defaultKey'] as String?,
       originalKey: json['originalKey'] as String?,
       bpm: json['bpm'] as int?,
+      tempoBpm: json['tempoBpm'] as int?,
+      timeSignature: json['timeSignature'] as String?,
       durationSeconds: json['durationSeconds'] as int?,
       lyrics: json['lyrics'] as String?,
       chords: json['chords'] as String?,

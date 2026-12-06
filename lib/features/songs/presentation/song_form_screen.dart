@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/metronome/metronome.dart';
+import '../../../core/metronome/tap_tempo.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -63,6 +65,8 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
     with UnsavedChangesTracker {
   final _title = TextEditingController();
   final _duration = TextEditingController();
+  final _tempo = TextEditingController();
+  final _tap = TapTempo();
   final _artist = TextEditingController();
   final _composer = TextEditingController();
   final _chords = TextEditingController();
@@ -89,6 +93,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
   String? _importedFrom;
   String? _kind;
   String? _pace;
+  String? _timeSignature;
   Set<String> _themes = {};
   List<HymnalRef> _hymnals = const [];
   bool _isNew = false;
@@ -105,6 +110,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
     for (final controller in [
       _title,
       _duration,
+      _tempo,
       _artist,
       _composer,
       _lyrics,
@@ -129,6 +135,8 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
     if (song.durationSeconds case final seconds?) {
       _duration.text = formatDuration(seconds);
     }
+    if (song.tempoBpm case final bpm?) _tempo.text = '$bpm';
+    _timeSignature = song.timeSignature;
     _themes = {...song.themes};
     _hymnals = [...song.hymnals];
     _isNew = song.isNew;
@@ -149,6 +157,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
         for (final c in [
           _title,
           _duration,
+          _tempo,
           _artist,
           _composer,
           _lyrics,
@@ -164,6 +173,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
         _originalKey,
         _kind,
         _pace,
+        _timeSignature,
         (_themes.toList()..sort()).join(','),
         [for (final h in _hymnals) '${h.hymnalId}:${h.number}:${h.isPrimary}']
             .join(','),
@@ -176,6 +186,12 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
     final value = raw?.trim() ?? '';
     if (value.isEmpty) return null;
     return normalizeMusicalKey(value) ?? value;
+  }
+
+  void _tapTempo() {
+    HapticFeedback.selectionClick();
+    final bpm = _tap.tap();
+    if (bpm != null) setState(() => _tempo.text = '${bpm.clamp(30, 300)}');
   }
 
   Future<void> _save(Song song) async {
@@ -198,6 +214,14 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
         setState(() => _error = 'Informe uma duração entre 0:10 e 60:00.');
         return;
       }
+    }
+
+    final tempoText = _tempo.text.trim();
+    final tempoBpm = int.tryParse(tempoText);
+    if (tempoText.isNotEmpty &&
+        (tempoBpm == null || tempoBpm < 30 || tempoBpm > 300)) {
+      setState(() => _error = 'Informe um BPM entre 30 e 300.');
+      return;
     }
 
     final raw = _chords.text;
@@ -245,6 +269,8 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
           'kind': _kind,
           'pace': _pace,
           'durationSeconds': durationSeconds,
+          'tempoBpm': tempoBpm,
+          'timeSignature': _timeSignature,
           // Sempre enviado, inclusive vazio: `[]` é o que limpa a
           // classificação, e omitir o campo significaria "não mexi nele" — a
           // pessoa que tirou a última etiqueta não conseguiria salvar isso.
@@ -502,7 +528,6 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
                   'MODERATE': 'Moderada',
                   'UPBEAT': 'Agitada',
                 },
-                hint: song.bpm != null ? 'A gravação tem ${song.bpm} bpm' : null,
                 onChanged: _saving ? null : (v) => setState(() => _pace = v),
               ),
             ),
@@ -519,6 +544,39 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
               ),
             ),
           ],
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        // O andamento do click no leitor. "Andamento" já é o calma/agitada
+        // acima, então este é o BPM; o da gravação fica só de dica, como o tom.
+        TextField(
+          controller: _tempo,
+          enabled: !_saving,
+          keyboardType: TextInputType.number,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(3),
+          ],
+          decoration: InputDecoration(
+            labelText: 'BPM',
+            hintText: '72',
+            helperText: song.bpm != null
+                ? 'A gravação tem ${song.bpm} bpm'
+                : 'Toque no botão no ritmo da música',
+            suffixIcon: IconButton(
+              tooltip: 'Bater o tempo',
+              icon: const Icon(Icons.touch_app_outlined),
+              onPressed: _saving ? null : _tapTempo,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        _ChipField(
+          label: 'Compasso',
+          value: _timeSignature,
+          options: {for (final t in timeSignatures) t: t},
+          hint: 'Em 6/8 e 12/8, o BPM conta os tempos de 3 colcheias',
+          onChanged:
+              _saving ? null : (v) => setState(() => _timeSignature = v),
         ),
         const SizedBox(height: AppSpacing.lg),
         _ThemeField(

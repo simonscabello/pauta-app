@@ -19,10 +19,17 @@ do `pauta-api`.
   rascunho, para você revisar.
 - O Copiloto de Escalas aparece para quem lidera qualquer equipe, sem
   precisar ser liberado.
+- Click do metrônomo na letra e na cifra (Android): a música com BPM ganha
+  um botão embaixo que toca o click no andamento da equipe, mostrando o
+  número de cada tempo. Para ao trocar de música, ao sair da tela, numa
+  ligação ou ao tirar o fone.
+- BPM e compasso na música, em Editar música, com "Bater o tempo" para
+  achar o número no toque. O BPM da gravação aparece de dica.
 
 ### Melhorias
 - Os Sugeridos de cada função contam quem você já escolheu nas outras,
   mesmo antes de salvar.
+- A tela da música mostra o andamento da equipe: "Calma · 72 bpm · 6/8".
 
 ## 0.56.0 — 05/12/2026
 
