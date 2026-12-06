@@ -7,6 +7,13 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.58.0 — 06/12/2026
+
+### Novidades
+- O click do metrônomo também toca no navegador e no iPhone (com o Pauta na
+  tela de início): o mesmo botão e o mesmo som da letra e da cifra no
+  Android. Para quando a aba fica escondida ou a tela bloqueia.
+
 ## 0.57.0 — 06/12/2026
 
 ### Novidades

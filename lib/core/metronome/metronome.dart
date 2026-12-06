@@ -1,26 +1,18 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// O click do leitor, tocado pelo motor nativo do Android
-/// (`android/.../MetronomeEngine.kt`, que veio do pauta-metronomo).
+import 'metronome_engine_channel.dart'
+    if (dart.library.js_interop) 'metronome_engine_web.dart' as engine;
+
+/// O click do leitor. Quem toca é o motor da plataforma: o nativo no Android
+/// (`android/.../MetronomeEngine.kt`, que veio do pauta-metronomo) e o de Web
+/// Audio no navegador e no iPhone (`web/pauta-web.js`).
 ///
-/// O tempo é contado em amostras no lado nativo; aqui só vão comandos e o
-/// tempo que soa, para a tela acender. Onde não há motor (Web, Android 7,
-/// testes) o canal não responde e [supported] diz que não: o botão não
+/// Os dois contam o tempo pelo relógio do áudio; aqui só vão comandos e o
+/// tempo que soa, para a tela acender. Onde não há motor (Android 7,
+/// navegador sem Web Audio, testes) [supported] diz que não e o botão não
 /// aparece, sem `kIsWeb` na tela.
 class Metronome extends ChangeNotifier {
-  Metronome() {
-    _channel.setMethodCallHandler((call) async {
-      if (call.method == 'beat' && playing) {
-        beat.value = (call.arguments as List).cast<int>().first;
-      }
-      if (call.method == 'interrupted') _stopped();
-    });
-  }
-
-  static const _channel = MethodChannel('pauta/metronome');
-
   bool playing = false;
 
   /// O tempo soando agora (0 = primeiro), ou -1 parado.
@@ -28,38 +20,33 @@ class Metronome extends ChangeNotifier {
 
   Future<bool>? _supported;
 
-  Future<bool> supported() => _supported ??= _ask();
-
-  static Future<bool> _ask() async {
-    try {
-      return await _channel.invokeMethod<bool>('supported') ?? false;
-    } catch (_) {
-      return false; // sem motor: Web, testes
-    }
-  }
+  Future<bool> supported() => _supported ??= engine.supported();
 
   /// Para e carrega o andamento. O BPM conta os tempos de [timeSignature]
   /// (ver [meter]).
   Future<void> load(int bpm, String? timeSignature) async {
-    await stop();
+    if (playing) await stop();
+    // Ainda dentro do toque (o botão para em vez de carregar quando toca, então
+    // não há `await` antes): o Safari só libera o som no gesto da pessoa.
+    engine.prime();
     final (beats, subdivision) = meter(timeSignature);
-    await _channel.invokeMethod('set', {
-      'bpm': bpm,
-      'beats': beats,
-      'subdivision': subdivision,
-    });
+    await engine.configure(bpm, beats, subdivision);
   }
 
-  /// Devolve false se o Android negou o áudio (ex.: ligação em andamento).
+  /// Devolve false se o aparelho negou o som (ex.: ligação em andamento).
   Future<bool> play() async {
-    playing = await _channel.invokeMethod<bool>('play') ?? false;
+    playing = await engine.play(_onBeat, _stopped);
     notifyListeners();
     return playing;
   }
 
+  void _onBeat(int value) {
+    if (playing) beat.value = value;
+  }
+
   Future<void> stop() async {
     if (!playing) return;
-    await _channel.invokeMethod('stop');
+    await engine.stop();
     _stopped();
   }
 
@@ -71,6 +58,7 @@ class Metronome extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (playing) engine.stop();
     beat.dispose();
     super.dispose();
   }
