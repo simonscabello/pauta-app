@@ -38,9 +38,15 @@ class ScheduleCopilotScreen extends ConsumerStatefulWidget {
     super.key,
     required this.teamId,
     required this.initialMonth,
+    this.autoGenerate = false,
   });
 
   final String teamId;
+
+  /// Gera a proposta assim que o mês carrega (ou retoma a que está aberta),
+  /// com a formação de costume: o "Montar <mês> de uma vez" da agenda. Sem
+  /// formação ou sem data a gerar, fica no passo de configurar, com o aviso.
+  final bool autoGenerate;
 
   /// Primeiro dia do mês aberto.
   final DateTime initialMonth;
@@ -62,6 +68,7 @@ class _ScheduleCopilotScreenState extends ConsumerState<ScheduleCopilotScreen> {
   Object? _error;
   bool _loading = true;
   bool _busy = false;
+  bool _autoTried = false;
   _Tab _tab = _Tab.schedules;
 
   String get _monthKey =>
@@ -83,11 +90,20 @@ class _ScheduleCopilotScreenState extends ConsumerState<ScheduleCopilotScreen> {
     try {
       final preview = await _repo.monthPreview(widget.teamId, _monthKey);
       if (!mounted) return;
+      final auto = widget.autoGenerate && !_autoTried;
+      _autoTried = true;
       setState(() {
         _preview = preview;
         _lineups = preview.lineups;
-        _loading = false;
+        _loading = auto;
       });
+      if (auto) {
+        await switch (preview.openSessionId) {
+          final open? => _resume(open),
+          null => _generate(confirmed: false),
+        };
+        if (mounted) setState(() => _loading = false);
+      }
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -121,12 +137,15 @@ class _ScheduleCopilotScreenState extends ConsumerState<ScheduleCopilotScreen> {
     }
   }
 
-  Future<void> _generate() => _run(
+  /// `confirmed`: a formação que o líder viu na tela vai junto e fica
+  /// gravada como a de costume. No "Montar de uma vez" ele não a viu: vai a
+  /// lista vazia, e o servidor usa a de costume (ou a do histórico) sem gravar.
+  Future<void> _generate({bool confirmed = true}) => _run(
         () => _repo.generate(
           widget.teamId,
           month: _monthKey,
           includeDrafts: _includeDrafts,
-          lineups: _lineups,
+          lineups: confirmed ? _lineups : const [],
         ),
       );
 

@@ -53,6 +53,7 @@ import '../../features/team/presentation/member_form_screen.dart';
 import '../../features/team/presentation/team_hub_screen.dart';
 import '../../features/team/presentation/team_members_screen.dart';
 import '../../features/team/presentation/positions_screen.dart';
+import '../../features/team/presentation/schedule_rules_screen.dart';
 import '../../features/team/presentation/service_moments_screen.dart';
 import '../../features/team/presentation/service_templates_screen.dart';
 import '../../features/team/presentation/team_settings_screen.dart';
@@ -341,6 +342,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             redirect: (_, __) => '/equipe',
           ),
           GoRoute(
+            path: '/equipe/regras',
+            builder: (_, __) => _withActiveTeam(
+              ref,
+              (id) => ScheduleRulesScreen(teamId: id),
+            ),
+          ),
+          GoRoute(
             path: '/equipe/momentos',
             builder: (_, __) => _withActiveTeam(
               ref,
@@ -495,6 +503,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                   (id) => ScheduleCopilotScreen(
                     teamId: id,
                     initialMonth: _parseMonth(state.uri.queryParameters['mes']),
+                    // Da agenda, "Montar <mês> de uma vez": direto na proposta.
+                    autoGenerate: state.uri.queryParameters['gerar'] == '1',
                   ),
                 ),
               ),

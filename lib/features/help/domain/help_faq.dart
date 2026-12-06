@@ -237,6 +237,19 @@ const leaderHelpFaq = <FaqEntry>[
         'toque em **Criar os rascunhos destas datas**.',
   ),
   FaqEntry(
+    question: 'O Pauta monta as escalas do mês para mim?',
+    answer: 'Monta. Na **Agenda**, embaixo de **Datas sem escala**, toque em '
+        '**Montar (o mês) de uma vez**: o copiloto distribui a equipe por '
+        'todas as datas pelo cadastro de funções, por quem avisou que não '
+        'pode e pelo rodízio. Revise, troque quem quiser e toque em **Salvar '
+        'rascunhos**. A equipe só vê depois que você publicar.\n\n'
+        'O que o cadastro não diz vai em **Equipe › Regras da escala**: duas '
+        'pessoas que nunca ficam na mesma escala, duas que vão juntas e '
+        'quantas escalas no mês alguém pode ter, no máximo. O copiloto e os '
+        '**Sugeridos** seguem as regras; escalar à mão continua livre, e a '
+        'proposta avisa quando uma troca quebra uma delas.',
+  ),
+  FaqEntry(
     question: 'Quando a equipe vê a escala?',
     answer: 'Só depois de publicada. Toda escala nasce como **rascunho**: dá '
         'para montar com calma, e a equipe não vê nada pela metade. Quando '

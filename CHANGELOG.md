@@ -7,6 +7,23 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.57.0 — 06/12/2026
+
+### Novidades
+- Regras da escala, em Equipe › Escalas: duas pessoas que nunca ficam na
+  mesma escala, duas que vão juntas e o máximo de escalas no mês de alguém.
+  O copiloto e os Sugeridos seguem as regras; escalar à mão continua livre,
+  com um aviso na vaga.
+- "Montar o mês de uma vez" na Agenda, embaixo das datas sem escala: um
+  toque abre a proposta do copiloto para as datas em aberto do mês, como
+  rascunho, para você revisar.
+- O Copiloto de Escalas aparece para quem lidera qualquer equipe, sem
+  precisar ser liberado.
+
+### Melhorias
+- Os Sugeridos de cada função contam quem você já escolheu nas outras,
+  mesmo antes de salvar.
+
 ## 0.56.0 — 05/12/2026
 
 ### Melhorias

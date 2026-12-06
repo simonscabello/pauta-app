@@ -197,6 +197,45 @@ class TeamRepository {
     });
   }
 
+  // --- Regras da escala (só a liderança) ---
+
+  Future<List<ScheduleRule>> scheduleRules(String teamId) async {
+    return _guard(() async {
+      final response =
+          await _dio.get<List<dynamic>>('/teams/$teamId/schedule-rules');
+      return ScheduleRule.listFromJson(response.data!);
+    });
+  }
+
+  /// Devolve a lista inteira de novo. Um limite para quem já tinha um troca o
+  /// número.
+  Future<List<ScheduleRule>> addScheduleRule(
+    String teamId, {
+    required ScheduleRuleKind kind,
+    required String membershipId,
+    String? otherMembershipId,
+    int? maxPerMonth,
+  }) async {
+    return _guard(() async {
+      final response = await _dio.post<List<dynamic>>(
+        '/teams/$teamId/schedule-rules',
+        data: {
+          'kind': kind.api,
+          'membershipId': membershipId,
+          if (otherMembershipId != null) 'otherMembershipId': otherMembershipId,
+          if (maxPerMonth != null) 'maxPerMonth': maxPerMonth,
+        },
+      );
+      return ScheduleRule.listFromJson(response.data!);
+    });
+  }
+
+  Future<void> deleteScheduleRule(String teamId, String ruleId) async {
+    return _guard(() async {
+      await _dio.delete<void>('/teams/$teamId/schedule-rules/$ruleId');
+    });
+  }
+
   // --- Grade de cultos da igreja ---
 
   Future<List<ServiceTemplate>> serviceTemplates(String teamId) async {
@@ -412,15 +451,26 @@ class TeamRepository {
   }
 
   /// Quem escalar numa função desta escala, segundo o rodízio.
+  ///
+  /// [assigned] é a escalação como está no formulário (função → pessoas),
+  /// ainda sem salvar: as regras da escala e as vagas contam com ela.
   Future<List<AssignmentSuggestion>> assignmentSuggestions(
     String teamId,
     String eventId,
-    String positionId,
-  ) async {
+    String positionId, {
+    Map<String, Set<String>>? assigned,
+  }) async {
     return _guard(() async {
       final response = await _dio.get<Map<String, dynamic>>(
         '/teams/$teamId/events/$eventId/assignment-suggestions',
-        queryParameters: {'positionId': positionId},
+        queryParameters: {
+          'positionId': positionId,
+          if (assigned != null)
+            'assigned': [
+              for (final entry in assigned.entries)
+                for (final memberId in entry.value) '$memberId:${entry.key}',
+            ].join(','),
+        },
       );
       return AssignmentSuggestion.forPosition(response.data!, positionId);
     });
@@ -571,4 +621,9 @@ final rotationProvider =
 final serviceTemplatesProvider = FutureProvider.autoDispose
     .family<List<ServiceTemplate>, String>((ref, teamId) {
   return ref.watch(teamRepositoryProvider).serviceTemplates(teamId);
+});
+
+final scheduleRulesProvider = FutureProvider.autoDispose
+    .family<List<ScheduleRule>, String>((ref, teamId) {
+  return ref.watch(teamRepositoryProvider).scheduleRules(teamId);
 });

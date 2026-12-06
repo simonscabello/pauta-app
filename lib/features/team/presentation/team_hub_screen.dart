@@ -188,6 +188,13 @@ class TeamHubScreen extends ConsumerWidget {
                               onTap: () => context.push('/equipe/momentos'),
                             ),
                             AppGroupRow(
+                              icon: Icons.rule_rounded,
+                              title: 'Regras da escala',
+                              subtitle:
+                                  'Quem vai junto, quem não, e limites no mês',
+                              onTap: () => context.push('/equipe/regras'),
+                            ),
+                            AppGroupRow(
                               icon: Icons.event_busy_rounded,
                               title: 'Quem não pode',
                               subtitle: 'O mês e quem mais avisou que não podia',

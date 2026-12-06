@@ -192,3 +192,71 @@ class Team {
     );
   }
 }
+
+/// O tipo de uma regra da escala.
+enum ScheduleRuleKind {
+  together('TOGETHER'),
+  apart('APART'),
+  maxPerMonth('MAX_PER_MONTH');
+
+  const ScheduleRuleKind(this.api);
+  final String api;
+
+  static ScheduleRuleKind? fromApi(Object? value) =>
+      values.where((k) => k.api == value).firstOrNull;
+}
+
+/// O que quem lidera sabe da equipe e o cadastro não diz: quem vai junto,
+/// quem nunca fica na mesma escala e o limite de escalas no mês de alguém. O
+/// Copiloto de Escalas e os Sugeridos seguem; escalar à mão continua livre.
+class ScheduleRule {
+  const ScheduleRule({
+    required this.id,
+    required this.kind,
+    required this.membershipId,
+    required this.name,
+    this.otherMembershipId,
+    this.otherName,
+    this.maxPerMonth,
+  });
+
+  final String id;
+  final ScheduleRuleKind kind;
+  final String membershipId;
+  final String name;
+  final String? otherMembershipId;
+  final String? otherName;
+  final int? maxPerMonth;
+
+  /// "Kelly e Marli" ou "Bia".
+  String get people => otherName == null ? name : '$name e $otherName';
+
+  String get description => switch (kind) {
+        ScheduleRuleKind.together => 'Vão juntos: quando um entra, o outro também',
+        ScheduleRuleKind.apart => 'Nunca na mesma escala',
+        ScheduleRuleKind.maxPerMonth => maxPerMonth == 1
+            ? 'No máximo 1 escala no mês'
+            : 'No máximo $maxPerMonth escalas no mês',
+      };
+
+  /// `null` para um tipo que este app ainda não conhece: a linha some em vez
+  /// de quebrar a lista.
+  static ScheduleRule? fromJson(Map<String, dynamic> json) {
+    final kind = ScheduleRuleKind.fromApi(json['kind']);
+    if (kind == null) return null;
+    return ScheduleRule(
+      id: json['id'] as String,
+      kind: kind,
+      membershipId: json['membershipId'] as String,
+      name: json['name'] as String? ?? '',
+      otherMembershipId: json['otherMembershipId'] as String?,
+      otherName: json['otherName'] as String?,
+      maxPerMonth: (json['maxPerMonth'] as num?)?.toInt(),
+    );
+  }
+
+  static List<ScheduleRule> listFromJson(List<dynamic> data) => [
+        for (final e in data)
+          if (ScheduleRule.fromJson(e as Map<String, dynamic>) case final r?) r,
+      ];
+}

@@ -46,6 +46,7 @@ String pageTitleFor(String path) {
     ['equipe', 'cultos'] => 'Cultos da igreja',
     ['equipe', 'funcoes'] => 'Funções',
     ['equipe', 'momentos'] => 'Momentos do culto',
+    ['equipe', 'regras'] => 'Regras da escala',
     ['equipe', 'dados'] => 'Dados da equipe',
     ['equipe', 'indisponibilidade'] => 'Quem não pode',
     ['equipe', 'participacao'] => 'Participação',

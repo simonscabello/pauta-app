@@ -20,7 +20,6 @@ import '../../../shared/widgets/cache_stamp_banner.dart';
 import '../../../shared/widgets/greeting_header.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../auth/application/auth_controller.dart';
-import '../../copilots/data/copilot_repository.dart';
 import '../../team/data/team_repository.dart';
 import '../../team/domain/service_template.dart';
 import '../../team/presentation/team_onboarding.dart';
@@ -338,12 +337,10 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       selected.isBefore(today) ? today : selected,
       gradeDaEquipe,
     );
-    // O Copiloto de Escalas entra no mesmo menu, só para a liderança das
-    // equipes em que o Pauta Admin o ligou. O mês é o que o calendário mostra
-    // (nunca um que já passou).
-    final copilot = team.canManage &&
-        ref.watch(aiFeaturesProvider(teamId)).valueOrNull?.scheduleCopilot ==
-            true;
+    // O Copiloto de Escalas entra no mesmo menu, para a liderança de toda
+    // equipe (12/2026: é conta, não IA, e saiu do interruptor do Pauta
+    // Admin). O mês é o que o calendário mostra (nunca um que já passou).
+    final copilot = team.canManage;
     final thisMonth = DateTime(today.year, today.month);
     final visibleMonth = _month ?? thisMonth;
     final copilotMonth =
@@ -462,6 +459,22 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       );
     }
 
+    // O mês da primeira data sem escala: é o que o "montar de uma vez"
+    // oferece, direto na proposta (`gerar=1`), sem o passo de configurar.
+    final openMonth = planningDates.isEmpty
+        ? null
+        : planningDates
+            .map((d) => d.dateParam.substring(0, 7))
+            .reduce((a, b) => a.compareTo(b) <= 0 ? a : b);
+    final openMonthName = openMonth == null
+        ? null
+        : DateFormat('MMMM', 'pt_BR').format(
+            DateTime(
+              int.parse(openMonth.substring(0, 4)),
+              int.parse(openMonth.substring(5, 7)),
+            ),
+          );
+
     // Planejamento (datas da grade sem escala) e a lista de próximos
     // compromissos, como blocos: no celular vêm um embaixo do outro; no
     // monitor cada um vai para a sua coluna.
@@ -499,6 +512,16 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                       !_openDatesExpanded,
                 ),
               ),
+              if (openMonth != null)
+                AppGroupRow(
+                  icon: Icons.auto_awesome_rounded,
+                  title: 'Montar $openMonthName de uma vez',
+                  subtitle: 'O copiloto distribui a equipe pelas datas '
+                      'em aberto, como rascunho, para você revisar',
+                  onTap: () => context.push(
+                    '/agenda/copiloto?mes=$openMonth&gerar=1',
+                  ),
+                ),
             ],
           ),
           if (_openDatesExpanded) ...[

@@ -562,7 +562,12 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
         // Só ajuda: se não vier, a folha segue como sempre.
         suggestions: ref
             .read(teamRepositoryProvider)
-            .assignmentSuggestions(teamId, widget.eventId, position.id)
+            .assignmentSuggestions(
+              teamId,
+              widget.eventId,
+              position.id,
+              assigned: _selected,
+            )
             .catchError((Object _) => const <AssignmentSuggestion>[]),
         unavailableIds: unavailableIds,
         blockedReason: (member) => _blockedReason(member, position, positions),
