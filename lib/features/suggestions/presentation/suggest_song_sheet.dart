@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_feedback.dart';
@@ -295,7 +296,7 @@ class _SuggestSongSheetState extends ConsumerState<SuggestSongSheet> {
             const SizedBox(height: AppSpacing.xl),
             AppSubmitButton(
               label: 'Enviar sugestão',
-              icon: Icons.send_rounded,
+              icon: AppIcons.paperPlaneRight,
               loading: _sending,
               onPressed: _sending ? null : _send,
             ),
@@ -318,7 +319,7 @@ class _SuggestSongSheetState extends ConsumerState<SuggestSongSheet> {
           // Sem isto o texto de ajuda ganha uma linha só e termina em "e no…",
           // que é pior do que não ter ajuda nenhuma.
           helperMaxLines: 2,
-          prefixIcon: Icon(Icons.search_rounded),
+          prefixIcon: Icon(AppIcons.magnifyingGlass),
         ),
       ),
       const SizedBox(height: AppSpacing.md),
@@ -368,7 +369,7 @@ class _SuggestSongSheetState extends ConsumerState<SuggestSongSheet> {
           _manual = true;
           _titleController.text = _searchController.text.trim();
         }),
-        icon: const Icon(Icons.edit_outlined),
+        icon: const Icon(AppIcons.pencilSimple),
         label: Text(
           _searched && _results.isEmpty && _externalResults.isEmpty
               ? 'Não achamos. Digitar o nome à mão'
@@ -415,7 +416,7 @@ class _SuggestSongSheetState extends ConsumerState<SuggestSongSheet> {
       surface: CardSurface.sunken,
       child: Row(
         children: [
-          const Icon(Icons.music_note_rounded),
+          const Icon(AppIcons.musicNote),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -477,7 +478,7 @@ class _SuggestSongSheetState extends ConsumerState<SuggestSongSheet> {
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
           onPressed: () => setState(() => _linksOpen = true),
-          icon: const Icon(Icons.link_rounded, size: 18),
+          icon: const Icon(AppIcons.link, size: 18),
           label: Text(
             preenchidos.isEmpty
                 ? 'Adicionar links (opcional)'
@@ -499,7 +500,7 @@ class _SuggestSongSheetState extends ConsumerState<SuggestSongSheet> {
           decoration: const InputDecoration(
             labelText: 'Link da letra ou cifra (opcional)',
             hintText: 'https://www.cifraclub.com.br/...',
-            prefixIcon: Icon(Icons.article_outlined),
+            prefixIcon: Icon(AppIcons.article),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -510,7 +511,7 @@ class _SuggestSongSheetState extends ConsumerState<SuggestSongSheet> {
           decoration: const InputDecoration(
             labelText: 'Spotify (opcional)',
             hintText: 'https://open.spotify.com/track/...',
-            prefixIcon: Icon(Icons.headphones_rounded),
+            prefixIcon: Icon(AppIcons.headphones),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -521,7 +522,7 @@ class _SuggestSongSheetState extends ConsumerState<SuggestSongSheet> {
           decoration: const InputDecoration(
             labelText: 'YouTube (opcional)',
             hintText: 'https://www.youtube.com/watch?v=...',
-            prefixIcon: Icon(Icons.play_circle_outline_rounded),
+            prefixIcon: Icon(AppIcons.playCircle),
           ),
         ),
       ],
@@ -588,7 +589,7 @@ class _SuggestSongSheetState extends ConsumerState<SuggestSongSheet> {
                 onSelected: (_) => setState(() => _date = data),
               ),
             ActionChip(
-              avatar: const Icon(Icons.event_rounded, size: 18),
+              avatar: const Icon(AppIcons.calendarBlank, size: 18),
               label: const Text('Outra data…'),
               onPressed: _pickDate,
             ),
@@ -707,7 +708,7 @@ class _ResultRow extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       title: Text(title),
       subtitle: Text(subtitle),
-      trailing: const Icon(Icons.add_rounded),
+      trailing: const Icon(AppIcons.plus),
       onTap: onTap,
     );
   }

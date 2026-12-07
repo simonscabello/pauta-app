@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -115,7 +116,7 @@ class CompactScheduleTile extends StatelessWidget {
     final trailing = Padding(
       padding: const EdgeInsets.only(top: AppSpacing.sm, right: 4),
       child: Icon(
-        Icons.chevron_right_rounded,
+        AppIcons.caretRight,
         size: 20,
         color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
       ),
@@ -280,7 +281,7 @@ class OpenDateTile extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 2, right: 4),
               child: Icon(
-                Icons.add_circle_outline_rounded,
+                AppIcons.plusCircle,
                 size: 20,
                 color: scheme.primary,
               ),
@@ -339,15 +340,15 @@ class ScheduleStatusLines extends ConsumerWidget {
         // vê onde falta gente. Vermelha só quando alguém não pode.
         if (pending != null)
           _StatusLine(
-            icon: Icons.schedule_rounded,
+            icon: AppIcons.clock,
             text: 'Sua resposta aguarda envio',
             palette: cores.info,
           )
         else if (presenca != null) ...[
           _StatusLine(
             icon: presenca.declined > 0
-                ? Icons.event_busy_rounded
-                : Icons.how_to_reg_outlined,
+                ? AppIcons.calendarX
+                : AppIcons.userCheck,
             text: [
               if (presenca.declined > 0)
                 presenca.declined == 1
@@ -369,7 +370,7 @@ class ScheduleStatusLines extends ConsumerWidget {
         // domingo. Só quem lidera recebe este dado da API.
         if (naoPodem.isNotEmpty) ...[
           _StatusLine(
-            icon: Icons.event_busy_rounded,
+            icon: AppIcons.calendarX,
             text: naoPodem.length == 1
                 ? '${naoPodem.single.displayName} não pode'
                 : '${naoPodem.length} escalados não podem',
@@ -386,8 +387,8 @@ class ScheduleStatusLines extends ConsumerWidget {
         if (event.isDraft)
           _StatusLine(
             icon: blockers.isEmpty
-                ? Icons.check_circle_outline
-                : Icons.pending_actions,
+                ? AppIcons.checkCircle
+                : AppIcons.hourglass,
             text: blockers.isEmpty
                 ? 'Rascunho · pronta para publicar'
                 : 'Rascunho · falta ${blockers.join(' e ')}',
@@ -396,14 +397,14 @@ class ScheduleStatusLines extends ConsumerWidget {
         if (naHora) ...[
           if (event.isDraft) const SizedBox(height: AppSpacing.xs),
           _StatusLine(
-            icon: Icons.bolt_rounded,
+            icon: AppIcons.lightning,
             text: 'Repertório definido na hora',
             palette: cores.info,
           ),
         ] else if (semRepertorio.isNotEmpty) ...[
           if (event.isDraft) const SizedBox(height: AppSpacing.xs),
           _StatusLine(
-            icon: Icons.music_note_outlined,
+            icon: AppIcons.musicNote,
             // Sem nenhuma música, nomear os cultos só repetiria a linha de
             // horários logo acima.
             text: event.hasNoSongs

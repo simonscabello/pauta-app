@@ -81,12 +81,14 @@ const helpFaq = <FaqEntry>[
   ),
   FaqEntry(
     question: 'Como informo minha disponibilidade?',
-    answer: 'Abra **Minha disponibilidade**: ela fica em **Início**, nos '
-        'acessos rápidos, e no **Perfil**. Toque em **Escolher dias**, marque '
+    answer: 'Abra **Minha disponibilidade**: ela fica em **Início**, em '
+        '**Minha participação**, e no **Perfil**. Toque em **Escolher dias**, marque '
         'no calendário os dias em que você não pode servir (podem ser vários), '
         'escreva o motivo se quiser e toque em **Avisar**.\n\n'
-        'Se você já estava escalado num desses dias, o Pauta avisa antes de '
-        'enviar, e quem lidera fica sabendo para achar alguém no seu lugar.\n\n'
+        'Avise antes de a escala sair. Os dias que já têm escala publicada '
+        'ficam apagados no calendário: para um deles, fale com quem lidera a '
+        'equipe. Se você está na escala desse dia, use **Surgiu um '
+        'imprevisto** na própria escala.\n\n'
         'Para voltar a ficar disponível, toque no X ao lado do dia. Para mudar '
         'o motivo, toque no próprio dia.\n\n'
         'Os líderes veem esses dias na hora de montar as escalas, e o motivo '
@@ -126,14 +128,19 @@ const helpFaq = <FaqEntry>[
     answer: 'Na **Agenda**. Os dias pintados no calendário têm compromisso: as '
         'escalas, com o horário do ensaio quando houver, e os eventos da '
         'equipe, como reuniões e confraternizações. Toque num dia para ver o '
-        'que está marcado; logo abaixo ficam os próximos compromissos.\n\n'
-        'Em **Início**, o **Próximo evento** mostra o próximo evento da equipe.',
+        'que está marcado; logo abaixo ficam os próximos compromissos.',
+  ),
+  FaqEntry(
+    question: 'Não acho uma função do app. Onde ela fica?',
+    answer: 'Em **Início**, toque em **Tudo no Pauta**: ele mostra tudo o que '
+        'o app faz, em grupos, com uma busca no topo. Escreva o que procura '
+        '(por exemplo, "metrônomo" ou "cifra") e toque no resultado.',
   ),
   FaqEntry(
     question: 'Como sugiro uma música?',
     answer:
         'Abra **Sugestões** (na aba **Equipe**, na barra lateral do computador '
-        'ou nos atalhos de **Início** no celular) e toque em '
+        'ou em **Início › Tudo no Pauta**) e toque em '
         '**Sugerir**. Procure a música, escolha se ela é para o repertório ou '
         'para uma data e conte por que ela faria bem à equipe — essa parte é '
         'obrigatória. Os links de letra, Spotify e YouTube são opcionais.\n\n'
@@ -276,8 +283,8 @@ const leaderHelpFaq = <FaqEntry>[
   ),
   FaqEntry(
     question: 'Alguém avisou que não pode. Como troco?',
-    answer: 'O aviso aparece em **Início** e na linha da escala na **Agenda**. '
-        'Toque nele (ou em **Substituir**, dentro da escala): a escalação abre '
+    answer: 'O aviso aparece em **Início**, no atalho **Avisos**, e na linha '
+        'da escala na **Agenda**. Toque nele (ou em **Substituir**, dentro da escala): a escalação abre '
         'com a pessoa em destaque. Toque em **Tirar de todas as funções**, '
         'escolha quem entra e salve.\n\n'
         'Se a pessoa ministrava, lembre de escolher quem ministra no lugar.\n\n'

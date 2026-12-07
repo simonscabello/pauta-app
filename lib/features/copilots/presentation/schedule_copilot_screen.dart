@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/date/civil_date.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_badge.dart';
@@ -381,7 +382,7 @@ class _ScheduleCopilotScreenState extends ConsumerState<ScheduleCopilotScreen> {
             IconButton(
               tooltip: 'Mês anterior',
               onPressed: _busy ? null : () => _changeMonth(-1),
-              icon: const Icon(Icons.chevron_left_rounded),
+              icon: const Icon(AppIcons.caretLeft),
             ),
             Expanded(
               child: Text(
@@ -393,7 +394,7 @@ class _ScheduleCopilotScreenState extends ConsumerState<ScheduleCopilotScreen> {
             IconButton(
               tooltip: 'Próximo mês',
               onPressed: _busy ? null : () => _changeMonth(1),
-              icon: const Icon(Icons.chevron_right_rounded),
+              icon: const Icon(AppIcons.caretRight),
             ),
           ],
         ),
@@ -409,7 +410,7 @@ class _ScheduleCopilotScreenState extends ConsumerState<ScheduleCopilotScreen> {
           const SizedBox(height: AppSpacing.lg),
           AppNotice(
             tone: AppTone.info,
-            icon: Icons.history_rounded,
+            icon: AppIcons.clockCounterClockwise,
             title: 'Há uma proposta aberta deste mês',
             message: 'Continue de onde parou, ou gere outra.',
             action: TextButton(
@@ -421,7 +422,7 @@ class _ScheduleCopilotScreenState extends ConsumerState<ScheduleCopilotScreen> {
         const SizedBox(height: AppSpacing.lg),
         if (days.isEmpty)
           const AppEmptyState(
-            icon: Icons.event_busy_rounded,
+            icon: AppIcons.calendarX,
             title: 'Nenhum culto pela frente neste mês',
             message: 'Os dias vêm da grade de cultos da equipe.',
           )
@@ -489,8 +490,8 @@ class _ScheduleCopilotScreenState extends ConsumerState<ScheduleCopilotScreen> {
               child: AppNotice(
                 tone: hint.kind == 'SCARCE' ? AppTone.warning : AppTone.info,
                 icon: hint.kind == 'TALENT'
-                    ? Icons.auto_awesome_rounded
-                    : Icons.info_outline_rounded,
+                    ? AppIcons.sparkle
+                    : AppIcons.info,
                 message: hint.text,
                 action: hint.kind == 'TALENT' && hint.membershipId != null
                     ? TextButton(
@@ -540,12 +541,12 @@ class _ScheduleCopilotScreenState extends ConsumerState<ScheduleCopilotScreen> {
                 AppChoice(
                   value: _Tab.schedules,
                   label: 'Escalas',
-                  icon: Icons.event_note_rounded,
+                  icon: AppIcons.calendarDots,
                 ),
                 AppChoice(
                   value: _Tab.balance,
                   label: 'Equilíbrio',
-                  icon: Icons.balance_rounded,
+                  icon: AppIcons.scales,
                 ),
               ],
             ),
@@ -555,7 +556,7 @@ class _ScheduleCopilotScreenState extends ConsumerState<ScheduleCopilotScreen> {
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: AppNotice(
                   tone: AppTone.warning,
-                  icon: Icons.warning_amber_rounded,
+                  icon: AppIcons.warning,
                   message: warning,
                 ),
               ),
@@ -760,7 +761,7 @@ class _CountRow extends StatelessWidget {
           IconButton(
             tooltip: 'Menos $label',
             onPressed: enabled && value > 0 ? () => onChanged(value - 1) : null,
-            icon: const Icon(Icons.remove_circle_outline_rounded),
+            icon: const Icon(AppIcons.minusCircle),
           ),
           SizedBox(
             width: 28,
@@ -774,7 +775,7 @@ class _CountRow extends StatelessWidget {
             tooltip: 'Mais $label',
             onPressed:
                 enabled && value < 10 ? () => onChanged(value + 1) : null,
-            icon: const Icon(Icons.add_circle_outline_rounded),
+            icon: const Icon(AppIcons.plusCircle),
           ),
         ],
       ),
@@ -857,7 +858,7 @@ class _DayCard extends StatelessWidget {
                   tooltip: day.locked ? 'Destravar o dia' : 'Travar o dia',
                   onPressed: editable ? onToggleLock : null,
                   icon: Icon(
-                    day.locked ? Icons.lock_rounded : Icons.lock_open_rounded,
+                    day.locked ? AppIcons.lock : AppIcons.lockOpen,
                     color:
                         day.locked ? scheme.primary : scheme.onSurfaceVariant,
                   ),
@@ -870,7 +871,7 @@ class _DayCard extends StatelessWidget {
                   EdgeInsets.only(top: AppSpacing.sm, right: AppSpacing.sm),
               child: AppNotice(
                 tone: AppTone.warning,
-                icon: Icons.sync_problem_rounded,
+                icon: AppIcons.cloudWarning,
                 message:
                     'A escala deste dia mudou depois da proposta. Ao salvar, este dia fica de fora.',
               ),
@@ -937,10 +938,10 @@ class _SlotChip extends StatelessWidget {
     return ActionChip(
       onPressed: onTap,
       avatar: slot.locked
-          ? Icon(Icons.lock_rounded, size: 16, color: scheme.primary)
+          ? Icon(AppIcons.lock, size: 16, color: scheme.primary)
           : warn
               ? Icon(
-                  Icons.warning_amber_rounded,
+                  AppIcons.warning,
                   size: 16,
                   color: AppStatusColors.of(context).warning.foreground,
                 )
@@ -1004,21 +1005,21 @@ class _SlotSheet extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               AppNotice(
                 tone: AppTone.warning,
-                icon: Icons.warning_amber_rounded,
+                icon: AppIcons.warning,
                 message: warning,
               ),
             ],
             const SizedBox(height: AppSpacing.lg),
             FilledButton.tonalIcon(
               onPressed: () => Navigator.pop(context, _SlotAction.pick),
-              icon: const Icon(Icons.swap_horiz_rounded),
+              icon: const Icon(AppIcons.arrowsLeftRight),
               label: Text(empty ? 'Escolher quem' : 'Trocar por outra pessoa'),
             ),
             if (!empty) ...[
               const SizedBox(height: AppSpacing.sm),
               OutlinedButton.icon(
                 onPressed: () => Navigator.pop(context, _SlotAction.replace),
-                icon: const Icon(Icons.auto_awesome_rounded),
+                icon: const Icon(AppIcons.sparkle),
                 label: const Text('O copiloto escolhe outra pessoa'),
               ),
             ],
@@ -1028,13 +1029,13 @@ class _SlotSheet extends StatelessWidget {
                 if (slot.locked)
                   TextButton.icon(
                     onPressed: () => Navigator.pop(context, _SlotAction.unlock),
-                    icon: const Icon(Icons.lock_open_rounded),
+                    icon: const Icon(AppIcons.lockOpen),
                     label: const Text('Destravar'),
                   )
                 else if (!empty)
                   TextButton.icon(
                     onPressed: () => Navigator.pop(context, _SlotAction.lock),
-                    icon: const Icon(Icons.lock_rounded),
+                    icon: const Icon(AppIcons.lock),
                     label: const Text('Travar'),
                   ),
                 const Spacer(),
@@ -1173,7 +1174,7 @@ class _BalanceView extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
             child: AppNotice(
               tone: AppTone.info,
-              icon: Icons.insights_rounded,
+              icon: AppIcons.chartLineUp,
               message: highlight,
             ),
           ),

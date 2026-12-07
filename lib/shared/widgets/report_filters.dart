@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/date/report_period.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import 'app_date_range_picker.dart';
 
@@ -91,7 +92,7 @@ class ReportPeriodMenu extends StatelessWidget {
           ),
         ),
       ],
-      child: _MenuLabel(icon: Icons.date_range_rounded, label: value.label),
+      child: _MenuLabel(icon: AppIcons.calendarDots, label: value.label),
     );
   }
 }
@@ -146,7 +147,7 @@ class ReportWeekdayMenu extends StatelessWidget {
           ),
       ],
       child: _MenuLabel(
-        icon: Icons.event_repeat_rounded,
+        icon: AppIcons.repeat,
         label: weekdayFilterLabel(value),
       ),
     );
@@ -173,7 +174,7 @@ class _MenuLabel extends StatelessWidget {
             const SizedBox(width: AppSpacing.xs),
             Flexible(child: Text(label, style: theme.textTheme.titleSmall)),
             const SizedBox(width: AppSpacing.xs),
-            const Icon(Icons.expand_more_rounded, size: 20),
+            const Icon(AppIcons.caretDown, size: 20),
           ],
         ),
       ),

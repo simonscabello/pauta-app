@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_button_styles.dart';
@@ -199,7 +200,7 @@ class _NewAiKeyScreenState extends ConsumerState<NewAiKeyScreen> {
         if (widget.suggestComputer) ...[
           const AppNotice(
             tone: AppTone.info,
-            icon: Icons.computer_rounded,
+            icon: AppIcons.desktop,
             title: 'Melhor fazer no computador',
             message: 'A chave aparece uma vez só, e é no computador que você '
                 'vai colá-la. Abra o Pauta no navegador de lá, com esta '
@@ -304,8 +305,8 @@ class _NewAiKeyScreenState extends ConsumerState<NewAiKeyScreen> {
                     tooltip: _obscure ? 'Mostrar senha' : 'Esconder senha',
                     icon: Icon(
                       _obscure
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
+                          ? AppIcons.eyeSlash
+                          : AppIcons.eye,
                     ),
                     onPressed: () => setState(() => _obscure = !_obscure),
                   ),
@@ -341,18 +342,15 @@ class _NewAiKeyScreenState extends ConsumerState<NewAiKeyScreen> {
       children: [
         const AppNotice(
           tone: AppTone.warning,
-          icon: Icons.warning_amber_rounded,
+          icon: AppIcons.warning,
           title: 'Copie agora: ela só aparece esta vez',
           message: 'Depois que você sair desta tela, nem o Pauta consegue '
               'mostrá-la de novo. Se perder, é só revogar e criar outra.',
         ),
         const SizedBox(height: AppSpacing.xl),
-        Padding(
-          padding: const EdgeInsets.only(left: AppSpacing.xs),
-          child: Text(
-            'Chave “${created.token.name}”',
-            style: theme.textTheme.labelLarge?.copyWith(color: muted),
-          ),
+        Text(
+          'Chave “${created.token.name}”',
+          style: theme.textTheme.labelLarge?.copyWith(color: muted),
         ),
         const SizedBox(height: AppSpacing.sm),
         McpCodeBlock(
@@ -363,7 +361,7 @@ class _NewAiKeyScreenState extends ConsumerState<NewAiKeyScreen> {
         const SizedBox(height: AppSpacing.md),
         FilledButton.icon(
           onPressed: () => _copySecret(secret, 'Chave copiada.'),
-          icon: const Icon(Icons.copy_rounded, size: 18),
+          icon: const Icon(AppIcons.copy, size: 18),
           label: const Text('Copiar chave'),
         ),
         const SizedBox(height: AppSpacing.xxl),
@@ -400,7 +398,7 @@ class _NewAiKeyScreenState extends ConsumerState<NewAiKeyScreen> {
                 command,
                 'Comando copiado. É só colar no terminal.',
               ),
-              icon: const Icon(Icons.copy_rounded, size: 18),
+              icon: const Icon(AppIcons.copy, size: 18),
               label: const Text('Copiar comando'),
             ),
           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -76,7 +77,7 @@ Future<void> showForgotPasswordSheet(
                   message,
                   copiedMessage: 'Recado copiado. É só colar no WhatsApp.',
                 ),
-                icon: const Icon(Icons.send_rounded, size: 18),
+                icon: const Icon(AppIcons.paperPlaneRight, size: 18),
                 label: const Text('Enviar o recado'),
               ),
               TextButton.icon(
@@ -90,7 +91,7 @@ Future<void> showForgotPasswordSheet(
                     );
                   }
                 },
-                icon: const Icon(Icons.copy_rounded, size: 18),
+                icon: const Icon(AppIcons.copy, size: 18),
                 label: const Text('Copiar o recado'),
               ),
             ],

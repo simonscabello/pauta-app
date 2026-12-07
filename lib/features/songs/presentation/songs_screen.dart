@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_badge.dart';
@@ -125,14 +126,14 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
         : canManage
             ? AppPrimaryAction(
                 label: 'Adicionar',
-                icon: Icons.add_rounded,
+                icon: AppIcons.plus,
                 onPressed: () => context.push('/equipe/musicas/nova'),
                 wrap: (button) =>
                     TourTarget(id: TourTargetIds.songsAdd, child: button),
               )
             : AppPrimaryAction(
                 label: 'Sugerir',
-                icon: Icons.lightbulb_outline_rounded,
+                icon: AppIcons.lightbulb,
                 onPressed: () =>
                     showSuggestSongSheet(context, teamId: widget.teamId),
               );
@@ -151,7 +152,7 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
             TextButton.icon(
               onPressed: () =>
                   showSuggestSongSheet(context, teamId: widget.teamId),
-              icon: const Icon(Icons.lightbulb_outline_rounded, size: 18),
+              icon: const Icon(AppIcons.lightbulb, size: 18),
               label: const Text('Sugerir'),
             ),
           // O arquivo e os relatórios são do repertório, e de quem lidera.
@@ -207,12 +208,12 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
                       hintText: 'Buscar por título, artista ou compositor',
-                      prefixIcon: const Icon(Icons.search_rounded),
+                      prefixIcon: const Icon(AppIcons.magnifyingGlass),
                       suffixIcon: _searchController.text.isEmpty
                           ? null
                           : IconButton(
                               tooltip: 'Limpar busca',
-                              icon: const Icon(Icons.close_rounded),
+                              icon: const Icon(AppIcons.x),
                               onPressed: () {
                                 _searchController.clear();
                                 _onSearchChanged('');
@@ -355,7 +356,7 @@ class _SongList extends ConsumerWidget {
         return RefreshableMessage(
           onRefresh: () => refreshSongs(ref, query),
           child: AppEmptyState(
-            icon: Icons.sell_outlined,
+            icon: AppIcons.tag,
             title: 'Nada com esses temas',
             message: hasSearch
                 ? 'Nenhuma música com esses temas e esse nome. Tire um dos '
@@ -388,8 +389,8 @@ class _SongList extends ConsumerWidget {
         onRefresh: () => refreshSongs(ref, query),
         child: AppEmptyState(
           icon: hasSearch
-              ? Icons.search_off_rounded
-              : Icons.library_music_outlined,
+              ? AppIcons.magnifyingGlassMinus
+              : AppIcons.musicNotes,
           tone: filter == SongFilter.novas && !hasSearch
               ? AppTone.success
               : AppTone.primary,
@@ -617,7 +618,7 @@ class _KeyBadge extends StatelessWidget {
       padding: const EdgeInsets.only(left: AppSpacing.sm),
       child: AppBadge(
         label: recording,
-        icon: canManage ? Icons.edit_outlined : null,
+        icon: canManage ? AppIcons.pencilSimple : null,
         tone: AppTone.neutral,
         semanticsLabel: 'Tom da gravação: $recording. Sem tom da equipe.',
       ),

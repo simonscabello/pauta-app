@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/responsive/adaptive_dialog.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 
 /// Uma opção de [showAppOptionsSheet].
@@ -162,7 +163,7 @@ class _OptionRow<T> extends StatelessWidget {
                 ),
                 if (selected) ...[
                   const SizedBox(width: AppSpacing.md),
-                  Icon(Icons.check_rounded, size: 20, color: scheme.primary),
+                  Icon(AppIcons.check, size: 20, color: scheme.primary),
                 ],
               ],
             ),

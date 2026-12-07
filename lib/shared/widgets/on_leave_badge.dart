@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_status_colors.dart';
 import 'app_badge.dart';
 
@@ -37,7 +38,7 @@ class OnLeaveBadge extends StatelessWidget {
     ].join(' · ');
 
     return AppBadge(
-      icon: Icons.pause_circle_outline_rounded,
+      icon: AppIcons.pauseCircle,
       tone: AppTone.warning,
       label: !compact && detalhe.isNotEmpty
           ? 'Em afastamento · $detalhe'

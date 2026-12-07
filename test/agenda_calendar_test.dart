@@ -83,6 +83,17 @@ void main() {
     }
   });
 
+  testWidgets('hoje escolhido tem a largura dos outros dias', (tester) async {
+    await _pump(tester, selected: DateTime(2026, 9, 9));
+    Size celula(String dia) => tester.getSize(
+          find.descendant(
+            of: find.byKey(ValueKey('agenda-day-$dia')),
+            matching: find.byType(Material),
+          ),
+        );
+    expect(celula('2026-09-09'), celula('2026-09-10'));
+  });
+
   testWidgets('a leitura de tela diz quantos compromissos o dia tem',
       (tester) async {
     await _pump(tester, markedDays: const {'2026-09-13': 1, '2026-09-20': 3});

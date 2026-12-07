@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/platform/web_bridge.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_options_sheet.dart';
@@ -31,13 +32,13 @@ Future<void> addScheduleToCalendar(BuildContext context, Event event) async {
         value: 'google',
         label: 'Google Agenda',
         subtitle: 'Abre o Google Agenda já preenchido',
-        icon: Icons.event_rounded,
+        icon: AppIcons.calendarBlank,
       ),
       AppOption(
         value: 'arquivo',
         label: 'Outro calendário',
         subtitle: 'iPhone, Outlook e outros: um arquivo para abrir na agenda',
-        icon: Icons.file_download_outlined,
+        icon: AppIcons.downloadSimple,
       ),
     ],
   );

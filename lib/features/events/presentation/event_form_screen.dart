@@ -6,6 +6,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -769,7 +770,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen>
             children: [
               AppPickerField(
                 label: 'Dia',
-                icon: Icons.calendar_today_outlined,
+                icon: AppIcons.calendarBlank,
                 // O ano só quando não é o atual, como no resto do app.
                 value: capitalizeWeekday(
                   DateFormat(
@@ -817,7 +818,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen>
                 const SizedBox(height: AppSpacing.md),
                 AppPickerField(
                   label: 'Horário do ensaio',
-                  icon: Icons.schedule_outlined,
+                  icon: AppIcons.clock,
                   value: _rehearsalLabel(_rehearsalAt!),
                   enabled: !_loading,
                   onTap: () => _chooseRehearsal(_rehearsalDay),
@@ -963,12 +964,12 @@ class _RepertoireModeSection extends StatelessWidget {
             AppChoice(
               value: RepertoireMode.planned,
               label: 'Planejado',
-              icon: Icons.queue_music_rounded,
+              icon: AppIcons.playlist,
             ),
             AppChoice(
               value: RepertoireMode.onTheFly,
               label: 'Na hora',
-              icon: Icons.bolt_rounded,
+              icon: AppIcons.lightning,
             ),
           ],
           onChanged: (value) {
@@ -1034,7 +1035,7 @@ class _AdditionalInfoSection extends StatelessWidget {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.tune_rounded,
+                      AppIcons.slidersHorizontal,
                       size: 18,
                       color: scheme.onSurfaceVariant,
                     ),
@@ -1065,7 +1066,7 @@ class _AdditionalInfoSection extends StatelessWidget {
                       duration: AppMotion.fast,
                       curve: AppMotion.standard,
                       child: Icon(
-                        Icons.expand_more_rounded,
+                        AppIcons.caretDown,
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
@@ -1197,7 +1198,7 @@ class _ServicesSection extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: enabled ? onAdd : null,
-            icon: const Icon(Icons.add_rounded, size: 18),
+            icon: const Icon(AppIcons.plus, size: 18),
             label: const Text('Adicionar culto'),
           ),
         ),
@@ -1233,7 +1234,7 @@ class _ServiceRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.church_rounded, size: 18, color: scheme.onSurfaceVariant),
+          Icon(AppIcons.church, size: 18, color: scheme.onSurfaceVariant),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
@@ -1251,7 +1252,7 @@ class _ServiceRow extends StatelessWidget {
             tooltip: 'Remover culto',
             onPressed: enabled ? onRemove : null,
             icon: Icon(
-              Icons.close_rounded,
+              AppIcons.x,
               size: 18,
               color: scheme.onSurfaceVariant,
             ),
@@ -1338,7 +1339,7 @@ class _ExtraServiceSheetState extends State<_ExtraServiceSheet> {
             const SizedBox(height: AppSpacing.lg),
             AppPickerField(
               label: 'Horário',
-              icon: Icons.schedule_outlined,
+              icon: AppIcons.clock,
               value: '${_time.hour.toString().padLeft(2, '0')}:'
                   '${_time.minute.toString().padLeft(2, '0')}',
               onTap: () async {

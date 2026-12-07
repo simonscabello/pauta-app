@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:louvor_app/core/responsive/app_breakpoints.dart';
 import 'package:louvor_app/core/storage/shared_preferences_provider.dart';
+import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/core/theme/app_theme.dart';
 import 'package:louvor_app/features/auth/application/auth_controller.dart';
 import 'package:louvor_app/features/auth/domain/auth_models.dart';
@@ -28,20 +29,20 @@ void main() {
       AppNavSection(
         destinations: [
           AppNavDestination(
-            icon: Icons.calendar_today_outlined,
-            selectedIcon: Icons.calendar_today_rounded,
+            icon: AppIcons.calendarBlank,
+            selectedIcon: AppIcons.calendarBlank,
             label: 'Agenda',
             route: '/agenda',
           ),
           AppNavDestination(
-            icon: Icons.groups_outlined,
-            selectedIcon: Icons.groups_rounded,
+            icon: AppIcons.usersThree,
+            selectedIcon: AppIcons.usersThree,
             label: 'Equipe',
             route: '/equipe',
           ),
           AppNavDestination(
-            icon: Icons.library_music_outlined,
-            selectedIcon: Icons.library_music_rounded,
+            icon: AppIcons.musicNotes,
+            selectedIcon: AppIcons.musicNotes,
             label: 'Repertório',
             route: '/equipe/musicas',
           ),
@@ -80,8 +81,8 @@ void main() {
         const AppNavSection(
           destinations: [
             AppNavDestination(
-              icon: Icons.home_outlined,
-              selectedIcon: Icons.home_rounded,
+              icon: AppIcons.house,
+              selectedIcon: AppIcons.house,
               label: 'Início',
               route: '/inicio',
             ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/responsive/app_breakpoints.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_content_width.dart';
@@ -68,7 +69,7 @@ class TeamOnboarding extends ConsumerWidget {
                 _OnboardingChoices(
                   cards: [
                     _OnboardingCard(
-                      icon: Icons.link_rounded,
+                      icon: AppIcons.link,
                       title: 'Recebi um convite',
                       message: 'Cole o código que o líder da equipe enviou.',
                       actionLabel: 'Entrar com código',
@@ -76,7 +77,7 @@ class TeamOnboarding extends ConsumerWidget {
                       onAction: () => context.push('/convite'),
                     ),
                     _OnboardingCard(
-                      icon: Icons.groups_rounded,
+                      icon: AppIcons.usersThree,
                       title: 'Sou o líder da equipe',
                       message: 'Crie a equipe e cadastre os integrantes. '
                           'Ninguém precisa ter conta ainda.',

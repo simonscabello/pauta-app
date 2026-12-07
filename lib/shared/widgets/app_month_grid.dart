@@ -206,54 +206,58 @@ class AppMonthGrid extends StatelessWidget {
         opacity: state.enabled ? 1 : 0.4,
         child: Padding(
           padding: const EdgeInsets.all(1),
-          child: Material(
-            color: background,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-              side: isToday
-                  ? BorderSide(
-                      color: state.selected ? scheme.onPrimary : scheme.primary,
-                      width: 2,
-                    )
-                  : BorderSide.none,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: state.enabled ? () => onTap(day) : null,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: AppSpacing.touchTarget,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        '${day.day}',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: foreground,
-                          fontWeight: state.selected || isToday || marked
-                              ? FontWeight.w700
-                              : FontWeight.w400,
+          child: _TodayRing(
+            visible: isToday && state.selected,
+            color: scheme.onPrimary,
+            child: Material(
+              color: background,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                // Hoje tem sempre a moldura. Escolhido, ela fica da cor do
+                // preenchimento (o anel branco na borda virava um halo nos
+                // cantos) e o [_TodayRing] desenha o anel por dentro, com folga.
+                side: isToday
+                    ? BorderSide(color: scheme.primary, width: 2)
+                    : BorderSide.none,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: state.enabled ? () => onTap(day) : null,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppSpacing.touchTarget,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '${day.day}',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: foreground,
+                            fontWeight: state.selected || isToday || marked
+                                ? FontWeight.w700
+                                : FontWeight.w400,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 3),
-                      // O espaço é reservado mesmo vazio: sem isto a grade
-                      // sacode meio pixel entre um mês com marcas e outro sem.
-                      if (state.icon != null)
-                        Icon(state.icon, size: 12, color: foreground)
-                      else
-                        SizedBox(
-                          height: 4,
-                          child: marked
-                              ? AppDayMarks(
-                                  count: state.marks,
-                                  color: foreground,
-                                )
-                              : null,
-                        ),
-                    ],
+                        const SizedBox(height: 3),
+                        // O espaço é reservado mesmo vazio: sem isto a grade
+                        // sacode meio pixel entre um mês com marcas e outro sem.
+                        if (state.icon != null)
+                          Icon(state.icon, size: 12, color: foreground)
+                        else
+                          SizedBox(
+                            height: 4,
+                            child: marked
+                                ? AppDayMarks(
+                                    count: state.marks,
+                                    color: foreground,
+                                  )
+                                : null,
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -261,6 +265,47 @@ class AppMonthGrid extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// O anel do dia de hoje quando ele está escolhido: por dentro do
+/// preenchimento, a 3px da borda. Pintado por cima, sem mexer no tamanho da
+/// célula — a grade não pula quando o hoje é escolhido.
+class _TodayRing extends StatelessWidget {
+  const _TodayRing({
+    required this.visible,
+    required this.color,
+    required this.child,
+  });
+
+  final bool visible;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!visible) return child;
+    return Stack(
+      // A célula recebe a largura exata da coluna; o `loose` padrão a deixava
+      // encolher até o tamanho do número.
+      fit: StackFit.passthrough,
+      children: [
+        child,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(color: color, width: 1.5),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusXs),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

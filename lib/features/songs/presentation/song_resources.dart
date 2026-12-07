@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/open_link.dart';
@@ -26,10 +27,10 @@ class SongResource {
 /// Os ícones dos recursos, os mesmos em toda tela: a linha do repertório, a
 /// folha da música na escala, a sugestão e a tela da música.
 abstract final class SongResourceIcons {
-  static const chords = Icons.music_note_rounded;
-  static const lyrics = Icons.article_outlined;
-  static const youtube = Icons.play_circle_outline_rounded;
-  static const spotify = Icons.headphones_rounded;
+  static const chords = AppIcons.musicNote;
+  static const lyrics = AppIcons.article;
+  static const youtube = AppIcons.playCircle;
+  static const spotify = AppIcons.headphones;
 }
 
 bool _filled(String? value) => value != null && value.trim().isNotEmpty;
@@ -170,7 +171,7 @@ class _GridTile extends StatelessWidget {
               ),
               if (available)
                 Icon(
-                  Icons.chevron_right_rounded,
+                  AppIcons.caretRight,
                   size: 18,
                   color: muted.withValues(alpha: 0.7),
                 ),

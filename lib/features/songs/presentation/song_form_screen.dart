@@ -7,6 +7,7 @@ import '../../../core/metronome/metronome.dart';
 import '../../../core/metronome/tap_tempo.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
@@ -318,7 +319,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
       ref.invalidate(songCatalogProvider);
       // Desmarcar "nova" aqui tira a música do cartão "Estamos aprendendo",
       // e a Home continua viva embaixo desta pilha.
-      ref.invalidate(learningSongsProvider(widget.teamId));
+      ref.invalidate(myLearningSongsProvider);
       if (mounted) {
         markSaved();
         context.pop();
@@ -499,7 +500,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
           Align(
             alignment: Alignment.centerLeft,
             child: ActionChip(
-              avatar: const Icon(Icons.content_copy_rounded, size: 16),
+              avatar: const Icon(AppIcons.copy, size: 16),
               label: Text('Usar $recordingKey'),
               onPressed: _saving
                   ? null
@@ -564,7 +565,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
                 : 'Toque no botão no ritmo da música',
             suffixIcon: IconButton(
               tooltip: 'Bater o tempo',
-              icon: const Icon(Icons.touch_app_outlined),
+              icon: const Icon(AppIcons.handTap),
               onPressed: _saving ? null : _tapTempo,
             ),
           ),
@@ -765,8 +766,8 @@ class _ExternalFields extends StatelessWidget {
                 ),
                 Icon(
                   expanded
-                      ? Icons.expand_less_rounded
-                      : Icons.expand_more_rounded,
+                      ? AppIcons.caretUp
+                      : AppIcons.caretDown,
                   color: scheme.onSurfaceVariant,
                 ),
               ],
@@ -825,7 +826,7 @@ class _ExternalFields extends StatelessWidget {
                       onPressed: enabled
                           ? () => openExternalLink(context, site)
                           : null,
-                      icon: const Icon(Icons.open_in_new_rounded),
+                      icon: const Icon(AppIcons.arrowSquareOut),
                       label: Text(
                         Uri.tryParse(site)?.host.contains('cifraclub') ?? false
                             ? 'Abrir no Cifra Club'
@@ -834,19 +835,19 @@ class _ExternalFields extends StatelessWidget {
                     ),
                   TextButton.icon(
                     onPressed: enabled ? onPasteChords : null,
-                    icon: const Icon(Icons.content_paste_rounded),
+                    icon: const Icon(AppIcons.clipboard),
                     label: const Text('Colar cifra'),
                   ),
                   if (onImportChords != null)
                     TextButton.icon(
                       onPressed: enabled ? onImportChords : null,
-                      icon: const Icon(Icons.link_rounded),
+                      icon: const Icon(AppIcons.link),
                       label: const Text('Trazer de um link'),
                     ),
                   if (onPreviewChords != null)
                     TextButton.icon(
                       onPressed: enabled ? onPreviewChords : null,
-                      icon: const Icon(Icons.visibility_outlined),
+                      icon: const Icon(AppIcons.eye),
                       label: const Text('Ver como fica'),
                     ),
                 ],
@@ -878,28 +879,28 @@ class _ExternalFields extends StatelessWidget {
             controller: chordsUrl,
             enabled: enabled,
             label: 'Link da cifra',
-            icon: Icons.music_note_rounded,
+            icon: AppIcons.musicNote,
           ),
           const SizedBox(height: AppSpacing.lg),
           _LinkField(
             controller: lyricsUrl,
             enabled: enabled,
             label: 'Link da letra',
-            icon: Icons.article_outlined,
+            icon: AppIcons.article,
           ),
           const SizedBox(height: AppSpacing.lg),
           _LinkField(
             controller: youtubeUrl,
             enabled: enabled,
             label: 'Link do YouTube',
-            icon: Icons.play_circle_outline_rounded,
+            icon: AppIcons.playCircle,
           ),
           const SizedBox(height: AppSpacing.lg),
           _LinkField(
             controller: spotifyUrl,
             enabled: enabled,
             label: 'Link do Spotify',
-            icon: Icons.headphones_rounded,
+            icon: AppIcons.headphones,
           ),
           const SizedBox(height: AppSpacing.lg),
           TextField(
@@ -1137,14 +1138,14 @@ class _ThemeField extends StatelessWidget {
                 showCheckmark: false,
                 onDeleted:
                     enabled ? () => onChanged({...themes}..remove(tema)) : null,
-                deleteIcon: const Icon(Icons.close_rounded, size: 16),
+                deleteIcon: const Icon(AppIcons.x, size: 16),
                 deleteButtonTooltipMessage: 'Tirar ${songThemeLabel(tema)}',
                 onSelected: enabled ? (_) => _open(context) : null,
               ),
             // Sempre no fim da lista, e com rótulo diferente quando ainda não
             // há nenhum: "Escolher temas" convida, "Adicionar" acrescenta.
             ActionChip(
-              avatar: const Icon(Icons.add_rounded, size: 18),
+              avatar: const Icon(AppIcons.plus, size: 18),
               label: Text(themes.isEmpty ? 'Escolher temas' : 'Adicionar'),
               onPressed: enabled ? () => _open(context) : null,
             ),

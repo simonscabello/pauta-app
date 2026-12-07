@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
@@ -138,7 +139,7 @@ class _TemporaryPasswordDialog extends StatelessWidget {
               );
             }
           },
-          icon: const Icon(Icons.copy_rounded, size: 18),
+          icon: const Icon(AppIcons.copy, size: 18),
           label: const Text('Copiar'),
         ),
         // Só quando há número: um botão de WhatsApp que abre uma conversa com
@@ -146,7 +147,7 @@ class _TemporaryPasswordDialog extends StatelessWidget {
         if (phone != null)
           TextButton.icon(
             onPressed: () => openWhatsApp(context, phone, message: _message),
-            icon: const Icon(Icons.chat_rounded, size: 18),
+            icon: const Icon(AppIcons.chatCircle, size: 18),
             label: const Text('WhatsApp'),
           ),
         FilledButton(

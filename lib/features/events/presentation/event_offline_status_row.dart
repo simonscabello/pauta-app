@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/offline_policy.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_button_styles.dart';
@@ -100,7 +101,7 @@ class _EventOfflineStatusRowState extends ConsumerState<EventOfflineStatusRow> {
       EventOfflineAvailability.complete => Row(
           children: [
             Icon(
-              Icons.offline_pin_outlined,
+              AppIcons.downloadSimple,
               size: 16,
               color: statusColors.resolve(AppTone.success, scheme).foreground,
             ),
@@ -118,7 +119,7 @@ class _EventOfflineStatusRowState extends ConsumerState<EventOfflineStatusRow> {
       EventOfflineAvailability.partial => Row(
           children: [
             Icon(
-              Icons.offline_pin_outlined,
+              AppIcons.downloadSimple,
               size: 16,
               color: scheme.onSurfaceVariant,
             ),
@@ -163,7 +164,7 @@ class _EventOfflineStatusRowState extends ConsumerState<EventOfflineStatusRow> {
                     height: 14,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.download_for_offline_outlined, size: 18),
+                : const Icon(AppIcons.cloudArrowDown, size: 18),
             label: Text(
               _saving ? 'Guardando...' : 'Guardar para usar sem internet',
             ),

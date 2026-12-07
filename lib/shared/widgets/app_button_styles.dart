@@ -16,11 +16,19 @@ abstract final class AppButtonStyles {
   static final ButtonStyle compact = FilledButton.styleFrom(
     minimumSize: const Size(0, AppSpacing.compactButtonHeight),
     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+    shape: _compactShape,
   );
 
   /// Para `TextButton` dentro de linha ou cartão.
   static final ButtonStyle compactText = TextButton.styleFrom(
     minimumSize: const Size(0, AppSpacing.compactButtonHeight),
     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+    shape: _compactShape,
+  );
+
+  /// O canto do botão grande na mesma proporção: com o raio de 14 num botão
+  /// de 40, o compacto virava pílula e parecia de outra família.
+  static final _compactShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(AppSpacing.radiusXs),
   );
 }

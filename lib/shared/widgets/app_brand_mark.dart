@@ -112,7 +112,7 @@ class AppWordmark extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final f = fontSize;
     final style = TextStyle(
-      fontFamily: AppTypography.fontFamily,
+      fontFamily: AppTypography.brandFontFamily,
       fontSize: f,
       fontWeight: FontWeight.w700,
       letterSpacing: -0.035 * f,

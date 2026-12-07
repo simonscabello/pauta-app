@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/shared/widgets/section_header.dart';
 
 void main() {
@@ -11,7 +12,7 @@ void main() {
             title: 'Equipe escalada',
             trailing: TextButton.icon(
               onPressed: () {},
-              icon: const Icon(Icons.edit_outlined, size: 18),
+              icon: const Icon(AppIcons.pencilSimple, size: 18),
               label: const Text('Editar'),
             ),
           ),

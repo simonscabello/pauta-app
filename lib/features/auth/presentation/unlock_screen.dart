@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../application/auth_controller.dart';
 import '../domain/biometric_texts.dart';
@@ -108,7 +109,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                     minimumSize: const Size.fromHeight(48),
                   ),
                   onPressed: _unlock,
-                  icon: const Icon(Icons.fingerprint),
+                  icon: const Icon(AppIcons.fingerprint),
                   label: const Text(BiometricTexts.unlockButton),
                 ),
                 const SizedBox(height: AppSpacing.sm),

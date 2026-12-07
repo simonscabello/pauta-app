@@ -7,6 +7,7 @@ import '../../../core/responsive/adaptive_dialog.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../core/text/text_search.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_avatar.dart';
 import '../../../shared/widgets/app_badge.dart';
@@ -310,7 +311,7 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
             OutlinedButton.icon(
               style: AppButtonStyles.compact,
               onPressed: () => _copiarDe(irma),
-              icon: const Icon(Icons.content_copy_rounded, size: 18),
+              icon: const Icon(AppIcons.copy, size: 18),
               label: Text('Copiar de ${irma.servicesSummary}'),
             ),
         ],
@@ -344,7 +345,7 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: AppNotice(
         tone: aindaEsta ? AppTone.danger : AppTone.success,
-        icon: aindaEsta ? Icons.event_busy_rounded : Icons.check_circle_rounded,
+        icon: aindaEsta ? AppIcons.calendarX : AppIcons.checkCircleFill,
         title: aindaEsta
             ? '$nome avisou que não pode neste dia'
             : '$nome saiu da escala',
@@ -359,7 +360,7 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
             ? FilledButton.tonalIcon(
                 style: AppButtonStyles.compact,
                 onPressed: () => _tirarDeTudo(id),
-                icon: const Icon(Icons.person_remove_alt_1_rounded, size: 18),
+                icon: const Icon(AppIcons.userMinus, size: 18),
                 label: const Text('Tirar de todas as funções'),
               )
             : null,
@@ -1074,7 +1075,7 @@ class _PositionRow extends StatelessWidget {
           TextButton.icon(
             onPressed: onOpen,
             icon: Icon(
-              chosen.isEmpty ? Icons.add_rounded : Icons.edit_outlined,
+              chosen.isEmpty ? AppIcons.plus : AppIcons.pencilSimple,
               size: 18,
             ),
             label: Text(chosen.isEmpty ? 'Escolher' : 'Alterar'),
@@ -1154,7 +1155,7 @@ class _MinisterRow extends StatelessWidget {
     // de "Direção do culto", na lista de funções, as duas se confundiam para
     // quem é novo.
     return AppGroupRow(
-      icon: Icons.record_voice_over_rounded,
+      icon: AppIcons.userSound,
       title: 'Ministrante',
       subtitle: assigned.isEmpty
           ? 'Quem conduz o louvor. Escale a equipe primeiro'
@@ -1271,7 +1272,7 @@ class _PositionListRow extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(AppSpacing.sm),
               child: Icon(
-                chosen.isEmpty ? Icons.add_rounded : Icons.edit_outlined,
+                chosen.isEmpty ? AppIcons.plus : AppIcons.pencilSimple,
                 size: 20,
                 color: scheme.primary,
               ),
@@ -1356,14 +1357,14 @@ class _SelectedChip extends StatelessWidget {
             if (unavailable) ...[
               const SizedBox(width: 4),
               Icon(
-                Icons.event_busy_rounded,
+                AppIcons.calendarX,
                 size: 15,
                 color: palette.onContainer,
               ),
             ] else if (outsideRegistration) ...[
               const SizedBox(width: 4),
               Icon(
-                Icons.info_outline_rounded,
+                AppIcons.info,
                 size: 15,
                 color: palette.onContainer,
               ),
@@ -1371,7 +1372,7 @@ class _SelectedChip extends StatelessWidget {
             if (note != null) ...[
               const SizedBox(width: 4),
               Icon(
-                Icons.sticky_note_2_rounded,
+                AppIcons.note,
                 size: 14,
                 color: palette.onContainer,
               ),
@@ -1663,7 +1664,7 @@ class _MemberPickerSheetState extends State<_MemberPickerSheet> {
                   textInputAction: TextInputAction.search,
                   decoration: const InputDecoration(
                     hintText: 'Buscar pelo nome',
-                    prefixIcon: Icon(Icons.search_rounded),
+                    prefixIcon: Icon(AppIcons.magnifyingGlass),
                     isDense: true,
                   ),
                 ),
@@ -1772,7 +1773,7 @@ class _MemberPickerSheetState extends State<_MemberPickerSheet> {
                   // montando a escala e sem ninguém para a função.
                   TextButton.icon(
                     onPressed: _addingGuest ? null : _promptGuest,
-                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                    icon: const Icon(AppIcons.userPlus, size: 18),
                     label: const Text('Adicionar alguém de fora da equipe'),
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -1958,8 +1959,8 @@ class _PickerTile extends StatelessWidget {
                   onPressed: onEditNote,
                   icon: Icon(
                     note == null
-                        ? Icons.edit_note_rounded
-                        : Icons.sticky_note_2_rounded,
+                        ? AppIcons.notePencil
+                        : AppIcons.note,
                     color:
                         note == null ? scheme.onSurfaceVariant : scheme.primary,
                   ),

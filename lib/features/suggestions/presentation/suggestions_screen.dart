@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/date/civil_date.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_avatar.dart';
@@ -55,7 +56,7 @@ class _SuggestionsScreenState extends ConsumerState<SuggestionsScreen> {
 
     final sugerir = AppPrimaryAction(
       label: 'Sugerir',
-      icon: Icons.add_rounded,
+      icon: AppIcons.plus,
       onPressed: () => showSuggestSongSheet(context, teamId: widget.teamId),
     );
 
@@ -154,7 +155,7 @@ class _SuggestionsScreenState extends ConsumerState<SuggestionsScreen> {
   Widget _vazio() {
     if (_scope == SuggestionScope.closed) {
       return const AppEmptyState(
-        icon: Icons.inbox_rounded,
+        icon: AppIcons.tray,
         title: 'Nada encerrado ainda',
         message: 'As sugestões respondidas e as de domingos que já passaram '
             'aparecem aqui.',
@@ -163,7 +164,7 @@ class _SuggestionsScreenState extends ConsumerState<SuggestionsScreen> {
     // Sem botão próprio: o flutuante "Sugerir" já está na tela, e dois
     // botões para a mesma ação fazem a pessoa procurar a diferença.
     return const AppEmptyState(
-      icon: Icons.lightbulb_outline_rounded,
+      icon: AppIcons.lightbulb,
       title: 'Nenhuma sugestão por enquanto',
       message: 'Qualquer pessoa da equipe pode sugerir uma música para o '
           'repertório ou para um domingo. Toque em "Sugerir".',
@@ -312,7 +313,7 @@ class SuggestionRow extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.xs),
             Icon(
-              Icons.chevron_right_rounded,
+              AppIcons.caretRight,
               size: 20,
               color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
             ),
@@ -326,7 +327,7 @@ class SuggestionRow extends StatelessWidget {
         SuggestionStatus.accepted => const AppBadge(
             label: 'Aceita',
             tone: AppTone.success,
-            icon: Icons.check_circle_outline_rounded,
+            icon: AppIcons.checkCircle,
           ),
         SuggestionStatus.declined => const AppBadge(
             label: 'Recusada',

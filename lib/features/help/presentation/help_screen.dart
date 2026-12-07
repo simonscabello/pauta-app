@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_content_width.dart';
@@ -54,7 +55,7 @@ class HelpScreen extends ConsumerWidget {
               AppGroup(
                 children: [
                   AppGroupRow(
-                    icon: Icons.explore_outlined,
+                    icon: AppIcons.compass,
                     title: 'Conhecer o Pauta',
                     subtitle: 'Veja novamente como funcionam as principais '
                         'áreas do aplicativo.',
@@ -62,7 +63,7 @@ class HelpScreen extends ConsumerWidget {
                   ),
                   if (lideraAtiva)
                     AppGroupRow(
-                      icon: Icons.flag_outlined,
+                      icon: AppIcons.flag,
                       title: 'Conhecer o Pauta, para quem lidera',
                       subtitle: 'Onde montar a equipe, o repertório e as '
                           'escalas.',
@@ -91,7 +92,7 @@ class HelpScreen extends ConsumerWidget {
                     // O passo a passo inteiro, com as telas: o que não cabe
                     // numa pergunta frequente nem no tour.
                     AppGroupRow(
-                      icon: Icons.menu_book_rounded,
+                      icon: AppIcons.bookOpen,
                       title: 'Guia completo do líder',
                       subtitle: 'Passo a passo, da equipe nova à escala '
                           'publicada.',
@@ -109,19 +110,19 @@ class HelpScreen extends ConsumerWidget {
                 title: 'Sobre o Pauta',
                 children: [
                   AppGroupRow(
-                    icon: Icons.menu_book_outlined,
+                    icon: AppIcons.bookOpen,
                     title: 'Guia do integrante',
                     onTap: () =>
                         openExternalLink(context, AppConfig.memberGuideUrl),
                   ),
                   AppGroupRow(
-                    icon: Icons.privacy_tip_outlined,
+                    icon: AppIcons.shieldWarning,
                     title: 'Política de privacidade',
                     onTap: () =>
                         openExternalLink(context, AppConfig.privacyUrl),
                   ),
                   AppGroupRow(
-                    icon: Icons.gavel_rounded,
+                    icon: AppIcons.gavel,
                     title: 'Termos de uso',
                     onTap: () => openExternalLink(context, AppConfig.termsUrl),
                   ),
@@ -200,7 +201,7 @@ class _FaqTileState extends State<FaqTile> {
                         duration: motion,
                         curve: AppMotion.standard,
                         child: Icon(
-                          Icons.expand_more_rounded,
+                          AppIcons.caretDown,
                           size: 22,
                           color: scheme.onSurfaceVariant,
                         ),

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:louvor_app/core/storage/read_cache.dart';
 import 'package:louvor_app/core/storage/shared_preferences_provider.dart';
+import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/core/theme/app_theme.dart';
 import 'package:louvor_app/features/auth/application/auth_controller.dart';
 import 'package:louvor_app/features/auth/domain/auth_models.dart';
@@ -116,9 +117,9 @@ void main() {
 
     await _abrirDatas(tester);
     await tester
-        .ensureVisible(find.byIcon(Icons.add_circle_outline_rounded).first);
+        .ensureVisible(find.byIcon(AppIcons.plusCircle).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add_circle_outline_rounded).first);
+    await tester.tap(find.byIcon(AppIcons.plusCircle).first);
     await tester.pumpAndSettle();
 
     expect(find.text('nova escala'), findsOneWidget);

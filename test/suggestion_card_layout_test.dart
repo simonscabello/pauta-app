@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/core/theme/app_theme.dart';
 import 'package:louvor_app/features/suggestions/domain/song_suggestion.dart';
 import 'package:louvor_app/features/suggestions/presentation/suggestions_screen.dart';
@@ -123,7 +124,7 @@ void main() {
     expect(find.text('Aceitar sugestão'), findsNothing);
     expect(find.text('Por enquanto não'), findsNothing);
     expect(find.text('Recusar'), findsNothing);
-    expect(find.byIcon(Icons.delete_outline_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.trash), findsNothing);
 
     expect(tester.widget<AppPressable>(find.byType(AppPressable)).onTap, isNotNull);
   });
@@ -135,18 +136,18 @@ void main() {
       item: sugestao(spotifyUrl: 'https://open.spotify.com/track/x'),
     );
 
-    expect(find.byIcon(Icons.article_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.headphones_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.article), findsOneWidget);
+    expect(find.byIcon(AppIcons.headphones), findsOneWidget);
     // Link que ninguém mandou não vira ícone apagado: seria promessa falsa.
-    expect(find.byIcon(Icons.play_circle_outline_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.playCircle), findsNothing);
   });
 
   testWidgets('sem material nenhum, não sobra ícone solto', (tester) async {
     await montar(tester, item: sugestao(lyricsUrl: null));
 
     expect(find.byType(SuggestionMaterialDots), findsOneWidget);
-    expect(find.byIcon(Icons.article_outlined), findsNothing);
-    expect(find.byIcon(Icons.headphones_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.article), findsNothing);
+    expect(find.byIcon(AppIcons.headphones), findsNothing);
   });
 
   testWidgets('a data não se repete na linha: é o título do grupo',

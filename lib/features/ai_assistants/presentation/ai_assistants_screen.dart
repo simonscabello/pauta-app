@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_badge.dart';
@@ -93,7 +94,7 @@ class AiAssistantsScreen extends ConsumerWidget {
       const _WhatItCanDo(),
       const SizedBox(height: AppSpacing.lg),
       AppEmptyState(
-        icon: Icons.key_rounded,
+        icon: AppIcons.key,
         title: 'Nenhuma chave ainda',
         message: 'Crie uma chave e cole no assistente do seu computador, como '
             'o Claude Code, o Cursor ou o VS Code.',
@@ -155,7 +156,7 @@ class AiAssistantsScreen extends ConsumerWidget {
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
           onPressed: canCreate ? () => context.push(newKeyRoute) : null,
-          icon: const Icon(Icons.add_rounded, size: 18),
+          icon: const Icon(AppIcons.plus, size: 18),
           label: const Text('Criar outra chave'),
         ),
       ),
@@ -176,7 +177,7 @@ class AiAssistantsScreen extends ConsumerWidget {
         title: 'Como conectar',
         children: [
           McpCopyRow(
-            icon: Icons.dns_outlined,
+            icon: AppIcons.hardDrives,
             label: 'Endereço do servidor',
             value: AppConfig.mcpUrl,
             copyTooltip: 'Copiar o endereço do servidor',
@@ -187,7 +188,7 @@ class AiAssistantsScreen extends ConsumerWidget {
             ),
           ),
           AppGroupRow(
-            icon: Icons.help_outline_rounded,
+            icon: AppIcons.question,
             title: 'Passo a passo',
             subtitle: 'Claude, ChatGPT, Cursor e VS Code, na Ajuda',
             onTap: () => context.push('/perfil/ajuda'),
@@ -195,12 +196,9 @@ class AiAssistantsScreen extends ConsumerWidget {
         ],
       ),
       const SizedBox(height: AppSpacing.lg),
-      Padding(
-        padding: const EdgeInsets.only(left: AppSpacing.xs),
-        child: Text(
-          'Trocar a senha revoga todas as chaves e conexões de uma vez.',
-          style: theme.textTheme.bodySmall?.copyWith(color: muted),
-        ),
+      Text(
+        'Trocar a senha revoga todas as chaves e conexões de uma vez.',
+        style: theme.textTheme.bodySmall?.copyWith(color: muted),
       ),
     ];
   }
@@ -282,7 +280,7 @@ class _Capability extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
-              allowed ? Icons.check_rounded : Icons.close_rounded,
+              allowed ? AppIcons.check : AppIcons.x,
               size: 20,
               color: allowed ? success.foreground : scheme.onSurfaceVariant,
             ),
@@ -338,7 +336,7 @@ class _KeyRowState extends State<_KeyRow> {
           Padding(
             padding: const EdgeInsets.only(top: 1),
             child: Icon(
-              Icons.key_outlined,
+              AppIcons.key,
               size: 22,
               // A vencida recua: continua na lista para ser reconhecida, mas
               // não disputa atenção com as que funcionam.
@@ -376,7 +374,7 @@ class _KeyRowState extends State<_KeyRow> {
                 if (_token.canWrite && !expired) ...[
                   const SizedBox(height: 6),
                   const AppBadge(
-                    icon: Icons.edit_calendar_outlined,
+                    icon: AppIcons.calendarPlus,
                     label: 'Cria escalas',
                     tone: AppTone.info,
                     semanticsLabel:
@@ -399,7 +397,7 @@ class _KeyRowState extends State<_KeyRow> {
                   )
                 : PopupMenuButton<_KeyAction>(
                     tooltip: 'Mais opções de ${_token.name}',
-                    icon: const Icon(Icons.more_vert_rounded),
+                    icon: const Icon(AppIcons.dotsThreeVertical),
                     onSelected: (action) {
                       if (action == _KeyAction.revoke) {
                         _revoke();
@@ -446,7 +444,7 @@ class _KeyRowState extends State<_KeyRow> {
         return [
           const SizedBox(height: 6),
           AppBadge(
-            icon: Icons.schedule_rounded,
+            icon: AppIcons.clock,
             label: label,
             tone: AppTone.warning,
             semanticsLabel: 'Atenção: ${label.toLowerCase()}',
@@ -514,13 +512,13 @@ class _GrantsGroup extends ConsumerWidget {
           for (final grant in grants)
             AppGroupRow(
               key: ValueKey(grant.id),
-              icon: Icons.link_rounded,
+              icon: AppIcons.link,
               title: grant.clientName,
               subtitle: grant.subtitle,
               showChevron: false,
               trailing: PopupMenuButton<String>(
                 tooltip: 'Mais opções de ${grant.clientName}',
-                icon: const Icon(Icons.more_vert_rounded),
+                icon: const Icon(AppIcons.dotsThreeVertical),
                 onSelected: (_) => _disconnect(context, ref, grant),
                 itemBuilder: (_) => const [
                   PopupMenuItem(value: 'revoke', child: Text('Desconectar')),

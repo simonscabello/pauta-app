@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
@@ -152,7 +153,7 @@ class _TeamSettingsScreenState extends ConsumerState<TeamSettingsScreen>
             type: MaterialType.transparency,
             child: SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              secondary: const Icon(Icons.smart_toy_outlined),
+              secondary: const Icon(AppIcons.robot),
               title: const Text('Assistentes de IA'),
               subtitle: const Text(
                 'Cada integrante pode consultar a equipe pelo Claude, ChatGPT '

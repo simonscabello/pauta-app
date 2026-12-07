@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_badge.dart';
@@ -106,7 +107,7 @@ class InvitesScreen extends ConsumerWidget {
                               _InviteRow(
                                 teamId: teamId,
                                 invite: invite,
-                                icon: Icons.link_rounded,
+                                icon: AppIcons.link,
                                 title: invite.formattedCode,
                               ),
                           ],
@@ -175,7 +176,7 @@ class _IndividualSection extends ConsumerWidget {
           header,
           AppNotice(
             tone: AppTone.danger,
-            icon: Icons.error_outline_rounded,
+            icon: AppIcons.warningCircle,
             title: 'Não foi possível carregar os integrantes',
             message: error is ApiException
                 ? error.message
@@ -193,7 +194,7 @@ class _IndividualSection extends ConsumerWidget {
               header,
               AppNotice(
                 tone: AppTone.success,
-                icon: Icons.check_circle_outline_rounded,
+                icon: AppIcons.checkCircle,
                 title: 'Todo mundo já tem conta',
                 message: 'Nenhum convite individual pendente.',
               ),
@@ -246,13 +247,13 @@ class _MemberInviteRowState extends ConsumerState<_MemberInviteRow> {
       return _InviteRow(
         teamId: widget.teamId,
         invite: invite,
-        icon: Icons.person_outline_rounded,
+        icon: AppIcons.user,
         title: widget.member.displayName,
       );
     }
 
     return AppGroupRow(
-      icon: Icons.person_outline_rounded,
+      icon: AppIcons.user,
       title: widget.member.displayName,
       subtitle: 'Ainda sem convite',
       trailing: TextButton(
@@ -330,7 +331,7 @@ class _InviteRow extends ConsumerWidget {
           ),
           PopupMenuButton<String>(
             tooltip: 'Mais opções',
-            icon: const Icon(Icons.more_vert_rounded),
+            icon: const Icon(AppIcons.dotsThreeVertical),
             onSelected: (_) => _revokeInvite(context, ref, teamId, invite),
             itemBuilder: (_) => const [
               PopupMenuItem(
@@ -402,7 +403,7 @@ class _GeneralInviteCard extends ConsumerWidget {
           Row(
             children: [
               AppBadge(
-                icon: Icons.schedule_rounded,
+                icon: AppIcons.clock,
                 label: 'Vale até $expires',
                 tone: expiringSoon ? AppTone.warning : AppTone.neutral,
                 semanticsLabel: expiringSoon
@@ -421,7 +422,7 @@ class _GeneralInviteCard extends ConsumerWidget {
           // lixeira encostado no botão de copiar, e apagava sem perguntar.
           FilledButton.icon(
             onPressed: () => _copyInvite(context, invite),
-            icon: const Icon(Icons.copy_rounded, size: 18),
+            icon: const Icon(AppIcons.copy, size: 18),
             label: const Text('Copiar convite'),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -541,7 +542,7 @@ class _GenerateButtonState extends ConsumerState<_GenerateButton> {
             height: 16,
             child: CircularProgressIndicator(strokeWidth: 2),
           )
-        : const Icon(Icons.add_rounded, size: 18);
+        : const Icon(AppIcons.plus, size: 18);
 
     if (widget.first) {
       return FilledButton.icon(

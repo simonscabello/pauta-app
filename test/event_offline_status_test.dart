@@ -8,6 +8,7 @@ import 'package:louvor_app/core/network/dio_client.dart';
 import 'package:louvor_app/core/storage/offline_policy.dart';
 import 'package:louvor_app/core/storage/read_cache.dart';
 import 'package:louvor_app/core/storage/shared_preferences_provider.dart';
+import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/core/theme/app_theme.dart';
 import 'package:louvor_app/features/auth/application/auth_controller.dart';
 import 'package:louvor_app/features/events/application/offline_sync_coordinator.dart';
@@ -525,7 +526,7 @@ void main() {
       );
 
       expect(find.text('Disponível sem internet · 3 músicas'), findsOneWidget);
-      expect(find.byIcon(Icons.offline_pin_outlined), findsOneWidget);
+      expect(find.byIcon(AppIcons.downloadSimple), findsOneWidget);
       expect(find.text('Guardar agora'), findsNothing);
       expect(find.text('Guardar para usar sem internet'), findsNothing);
     });

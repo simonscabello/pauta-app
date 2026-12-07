@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_skeleton.dart';
@@ -46,7 +47,7 @@ class EventHistoryScreen extends ConsumerWidget {
                   onRefresh: () async =>
                       ref.refresh(eventHistoryProvider(eventId).future),
                   child: const AppEmptyState(
-                    icon: Icons.history_rounded,
+                    icon: AppIcons.clockCounterClockwise,
                     title: 'Nada registrado ainda',
                     message: 'As mudanças passam a aparecer aqui a partir da '
                         'próxima vez que alguém mexer nesta escala.',
@@ -149,11 +150,11 @@ class _ChangeRow extends StatelessWidget {
   }
 
   static IconData _iconFor(String kind) => switch (kind) {
-        'CREATED' => Icons.add_rounded,
-        'ASSIGNMENTS' => Icons.people_alt_rounded,
-        'SETLIST' => Icons.library_music_rounded,
-        'STATUS' => Icons.campaign_rounded,
-        _ => Icons.edit_rounded,
+        'CREATED' => AppIcons.plus,
+        'ASSIGNMENTS' => AppIcons.users,
+        'SETLIST' => AppIcons.musicNotes,
+        'STATUS' => AppIcons.megaphone,
+        _ => AppIcons.pencilSimple,
       };
 
   /// "Hoje às 09:12" para o que acabou de acontecer; a data por extenso para o

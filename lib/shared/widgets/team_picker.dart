@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_icons.dart';
 import 'app_options_sheet.dart';
 
 /// Uma equipe como o seletor a mostra.
@@ -30,7 +31,7 @@ Future<String?> showTeamPicker(
         AppOption(
           value: team.id,
           label: team.name,
-          icon: Icons.groups_outlined,
+          icon: AppIcons.usersThree,
         ),
     ],
   );

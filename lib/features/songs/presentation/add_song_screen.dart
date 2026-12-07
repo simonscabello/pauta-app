@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/report_content_sheet.dart';
@@ -248,7 +249,7 @@ class _AddSongScreenState extends ConsumerState<AddSongScreen> {
       ref.invalidate(songCatalogProvider);
       // A música nasce marcada como nova com frequência, e o cartão da Home
       // precisa enxergá-la.
-      ref.invalidate(learningSongsProvider(widget.teamId));
+      ref.invalidate(myLearningSongsProvider);
 
       showAppSnackBar(
         context,
@@ -351,7 +352,7 @@ class _AddSongScreenState extends ConsumerState<AddSongScreen> {
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     hintText: 'Nome da música e artista',
-                    prefixIcon: const Icon(Icons.search_rounded),
+                    prefixIcon: const Icon(AppIcons.magnifyingGlass),
                     suffixIcon: _searching
                         ? const Padding(
                             padding: EdgeInsets.all(14),
@@ -430,7 +431,7 @@ class _Results extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!searched) {
       return const AppEmptyState(
-        icon: Icons.search_rounded,
+        icon: AppIcons.magnifyingGlass,
         title: 'Procure a música',
         message: 'Digite o nome e, se souber, o artista. Buscamos no que '
             'outras equipes já cadastraram e no Spotify.',
@@ -439,7 +440,7 @@ class _Results extends StatelessWidget {
 
     if (catalog.isEmpty && external.isEmpty) {
       return AppEmptyState(
-        icon: Icons.search_off_rounded,
+        icon: AppIcons.magnifyingGlassMinus,
         title: 'Nada encontrado',
         message: 'Tente escrever o artista junto ou cadastre esta versão '
             'manualmente.',
@@ -489,7 +490,7 @@ class _Results extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: onManual,
-            icon: const Icon(Icons.edit_note_rounded, size: 18),
+            icon: const Icon(AppIcons.notePencil, size: 18),
             label: const Text('Não achou? Cadastrar manualmente'),
           ),
         ),
@@ -632,7 +633,7 @@ class _CatalogTile extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Row(
           children: [
-            Icon(Icons.library_add_check_outlined, color: scheme.primary),
+            Icon(AppIcons.listChecks, color: scheme.primary),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
@@ -655,7 +656,7 @@ class _CatalogTile extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.add_rounded, color: scheme.onSurfaceVariant),
+            Icon(AppIcons.plus, color: scheme.onSurfaceVariant),
             // A música é de outra equipe: quem procura não a escreveu.
             PopupMenuButton<void>(
               tooltip: 'Opções de ${item.title}',
@@ -697,7 +698,7 @@ class _ExternalTile extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Row(
           children: [
-            Icon(Icons.headphones_rounded, color: scheme.onSurfaceVariant),
+            Icon(AppIcons.headphones, color: scheme.onSurfaceVariant),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
@@ -722,7 +723,7 @@ class _ExternalTile extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.add_rounded, color: scheme.onSurfaceVariant),
+            Icon(AppIcons.plus, color: scheme.onSurfaceVariant),
           ],
         ),
       ),

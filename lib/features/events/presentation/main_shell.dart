@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/responsive/app_breakpoints.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../shared/widgets/app_avatar.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_side_nav.dart';
@@ -84,18 +85,18 @@ class MainShell extends ConsumerWidget {
                 labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
                 destinations: [
                   const NavigationDestination(
-                    icon: Icon(Icons.home_outlined),
-                    selectedIcon: Icon(Icons.home_rounded),
+                    icon: Icon(AppIcons.house),
+                    selectedIcon: AppIcon(AppIcons.houseDuotone),
                     label: 'Início',
                   ),
                   const NavigationDestination(
-                    icon: Icon(Icons.calendar_today_outlined),
-                    selectedIcon: Icon(Icons.calendar_today_rounded),
+                    icon: Icon(AppIcons.calendarBlank),
+                    selectedIcon: AppIcon(AppIcons.calendarBlankDuotone),
                     label: 'Agenda',
                   ),
                   const NavigationDestination(
-                    icon: Icon(Icons.groups_outlined),
-                    selectedIcon: Icon(Icons.groups_rounded),
+                    icon: Icon(AppIcons.usersThree),
+                    selectedIcon: AppIcon(AppIcons.usersThreeDuotone),
                     label: 'Equipe',
                   ),
                   NavigationDestination(
@@ -196,20 +197,20 @@ class _WideShell extends ConsumerWidget {
       AppNavSection(
         destinations: [
           const AppNavDestination(
-            icon: Icons.home_outlined,
-            selectedIcon: Icons.home_rounded,
+            icon: AppIcons.house,
+            selectedIcon: AppIcons.houseDuotone,
             label: 'Início',
             route: '/inicio',
           ),
           const AppNavDestination(
-            icon: Icons.calendar_today_outlined,
-            selectedIcon: Icons.calendar_today_rounded,
+            icon: AppIcons.calendarBlank,
+            selectedIcon: AppIcons.calendarBlankDuotone,
             label: 'Agenda',
             route: '/agenda',
           ),
           const AppNavDestination(
-            icon: Icons.groups_outlined,
-            selectedIcon: Icons.groups_rounded,
+            icon: AppIcons.usersThree,
+            selectedIcon: AppIcons.usersThreeDuotone,
             label: 'Equipe',
             route: '/equipe',
             // Os relatórios do repertório se abrem pela aba Equipe; sem isto
@@ -218,15 +219,15 @@ class _WideShell extends ConsumerWidget {
             alsoMatches: ['/equipe/musicas/uso', '/equipe/musicas/saude'],
           ),
           const AppNavDestination(
-            icon: Icons.library_music_outlined,
-            selectedIcon: Icons.library_music_rounded,
+            icon: AppIcons.musicNotes,
+            selectedIcon: AppIcons.musicNotesDuotone,
             label: 'Repertório',
             route: '/equipe/musicas',
           ),
           // Fora do bloco "Gestão" de propósito: sugerir é da equipe inteira.
           AppNavDestination(
-            icon: Icons.lightbulb_outline_rounded,
-            selectedIcon: Icons.lightbulb_rounded,
+            icon: AppIcons.lightbulb,
+            selectedIcon: AppIcons.lightbulbDuotone,
             label: 'Sugestões',
             route: '/equipe/sugestoes',
             badge: pendingSuggestions,
@@ -237,8 +238,8 @@ class _WideShell extends ConsumerWidget {
         title: 'Minha participação',
         destinations: [
           AppNavDestination(
-            icon: Icons.event_busy_outlined,
-            selectedIcon: Icons.event_busy_rounded,
+            icon: AppIcons.calendarX,
+            selectedIcon: AppIcons.calendarXDuotone,
             label: 'Minha disponibilidade',
             route: '/disponibilidade',
           ),
@@ -249,22 +250,22 @@ class _WideShell extends ConsumerWidget {
           title: 'Gestão',
           destinations: [
             AppNavDestination(
-              icon: Icons.link_outlined,
-              selectedIcon: Icons.link_rounded,
+              icon: AppIcons.link,
+              selectedIcon: AppIcons.linkDuotone,
               label: 'Convites',
               route: '/equipe/convites',
             ),
             // "Quem não pode" é o que mais se consulta na semana de quem
             // monta a escala: um atalho, além da linha na aba Equipe.
             AppNavDestination(
-              icon: Icons.event_busy_outlined,
-              selectedIcon: Icons.event_busy_rounded,
+              icon: AppIcons.calendarX,
+              selectedIcon: AppIcons.calendarXDuotone,
               label: 'Quem não pode',
               route: '/equipe/indisponibilidade',
             ),
             AppNavDestination(
-              icon: Icons.balance_outlined,
-              selectedIcon: Icons.balance_rounded,
+              icon: AppIcons.scales,
+              selectedIcon: AppIcons.scalesDuotone,
               label: 'Participação',
               route: '/equipe/participacao',
             ),

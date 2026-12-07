@@ -254,10 +254,14 @@ class AppColors {
   // No escuro a rampa desce um pouco mais: sobre a página quase preta, o
   // cobalto do tema claro brilharia como um anúncio.
 
-  static const Color lightHeroTop = brandCobalt;
-  static const Color lightHeroBottom = brandDeepCobalt;
-  static const Color darkHeroTop = Color(0xFF233B97);
-  static const Color darkHeroBottom = Color(0xFF162459);
+  // Do escuro (canto de cima, à esquerda) para o claro (canto de baixo, à
+  // direita) desde 12/2026: a estampa de instrumentos mora à direita, e é lá
+  // que o cartão clareia. Mais claro que o cobalto da marca não dá: o
+  // [onHeroVariant] cai abaixo de 4,5:1.
+  static const Color lightHeroTop = brandDeepCobalt;
+  static const Color lightHeroBottom = brandCobalt;
+  static const Color darkHeroTop = Color(0xFF162459);
+  static const Color darkHeroBottom = Color(0xFF233B97);
 
   /// Texto sobre a manchete: o que se lê primeiro.
   static const Color onHero = Color(0xFFFFFFFF);

@@ -35,6 +35,7 @@ class AppTheme {
       // Tambem no ThemeData: widgets que nao passam pelo textTheme (tooltip,
       // menus do sistema) herdam a familia daqui.
       fontFamily: fontFamily,
+      fontFamilyFallback: AppTypography.fallback,
       scaffoldBackgroundColor: scheme.surface,
       textTheme: textTheme,
       // Foco visível para quem navega por teclado, teclado externo ou controle
@@ -162,12 +163,10 @@ class AppTheme {
         hoverElevation: 5,
         highlightElevation: 1,
         extendedTextStyle: textTheme.labelLarge,
-        // `radiusXl` e não o raio de controle: com 56px de altura, este é o
-        // único botão do app em que o canto de 28 vira pílula — e é o que a
-        // identidade pede para a peça que flutua sobre a lista. Continua na
-        // escala de raios; não é um número solto.
+        // O raio de controle, como todo botão: a pílula fazia o flutuante
+        // parecer de outra família ao lado do "Salvar" e do "Publicar".
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -306,6 +305,27 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         ),
+      ),
+      // Desligado, o interruptor do Material era a peça mais pesada da tela:
+      // trilho com borda escura e bolinha cor de chumbo. Sem a borda, a
+      // bolinha em `outline` (3:1) é que mostra o estado.
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return null;
+          return states.contains(WidgetState.selected)
+              ? scheme.onPrimary
+              : scheme.outline;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return null;
+          return states.contains(WidgetState.selected)
+              ? scheme.primary
+              : scheme.surfaceContainerHigh;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return null;
+          return Colors.transparent;
+        }),
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(

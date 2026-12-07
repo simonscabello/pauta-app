@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_status_colors.dart';
 
@@ -47,13 +48,13 @@ class AppNotice extends StatelessWidget {
   final EdgeInsetsGeometry? margin;
 
   static IconData _iconFor(AppTone tone) => switch (tone) {
-        AppTone.danger => Icons.error_outline_rounded,
-        AppTone.warning => Icons.warning_amber_rounded,
-        AppTone.success => Icons.check_circle_outline_rounded,
+        AppTone.danger => AppIcons.warningCircle,
+        AppTone.warning => AppIcons.warning,
+        AppTone.success => AppIcons.checkCircle,
         AppTone.info ||
         AppTone.neutral ||
         AppTone.primary =>
-          Icons.info_outline_rounded,
+          AppIcons.info,
       };
 
   /// Abaixo desta largura a ação vai para baixo do texto.

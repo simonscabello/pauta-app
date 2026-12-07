@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_status_colors.dart';
 import 'app_card.dart';
@@ -191,7 +192,7 @@ class _StatusBadge extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.check_circle_rounded, size: 16, color: color),
+        Icon(AppIcons.checkCircleFill, size: 16, color: color),
         const SizedBox(width: AppSpacing.xs),
         Flexible(
           child: Text(
@@ -204,7 +205,7 @@ class _StatusBadge extends StatelessWidget {
           ),
         ),
         if (tappable)
-          Icon(Icons.expand_more_rounded, size: 18, color: color),
+          Icon(AppIcons.caretDown, size: 18, color: color),
       ],
     );
   }

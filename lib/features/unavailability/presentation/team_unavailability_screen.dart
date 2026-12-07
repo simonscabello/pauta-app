@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/date/civil_date.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_avatar.dart';
@@ -92,8 +93,8 @@ class _TeamUnavailabilityScreenState
               tooltip: 'Filtrar por pessoa',
               icon: Icon(
                 _memberFilter == null
-                    ? Icons.filter_alt_outlined
-                    : Icons.filter_alt_rounded,
+                    ? AppIcons.funnel
+                    : AppIcons.funnel,
               ),
               onSelected: (value) => setState(
                 () => _memberFilter = value.isEmpty ? null : value,
@@ -130,12 +131,12 @@ class _TeamUnavailabilityScreenState
                       AppChoice(
                         value: _View.calendar,
                         label: 'Calendário',
-                        icon: Icons.calendar_month_rounded,
+                        icon: AppIcons.calendar,
                       ),
                       AppChoice(
                         value: _View.people,
                         label: 'Por pessoa',
-                        icon: Icons.people_alt_rounded,
+                        icon: AppIcons.users,
                       ),
                     ],
                   ),
@@ -221,7 +222,7 @@ class _MonthHeader extends StatelessWidget {
           IconButton(
             tooltip: 'Mês anterior',
             onPressed: onPrevious,
-            icon: const Icon(Icons.chevron_left_rounded),
+            icon: const Icon(AppIcons.caretLeft),
           ),
           Expanded(
             child: Text(
@@ -233,7 +234,7 @@ class _MonthHeader extends StatelessWidget {
           IconButton(
             tooltip: 'Próximo mês',
             onPressed: onNext,
-            icon: const Icon(Icons.chevron_right_rounded),
+            icon: const Icon(AppIcons.caretRight),
           ),
         ],
       ),
@@ -386,7 +387,7 @@ class _DaySummary extends StatelessWidget {
           color: scheme.onSurfaceVariant,
         ),
       ),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      trailing: const Icon(AppIcons.caretRight),
     );
   }
 }
@@ -478,7 +479,7 @@ class _DaySheet extends ConsumerWidget {
                   Navigator.of(context).pop();
                   context.push('/agenda/${existente.id}');
                 },
-                icon: const Icon(Icons.event_note_rounded, size: 18),
+                icon: const Icon(AppIcons.calendarDots, size: 18),
                 label: Text(
                   existentes.length == 1
                       ? 'Ver escala'

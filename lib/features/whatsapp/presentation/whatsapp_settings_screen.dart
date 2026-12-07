@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_badge.dart';
@@ -114,7 +115,7 @@ class _WhatsAppSettingsScreenState
 
               if (!whatsApp.available) {
                 return const AppEmptyState(
-                  icon: Icons.chat_outlined,
+                  icon: AppIcons.chatCircle,
                   title: 'Avisos pelo WhatsApp indisponíveis',
                   message: 'Este servidor não está mandando avisos pelo '
                       'WhatsApp no momento.',
@@ -160,7 +161,7 @@ class _WhatsAppSettingsScreenState
           children: [
             Row(
               children: [
-                Icon(Icons.chat_outlined, color: scheme.primary, size: 22),
+                Icon(AppIcons.chatCircle, color: scheme.primary, size: 22),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
@@ -215,7 +216,7 @@ class _WhatsAppSettingsScreenState
       if (isPending) ...[
         AppNotice(
           tone: AppTone.info,
-          icon: Icons.schedule_rounded,
+          icon: AppIcons.clock,
           title: 'Aguardando confirmação no WhatsApp',
           message: 'Envie a mensagem que abriu na conversa com o Pauta. Assim '
               'que recebermos, esta tela atualiza sozinha. O código vale até '
@@ -224,7 +225,7 @@ class _WhatsAppSettingsScreenState
         const SizedBox(height: AppSpacing.lg),
         FilledButton.icon(
           onPressed: _working ? null : () => _openUrl(code.url),
-          icon: const Icon(Icons.chat_outlined, size: 18),
+          icon: const Icon(AppIcons.chatCircle, size: 18),
           label: const Text('Abrir WhatsApp'),
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -236,7 +237,7 @@ class _WhatsAppSettingsScreenState
         if (expired) ...[
           const AppNotice(
             tone: AppTone.warning,
-            icon: Icons.schedule_rounded,
+            icon: AppIcons.clock,
             message: 'O código anterior venceu. Toque em Ativar para gerar um '
                 'novo.',
           ),
@@ -252,7 +253,7 @@ class _WhatsAppSettingsScreenState
         const SizedBox(height: AppSpacing.lg),
         AppSubmitButton(
           label: 'Ativar',
-          icon: Icons.chat_outlined,
+          icon: AppIcons.chatCircle,
           loading: _working,
           loadingLabel: 'Ativando',
           onPressed: _activate,

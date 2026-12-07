@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_badge.dart';
@@ -153,7 +154,7 @@ class _EventSongSheet extends ConsumerWidget {
               facts: [
                 if (temTom)
                   AppFact(
-                    icon: Icons.piano_rounded,
+                    icon: AppIcons.pianoKeys,
                     label: song.hasCustomKey ? 'Tom nesta escala' : 'Tom',
                     value: song.key!,
                     highlight: true,
@@ -164,13 +165,13 @@ class _EventSongSheet extends ConsumerWidget {
                   ),
                 if (song.momentText != null)
                   AppFact(
-                    icon: Icons.flag_outlined,
+                    icon: AppIcons.flag,
                     label: 'Momento',
                     value: song.momentText!,
                   ),
                 if (song.hymnal != null)
                   AppFact(
-                    icon: Icons.menu_book_outlined,
+                    icon: AppIcons.bookOpen,
                     label: 'Hinário',
                     value: song.hymnal!.label,
                   ),
@@ -226,7 +227,7 @@ class _NoteBand extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Icon(
-            Icons.sticky_note_2_outlined,
+            AppIcons.note,
             size: 16,
             color: scheme.onSurfaceVariant,
           ),
@@ -276,7 +277,7 @@ class _RepertoireLink extends StatelessWidget {
       message: 'Ver no repertório',
       child: TextButton.icon(
         style: AppButtonStyles.compactText,
-        icon: const Icon(Icons.library_music_outlined, size: 18),
+        icon: const Icon(AppIcons.musicNotes, size: 18),
         label: const Text('Repertório'),
         onPressed: () {
           navigator.pop();

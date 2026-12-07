@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
@@ -49,7 +50,7 @@ class AppUpdateBanner extends ConsumerWidget {
     return AppNotice(
       margin: margin,
       tone: AppTone.primary,
-      icon: Icons.system_update_rounded,
+      icon: AppIcons.arrowCircleDown,
       message: url == null
           ? 'Versão ${update.latestVersion} disponível. Peça o APK atualizado '
               'ao líder.'

@@ -10,6 +10,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../../core/metronome/metronome.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_content_width.dart';
@@ -238,7 +239,7 @@ class _AutoScrollListState extends ConsumerState<_AutoScrollList>
                   child: TextButton.icon(
                     onPressed:
                         ref.read(lyricsScrollSpeedProvider.notifier).next,
-                    icon: const Icon(Icons.speed_rounded),
+                    icon: const Icon(AppIcons.gauge),
                     label: Text(
                       '${speed + 1}',
                       semanticsLabel: 'Velocidade da rolagem: ${speed + 1} de '
@@ -250,7 +251,7 @@ class _AutoScrollListState extends ConsumerState<_AutoScrollList>
                   tooltip: _playing ? 'Pausar a rolagem' : 'Rolar sozinho',
                   onPressed: () => _playing ? _stop() : setState(_start),
                   icon: Icon(
-                    _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    _playing ? AppIcons.pause : AppIcons.play,
                   ),
                 ),
               ],
@@ -316,7 +317,7 @@ class LyricsFontButtons extends ConsumerWidget {
       children: [
         IconButton.outlined(
           tooltip: 'Diminuir a letra',
-          icon: const Icon(Icons.text_decrease_rounded),
+          icon: const Icon(AppIcons.magnifyingGlassMinus),
           onPressed: controller.canShrink ? controller.shrink : null,
         ),
         SizedBox(
@@ -329,7 +330,7 @@ class LyricsFontButtons extends ConsumerWidget {
         ),
         IconButton.outlined(
           tooltip: 'Aumentar a letra',
-          icon: const Icon(Icons.text_increase_rounded),
+          icon: const Icon(AppIcons.magnifyingGlassPlus),
           onPressed: controller.canGrow ? controller.grow : null,
         ),
       ],
@@ -385,7 +386,7 @@ AppBar _readerAppBar(
       if (onMetronome != null) _MetronomeAction(onPressed: onMetronome),
       IconButton(
         tooltip: 'Aparência da leitura',
-        icon: const Icon(Icons.palette_outlined),
+        icon: const Icon(AppIcons.palette),
         onPressed: () => showReaderAppearanceSheet(
           context,
           fontButtons: const LyricsFontButtons(),
@@ -394,7 +395,7 @@ AppBar _readerAppBar(
       if (url?.trim().isNotEmpty ?? false)
         IconButton(
           tooltip: 'Abrir no site',
-          icon: const Icon(Icons.open_in_new_rounded),
+          icon: const Icon(AppIcons.arrowSquareOut),
           onPressed: () => openExternalLink(context, url!),
         ),
     ],
@@ -415,7 +416,7 @@ class _MetronomeAction extends ConsumerWidget {
     }
     return IconButton(
       tooltip: 'Ajustar o click',
-      icon: const Icon(Icons.tune_rounded),
+      icon: const Icon(AppIcons.slidersHorizontal),
       onPressed: onPressed,
     );
   }
@@ -435,7 +436,7 @@ class _KeyStepper extends StatelessWidget {
         IconButton(
           tooltip: 'Baixar meio tom',
           visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.remove),
+          icon: const Icon(AppIcons.minus),
           onPressed: onStep == null ? null : () => onStep!(-1),
         ),
         ConstrainedBox(
@@ -455,7 +456,7 @@ class _KeyStepper extends StatelessWidget {
         IconButton(
           tooltip: 'Subir meio tom',
           visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.add),
+          icon: const Icon(AppIcons.plus),
           onPressed: onStep == null ? null : () => onStep!(1),
         ),
       ],
@@ -519,7 +520,7 @@ class _ChordVersionButton extends ConsumerWidget {
           );
           if (picked != null) onPicked(picked.versionId, picked.song);
         },
-        icon: const Icon(Icons.layers_outlined),
+        icon: const Icon(AppIcons.stack),
         label: Text(
           'Cifra: ${song.chordVersion(selectedId)?.name ?? 'Original'}',
         ),
@@ -949,7 +950,7 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
               IconButton(
                 tooltip:
                     anterior == null ? null : 'Anterior: ${anterior.title}',
-                icon: const Icon(Icons.chevron_left_rounded),
+                icon: const Icon(AppIcons.caretLeft),
                 onPressed: anterior == null ? null : () => _move(-1),
               ),
               if (proxima != null)
@@ -957,7 +958,7 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
                   child: TextButton.icon(
                     onPressed: () => _move(1),
                     iconAlignment: IconAlignment.end,
-                    icon: const Icon(Icons.chevron_right_rounded),
+                    icon: const Icon(AppIcons.caretRight),
                     label: Text(
                       'Próxima: ${proxima.title}',
                       maxLines: 1,
@@ -1052,7 +1053,7 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
                     child: TextButton.icon(
                       onPressed:
                           _savingKey ? null : () => _useForAll(atual, offerKey),
-                      icon: const Icon(Icons.groups_outlined),
+                      icon: const Icon(AppIcons.usersThree),
                       label: Text('Usar $offerKey para todos'),
                     ),
                   ),
@@ -1072,7 +1073,7 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
                       onPressed: _savingKey
                           ? null
                           : () => _useVersionForAll(atual, version?.id),
-                      icon: const Icon(Icons.groups_outlined),
+                      icon: const Icon(AppIcons.usersThree),
                       label: Text(
                         version == null
                             ? 'Usar a original para todos'
@@ -1177,8 +1178,8 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
                                     played.toggle(widget.eventId!, atual),
                                 icon: Icon(
                                   isPlayed
-                                      ? Icons.check_circle_rounded
-                                      : Icons.check_circle_outline_rounded,
+                                      ? AppIcons.checkCircleFill
+                                      : AppIcons.checkCircle,
                                 ),
                                 label: Text(
                                   isPlayed

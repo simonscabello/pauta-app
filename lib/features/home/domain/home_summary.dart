@@ -55,9 +55,6 @@ enum HomeNoticeKind {
   /// (liderança) alguém respondeu "não posso" a uma escala publicada.
   presenceDeclined,
 
-  /// (liderança) escalas em rascunho, que a equipe ainda não vê.
-  pendingDrafts,
-
   /// (liderança) a próxima escala da equipe ainda não tem ninguém escalado.
   unstaffedSchedule,
 
@@ -96,25 +93,15 @@ class HomeNotice {
   /// Quantas escalas o aviso conta, quando ele conta.
   final int count;
 
-  /// A rota é uma **aba** da casca, e não uma tela empilhada.
-  ///
-  /// Muda o gesto de navegação: aba se troca com `go`, e empilhar a agenda
-  /// sobre a Home deixaria a barra inferior acesa num lugar com a tela
-  /// mostrando outro.
-  bool get opensTab => kind == HomeNoticeKind.pendingDrafts;
-
   /// Para onde o toque leva. Sempre uma rota que já existe.
   String get route => switch (kind) {
         // Direto na escalação, com a pessoa destacada e "Tirar de todas as
         // funções" à mão — o caminho de oito passos virou um.
         HomeNoticeKind.unavailableAssigned =>
           '/agenda/${event!.id}/escalar?substituir=${person!.membershipId}',
-        // Já filtrada: o aviso fala dos rascunhos, e a agenda inteira os
-        // escondia entre as publicadas.
         // A escala, e não a escalação: é nela que estão "Substituir" e, se
         // alguém se ofereceu, "Aprovar".
         HomeNoticeKind.presenceDeclined => '/agenda/${event!.id}',
-        HomeNoticeKind.pendingDrafts => '/agenda?filtro=rascunhos',
         HomeNoticeKind.unstaffedSchedule => '/agenda/${event!.id}/escalar',
         HomeNoticeKind.setlistMissing => '/agenda/${event!.id}/repertorio',
       };
@@ -141,9 +128,23 @@ class HomeSummary {
     required this.myFollowing,
     required this.notices,
     required this.hasSchedules,
-    this.teamWeek = const [],
     this.mySameDay = const [],
+    this.myMonthCount = 0,
+    this.myPendingAnswers = 0,
+    this.draftCount = 0,
   });
+
+  /// Quantas escalas minhas há no mês civil de hoje, a manchete incluída. É a
+  /// linha do atalho "Minhas escalas" ("3 em dezembro").
+  final int myMonthCount;
+
+  /// Quantas escalas minhas ainda esperam "Confirmo" ou "Surgiu um imprevisto".
+  /// É o selo do atalho: o número que pede ação.
+  final int myPendingAnswers;
+
+  /// (liderança) Escalas em rascunho. Têm atalho próprio na Home, e por isso
+  /// não entram em [notices].
+  final int draftCount;
 
   /// As **outras** escalas suas no mesmo dia de [myNext], com o que você faz
   /// em cada uma. Na equipe que escala por culto, quem toca às 8h e às 18h
@@ -151,15 +152,6 @@ class HomeSummary {
   /// entra nela ("Também neste dia: Culto das 18h · Vocal"), em vez de virar
   /// o "E depois" de um domingo que é o mesmo.
   final List<({Event event, List<String> roles})> mySameDay;
-
-  /// (liderança) As escalas da equipe nos próximos sete dias, rascunhos
-  /// incluídos, na ordem da data — menos a da manchete ([myNext]).
-  ///
-  /// A Home do líder abria por "Você está livre por enquanto" enquanto havia
-  /// cinco rascunhos e uma quinta sem equipe. Para quem lidera, o estado do
-  /// ministério na semana é a pergunta de quem abre o app — e cada linha já
-  /// diz o que falta (a mesma linha da agenda).
-  final List<Event> teamWeek;
 
   /// A próxima escala em que a pessoa está escalada, dentro do horizonte que a
   /// agenda carregou. Nula quando ela não aparece em nenhuma.
@@ -189,17 +181,14 @@ class HomeSummary {
   /// dentro da Home -- três linhas repetindo a aba do lado.
   final Event? myFollowing;
 
+  /// (liderança) O que pede providência, na ordem de urgência. Todos, e não
+  /// só os primeiros: a Home mostra o primeiro no atalho "Avisos" e o número
+  /// total no selo; tocar abre a lista inteira.
   final List<HomeNotice> notices;
 
   /// A equipe tem alguma escala à frente. Separa "você está livre" de "não há
   /// nada marcado" — duas situações que pedem frases diferentes.
   final bool hasSchedules;
-
-  /// No máximo dois avisos.
-  ///
-  /// A Home fecha com um bloco discreto, não com uma caixa de entrada: o
-  /// terceiro aviso não é lido, e o que ele faz é tirar peso dos dois primeiros.
-  static const int maxNotices = 2;
 
   static HomeSummary of(
     List<Event> events, {
@@ -228,15 +217,25 @@ class HomeSummary {
         if (mesmoDia(e)) (event: e, roles: e.personalRolesFor(membershipId)),
     ];
     final depois = minhas.skip(1).where((e) => !mesmoDia(e)).firstOrNull;
+    bool aguardaResposta(Event e) =>
+        e.acceptsConfirmation &&
+        !pendingAttendance.contains(e.id) &&
+        !e.confirmations.containsKey(membershipId);
+    bool noMesmoMes(Event e) {
+      final tz = e.timezone.isEmpty ? 'America/Sao_Paulo' : e.timezone;
+      final dia = eventLocalTime(e.startsAt, tz);
+      final hoje = eventLocalTime(now.toUtc(), tz);
+      return dia.year == hoje.year && dia.month == hoje.month;
+    }
 
     return HomeSummary(
       myNext: myNext,
       myNextDaysAway: myNext == null ? null : daysUntilEvent(myNext, now),
       myPositions: myNext?.personalRolesFor(membershipId) ?? const [],
-      myNextNeedsAnswer: myNext != null &&
-          myNext.acceptsConfirmation &&
-          !pendingAttendance.contains(myNext.id) &&
-          !myNext.confirmations.containsKey(membershipId),
+      myNextNeedsAnswer: myNext != null && aguardaResposta(myNext),
+      myMonthCount: minhas.where(noMesmoMes).length,
+      myPendingAnswers: minhas.where(aguardaResposta).length,
+      draftCount: canManage ? events.where((e) => e.isDraft).length : 0,
       // A segunda em que eu entro, e não a segunda da equipe: a manchete abriu
       // o fio de "quando eu toco", e "e depois?" continua o mesmo fio.
       myFollowing: depois,
@@ -249,20 +248,6 @@ class HomeSummary {
         headlineId: myNext?.id,
         pendingAttendance: pendingAttendance,
       ),
-      // Sem a escala da manchete (nem as do mesmo dia que ela já mostra em
-      // "Também neste dia"): o mesmo compromisso em dois blocos vizinhos é a
-      // regra que a agenda também segue ("duas listas, nunca o mesmo
-      // compromisso nas duas").
-      teamWeek: canManage
-          ? [
-              for (final event in events)
-                if (event.id != myNext?.id &&
-                    !doMesmoDia.any((e) => e.event.id == event.id) &&
-                    daysUntilEvent(event, now) < 7 &&
-                    daysUntilEvent(event, now) >= 0)
-                  event,
-            ]
-          : const [],
     );
   }
 
@@ -330,15 +315,6 @@ class HomeSummary {
         );
       }
 
-      // Rascunho não é visível para a equipe: só quem gerencia recebe a lista
-      // com eles, e só para essa pessoa a contagem significa alguma coisa.
-      final drafts = events.where((e) => e.isDraft).length;
-      if (drafts > 0) {
-        notices.add(
-          HomeNotice(kind: HomeNoticeKind.pendingDrafts, count: drafts),
-        );
-      }
-
       final unstaffed = events.where((e) => e.assignments.isEmpty).firstOrNull;
       if (unstaffed != null) {
         notices.add(
@@ -350,6 +326,6 @@ class HomeSummary {
       }
     }
 
-    return notices.take(maxNotices).toList();
+    return notices;
   }
 }

@@ -10,6 +10,7 @@ import '../../../core/storage/offline_policy.dart';
 import '../../../core/storage/read_cache.dart';
 import '../../events/application/offline_sync_coordinator.dart';
 import '../../events/data/event_repository.dart';
+import '../../home/domain/learning_songs.dart';
 import '../domain/chord_import.dart';
 import '../domain/moment_suggestion.dart';
 import '../domain/repertoire_health.dart';
@@ -55,19 +56,14 @@ class SongRepository {
     });
   }
 
-  /// Só as músicas que a equipe está aprendendo.
-  ///
-  /// Filtrado no servidor (`?isNew=true`), e não aqui: quem pede é a Home, e
-  /// trazer o acervo inteiro para mostrar quatro linhas é o custo que a Home
-  /// prometeu não pagar.
-  Future<List<Song>> learning(String teamId) async {
+  /// As músicas novas de todas as equipes da pessoa (`GET
+  /// /users/me/learning-songs`).
+  Future<List<MyLearningSong>> myLearning() async {
     return _guard(() async {
-      final response = await _dio.get<List<dynamic>>(
-        '/teams/$teamId/songs',
-        queryParameters: {'isNew': true},
-      );
+      final response =
+          await _dio.get<List<dynamic>>('/users/me/learning-songs');
       return response.data!
-          .map((e) => Song.fromJson(e as Map<String, dynamic>))
+          .map((e) => MyLearningSong.fromJson(e as Map<String, dynamic>))
           .toList();
     });
   }
@@ -702,15 +698,10 @@ final songsProvider =
   };
 });
 
-/// As músicas que a equipe está aprendendo, para o cartão da Home.
-///
-/// Lista própria, e não o `songsProvider` com a aba "Novas": aquele traz o
-/// acervo inteiro e filtra no aparelho, e a Home não pode pagar centenas de
-/// músicas para desenhar quatro. Visível para toda a equipe — estudar a música
-/// nova é de quem canta.
-final learningSongsProvider =
-    FutureProvider.autoDispose.family<List<Song>, String>(
-  (ref, teamId) => ref.watch(songRepositoryProvider).learning(teamId),
+/// As músicas novas de todas as equipes da pessoa, para o atalho da Home.
+/// Lista própria: a Home não pode pagar o acervo inteiro para contar quatro.
+final myLearningSongsProvider = FutureProvider.autoDispose<List<MyLearningSong>>(
+  (ref) => ref.watch(songRepositoryProvider).myLearning(),
 );
 
 /// A música inteira, com letra e cifra. `fromCache` quando veio do aparelho.

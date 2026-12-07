@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
@@ -133,7 +134,7 @@ class _CreateDraftsRow extends StatelessWidget {
                       color: scheme.primary,
                     )
                   : Icon(
-                      Icons.event_repeat_rounded,
+                      AppIcons.repeat,
                       size: 20,
                       color: scheme.primary,
                     ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_status_colors.dart';
 
@@ -184,7 +185,7 @@ class AppErrorState extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                   ),
                   child: Icon(
-                    Icons.cloud_off_rounded,
+                    AppIcons.cloudSlash,
                     size: 34,
                     color: palette.onContainer,
                   ),
@@ -211,7 +212,7 @@ class AppErrorState extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xl),
                 FilledButton.icon(
                   onPressed: onRetry,
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  icon: const Icon(AppIcons.arrowClockwise, size: 18),
                   label: Text(retryLabel),
                 ),
               ],

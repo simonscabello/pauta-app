@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -49,7 +50,7 @@ class ServiceTemplatesScreen extends ConsumerWidget {
     final templates = ref.watch(serviceTemplatesProvider(teamId));
     final adicionar = AppPrimaryAction(
       label: 'Adicionar',
-      icon: Icons.add_rounded,
+      icon: AppIcons.plus,
       onPressed: () => _openEditor(context, ref),
       // O tour do líder aponta para cá: os cultos vêm antes de tudo.
       wrap: (button) =>
@@ -82,7 +83,7 @@ class ServiceTemplatesScreen extends ConsumerWidget {
                     onRefresh: () async =>
                         ref.refresh(serviceTemplatesProvider(teamId).future),
                     child: AppEmptyState(
-                      icon: Icons.church_outlined,
+                      icon: AppIcons.church,
                       title: 'Nenhum culto cadastrado',
                       message: 'Cadastre os horários que se repetem toda '
                           'semana. Eles aparecem prontos ao criar uma escala.',
@@ -278,10 +279,7 @@ class _TemplateList extends ConsumerWidget {
         const SizedBox(height: AppSpacing.xl),
         for (final weekday in weekdays) ...[
           Padding(
-            padding: const EdgeInsets.only(
-              left: AppSpacing.xs,
-              bottom: AppSpacing.sm,
-            ),
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
             // Cinza, como os cabeçalhos de grupo do resto do app: o violeta
             // fica para o que se toca.
             child: Text(
@@ -314,7 +312,7 @@ class _TemplateList extends ConsumerWidget {
         AppGroup(
           children: [
             AppGroupRow(
-              icon: Icons.event_repeat_rounded,
+              icon: AppIcons.repeat,
               title: 'Planejar próximas escalas',
               subtitle: 'Cria rascunhos das próximas semanas com esta grade',
               onTap: onPlan,
@@ -355,7 +353,7 @@ class _TemplateRow extends StatelessWidget {
       title: Text(template.label, style: theme.textTheme.titleSmall),
       // Sem lixeira em toda linha: remover é raro e mora na folha de edição.
       trailing: Icon(
-        Icons.chevron_right_rounded,
+        AppIcons.caretRight,
         size: 20,
         color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
       ),
@@ -639,7 +637,7 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
             // do app. Era um botão contornado com a hora dentro.
             AppPickerField(
               label: 'Horário',
-              icon: Icons.schedule_outlined,
+              icon: AppIcons.clock,
               value: '${_time.hour.toString().padLeft(2, '0')}:'
                   '${_time.minute.toString().padLeft(2, '0')}',
               enabled: !_saving,

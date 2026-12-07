@@ -3,11 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+import '../../../core/date/civil_date.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/push/push_service.dart';
 import '../../../core/push/web_push_prompt.dart';
+import '../../../core/responsive/adaptive_dialog.dart';
 import '../../../core/responsive/app_breakpoints.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_content_width.dart';
@@ -22,23 +26,23 @@ import '../../events/data/event_repository.dart';
 import '../../events/application/attendance_queue.dart';
 import '../../events/domain/event_datetime.dart';
 import '../../events/domain/event_models.dart';
-import '../../events/presentation/agenda_event_tile.dart';
 import '../../onboarding/application/tour_controller.dart';
 import '../../onboarding/data/onboarding_repository.dart';
 import '../../onboarding/domain/member_tour.dart';
 import '../../onboarding/domain/onboarding_models.dart';
 import '../../onboarding/presentation/tour_target.dart';
 import '../../songs/data/song_repository.dart';
+import '../../unavailability/data/unavailability_repository.dart';
+import '../domain/availability_shortcut.dart';
 import '../../suggestions/data/suggestion_repository.dart';
 import '../../team/data/team_repository.dart';
 import '../../team/presentation/team_onboarding.dart';
-import '../../team_events/data/team_event_repository.dart';
-import '../../team_events/domain/team_event.dart';
-import '../../team_events/presentation/team_event_tile.dart';
 import '../../update/presentation/app_update_banner.dart';
 import '../domain/home_summary.dart';
 import 'home_next_card.dart';
-import 'home_quick_access.dart';
+import '../domain/learning_songs.dart';
+import 'everything_sheet.dart';
+import 'home_shortcuts.dart';
 import 'team_setup_card.dart';
 
 /// O relógio da Home — "HOJE" e "AMANHÃ" na manchete dependem dele.
@@ -147,18 +151,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       );
     }
 
-    // **A exceção à regra de não somar requisições.** A Home nasceu lendo só o
-    // que a agenda já lia, e isso continua valendo para tudo o mais. O próximo
-    // evento é a exceção porque ele não está em lugar nenhum do que já vem: a
-    // reunião de quinta não é escala, e "o que vem por aí" sem ela é uma
-    // resposta pela metade. Falha em silêncio — um churrasco que não carregou
-    // não pode esconder a manchete.
-    final proximoEvento = ref
-        .watch(teamEventsProvider((teamId, 'upcoming')))
-        .valueOrNull
-        ?.data
-        .firstOrNull;
-
     // Largura da **janela**: o botão de criar escala muda de lugar (canto
     // inferior no celular, cabeçalho no monitor), e essa decisão é sobre o
     // formato da tela, não sobre o espaço que a lista recebeu.
@@ -207,7 +199,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       floatingActionButton: team.canManage && !wide
           ? FloatingActionButton.extended(
               onPressed: () => context.push('/agenda/novo'),
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(AppIcons.plus),
               label: const Text('Nova escala'),
             )
           : null,
@@ -225,7 +217,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   if (team.canManage && wide)
                     FilledButton.icon(
                       onPressed: () => context.push('/agenda/novo'),
-                      icon: const Icon(Icons.add_rounded, size: 18),
+                      icon: const Icon(AppIcons.plus, size: 18),
                       label: const Text('Nova escala'),
                     ),
                 ],
@@ -267,7 +259,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   child: AppNotice(
                     tone: AppTone.primary,
-                    icon: Icons.swap_horiz_rounded,
+                    icon: AppIcons.arrowsLeftRight,
                     title: minhaAqui == null
                         ? 'Você tem escala em ${outra.teamName}'
                         : 'Sua próxima escala é em ${outra.teamName}',
@@ -302,8 +294,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   data: (cached) => _HomeBody(
                     teamId: teamId,
-                    membershipId: team.membershipId,
                     canManage: team.canManage,
+                    now: ref.watch(homeClockProvider)(),
                     summary: HomeSummary.of(
                       cached.data,
                       pendingAttendance: {
@@ -317,19 +309,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       canManage: team.canManage,
                       now: ref.watch(homeClockProvider)(),
                     ),
-                    nextTeamEvent: proximoEvento,
                     fromCache: cached.fromCache,
                     cachedAt: cached.cachedAt,
                     onRefresh: () {
-                      // O selo das sugestões e o próximo evento caem junto:
-                      // puxar a Home para baixo é o gesto de "traga o que
-                      // mudou", e trazer só um terço seria pior do que não
-                      // trazer nada.
+                      // Os selos dos atalhos caem junto: puxar a Home para
+                      // baixo é o gesto de "traga o que mudou".
                       if (team.canManage) {
                         ref.invalidate(openSuggestionCountProvider(teamId));
                       }
-                      ref.invalidate(teamEventsProvider((teamId, 'upcoming')));
-                      ref.invalidate(learningSongsProvider(teamId));
+                      ref.invalidate(myLearningSongsProvider);
+                      ref.invalidate(myAvailabilityMonthProvider(teamId));
                       return ref.refresh(
                         eventsProvider((teamId, 'upcoming')).future,
                       );
@@ -350,48 +339,38 @@ String _greeting(String name) {
   return name.isEmpty ? greeting : '$greeting, $name';
 }
 
-/// O corpo da Home, na hierarquia que a tela promete.
+/// O corpo da Home: a manchete e, abaixo dela, só atalhos.
 ///
-/// Manchete, avisos, atalhos, próximo evento — nesta ordem, e sempre nesta. Um
-/// bloco pode não existir (não há avisos), mas nenhum troca de lugar com outro:
-/// a Home é consultada de relance, e uma tela cujo conteúdo muda de posição
-/// obriga a lê-la inteira toda vez.
+/// **A Home não lista nada.** Ela já teve avisos em lista, "Esta semana na
+/// equipe", o próximo evento e quatro acessos rápidos, e a tela virou um
+/// painel com tudo do mesmo peso. Agora cada assunto é um atalho, com no
+/// máximo uma linha e um selo lima quando pede ação; a lista mora na tela que
+/// o atalho abre.
 ///
-/// **Os avisos vêm logo depois da manchete.** Moravam no pé da tela, abaixo
-/// dos atalhos — e "escalas em rascunho" e "Ninguém escalado ainda", as únicas
-/// coisas aqui que pedem providência, ficavam fora da primeira dobra.
-///
-/// **A lista de próximas escalas saiu daqui.** Ela mostrava três escalas da
-/// equipe — que é o que a aba Agenda mostra, com mais recurso e mais espaço —
-/// e gastava um terço da tela para isso. O que ela respondia de útil ("e
-/// depois, quando eu toco de novo?") virou uma linha dentro da manchete.
-class _HomeBody extends StatelessWidget {
+/// **Dois grupos, sempre nesta ordem.** "Liderança" (só para quem lidera) com
+/// o que pede providência, e "Minha participação", de todo mundo. Os atalhos
+/// não trocam de lugar quando um número muda: a mão aprende onde está cada um.
+class _HomeBody extends ConsumerWidget {
   const _HomeBody({
     required this.teamId,
-    required this.membershipId,
     required this.canManage,
     required this.summary,
-    required this.nextTeamEvent,
     required this.fromCache,
     required this.cachedAt,
     required this.onRefresh,
+    required this.now,
   });
 
   final String teamId;
-  final String membershipId;
   final bool canManage;
   final HomeSummary summary;
-
-  /// O próximo compromisso da equipe que **não é escala**. Nulo quando não há
-  /// nenhum marcado — e aí o bloco não existe, como todo bloco desta tela.
-  final TeamEvent? nextTeamEvent;
-
   final bool fromCache;
   final DateTime? cachedAt;
   final Future<void> Function() onRefresh;
+  final DateTime now;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final myNext = summary.myNext;
 
     final hero = TourTarget(
@@ -411,6 +390,121 @@ class _HomeBody extends StatelessWidget {
             ),
     );
 
+    // Só quem pode responder uma sugestão vê a contagem: para quem apenas
+    // sugere, um número que ele não resolve seria enfeite.
+    final suggestions = canManage
+        ? ref.watch(openSuggestionCountProvider(teamId)).valueOrNull ?? 0
+        : 0;
+    final learning = ref.watch(myLearningSongsProvider).valueOrNull;
+    final learningCount = learning?.length;
+    final availability = availabilityShortcut(
+      ref.watch(myAvailabilityMonthProvider(teamId)).valueOrNull,
+    );
+
+    final leadership = canManage
+        ? HomeShortcutGroup(
+            title: 'Liderança',
+            tiles: [
+              _noticesTile(context),
+              HomeShortcutTile(
+                icon: AppIcons.notePencil,
+                title: 'Rascunhos',
+                subtitle: switch (summary.draftCount) {
+                  0 => 'Nenhuma escala em rascunho',
+                  1 => '1 escala que a equipe não vê',
+                  final n => '$n escalas que a equipe não vê',
+                },
+                badge: summary.draftCount,
+                badgeSemantics: '${summary.draftCount} em rascunho',
+                onTap: () => context.go('/agenda?filtro=rascunhos'),
+              ),
+              HomeShortcutTile(
+                icon: AppIcons.lightbulb,
+                title: 'Sugestões',
+                subtitle: switch (suggestions) {
+                  0 => 'Nada para responder',
+                  1 => '1 para responder',
+                  final n => '$n para responder',
+                },
+                badge: suggestions,
+                badgeSemantics: '$suggestions para responder',
+                onTap: () => context.push('/equipe/sugestoes'),
+              ),
+            ],
+          )
+        : null;
+
+    final month = capitalizeMonth(DateFormat('MMMM', 'pt_BR').format(now));
+    final mine = HomeShortcutGroup(
+      title: 'Minha participação',
+      tiles: [
+        HomeShortcutTile(
+          icon: AppIcons.calendarCheck,
+          title: 'Minhas escalas',
+          subtitle: switch (summary.myMonthCount) {
+            0 => 'Nenhuma em ${month.toLowerCase()}',
+            final n => '$n em ${month.toLowerCase()}',
+          },
+          badge: summary.myPendingAnswers,
+          badgeSemantics: summary.myPendingAnswers == 1
+              ? '1 escala para responder'
+              : '${summary.myPendingAnswers} escalas para responder',
+          onTap: () => context.go('/agenda?filtro=minhas'),
+        ),
+        TourTarget(
+          id: TourTargetIds.homeAvailability,
+          child: HomeShortcutTile(
+            icon: AppIcons.calendarX,
+            title: 'Minha disponibilidade',
+            subtitle: availability.subtitle,
+            dot: availability.invite,
+            onTap: () => context.push('/disponibilidade'),
+          ),
+        ),
+        HomeShortcutTile(
+          icon: AppIcons.headphones,
+          title: 'Músicas novas',
+          subtitle: learningShortcutSubtitle(learning),
+          badge: learningCount,
+          badgeSemantics: '$learningCount para estudar',
+          onTap: () => showAdaptiveSheet<void>(
+            context: context,
+            useRootNavigator: true,
+            builder: (_) => _LearningSheet(
+              songs: learning ?? const [],
+              activeTeamId: teamId,
+            ),
+          ),
+        ),
+        HomeShortcutTile(
+          icon: AppIcons.squaresFour,
+          title: 'Tudo no Pauta',
+          subtitle: 'Todas as funções',
+          highlighted: true,
+          onTap: () => showEverythingSheet(context),
+        ),
+      ],
+    );
+
+    // Só existe enquanto a equipe não está montada (ver o widget).
+    final setup = canManage
+        ? TourTarget(
+            id: TourTargetIds.homeSetup,
+            child: TeamSetupCard(
+              teamId: teamId,
+              hasSchedules: summary.hasSchedules,
+            ),
+          )
+        : null;
+
+    final shortcuts = [
+      if (leadership != null) ...[
+        leadership,
+        const SizedBox(height: AppSpacing.xl),
+      ],
+      mine,
+    ];
+
     return Column(
       children: [
         if (fromCache && cachedAt != null)
@@ -422,39 +516,10 @@ class _HomeBody extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final twoColumns = constraints.maxWidth >= 880;
-              // Com a barra lateral à vista, Repertório e Sugestões já estão
-              // nela: repeti-los na Home era a terceira porta para o mesmo
-              // lugar. No celular, onde não há barra lateral, ficam os quatro.
-              final quickAccess = HomeQuickAccess(
-                teamId: teamId,
-                canManage: canManage,
-                withSideNav: AppBreakpoints.of(context).isWide,
-              );
-              final week = canManage
-                  ? _TeamWeek(
-                      events: summary.teamWeek,
-                      membershipId: membershipId,
-                    )
-                  : null;
-              final notices = summary.notices.isEmpty
-                  ? null
-                  : _HomeNotices(notices: summary.notices);
-              // Só existe enquanto a equipe não está montada (ver o widget).
-              final setup = canManage
-                  ? TourTarget(
-                      id: TourTargetIds.homeSetup,
-                      child: TeamSetupCard(
-                        teamId: teamId,
-                        hasSchedules: summary.hasSchedules,
-                      ),
-                    )
-                  : null;
 
               // Rolagem que monta tudo, e não `ListView`: a lista preguiçosa só
-              // constrói o que está perto da tela, e no celular os atalhos
-              // ficavam fora do alcance — o tour procurava "Minha
-              // disponibilidade" por três segundos no escuro e desistia sem
-              // destaque. São meia dúzia de blocos; montar todos não custa nada.
+              // constrói o que está perto da tela, e o tour procurava "Minha
+              // disponibilidade" fora do alcance. São poucos blocos.
               return RefreshIndicator(
                 onRefresh: onRefresh,
                 child: SingleChildScrollView(
@@ -464,28 +529,17 @@ class _HomeBody extends StatelessWidget {
                     0,
                     AppSpacing.screenPadding,
                     // Espaço para o botão flutuante não cobrir o último item.
-                    // Sem ele (monitor), o rodapé volta ao normal.
                     twoColumns ? AppSpacing.xxl : AppSpacing.fabClearance,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (twoColumns)
-                        Row(
+                  child: twoColumns
+                      ? Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
                               flex: 3,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  hero,
-                                  if (notices != null) ...[
-                                    const SizedBox(height: AppSpacing.xl),
-                                    notices,
-                                  ],
-                                  if (setup != null) setup,
-                                ],
+                                children: [hero, if (setup != null) setup],
                               ),
                             ),
                             const SizedBox(width: AppSpacing.lg),
@@ -493,49 +547,20 @@ class _HomeBody extends StatelessWidget {
                               flex: 2,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  if (week != null) ...[
-                                    week,
-                                    const SizedBox(height: AppSpacing.xl),
-                                  ],
-                                  quickAccess,
-                                ],
+                                children: shortcuts,
                               ),
                             ),
                           ],
                         )
-                      else ...[
-                        hero,
-                        if (notices != null) ...[
-                          const SizedBox(height: AppSpacing.xl),
-                          notices,
-                        ],
-                        if (setup != null) setup,
-                        if (week != null) ...[
-                          const SizedBox(height: AppSpacing.xl),
-                          week,
-                        ],
-                        const SizedBox(height: AppSpacing.xl),
-                        quickAccess,
-                      ],
-                      // **Um evento, e não uma lista.** A Home acabou de deixar
-                      // de repetir a agenda; repetir de novo, agora com os
-                      // eventos, seria o mesmo erro com outra roupa. O que ela
-                      // responde aqui é "tem alguma coisa da equipe chegando?",
-                      // e isso tem uma resposta só.
-                      if (nextTeamEvent case final evento?) ...[
-                        const SizedBox(height: AppSpacing.xl),
-                        AppGroup(
-                          title: 'Próximo evento',
-                          dividerIndent: AppGroup.textIndent,
-                          // Sem o selo "Evento": o título do grupo já diz.
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            TeamEventTile(event: evento, showBadge: false),
+                            hero,
+                            if (setup != null) setup,
+                            const SizedBox(height: AppSpacing.xl),
+                            ...shortcuts,
                           ],
                         ),
-                      ],
-                    ],
-                  ),
                 ),
               );
             },
@@ -544,102 +569,133 @@ class _HomeBody extends StatelessWidget {
       ],
     );
   }
+
+  /// "Avisos": o primeiro na linha, o total no selo. Com um aviso só, o toque
+  /// vai direto aonde ele resolve; com mais, abre a lista.
+  Widget _noticesTile(BuildContext context) {
+    final notices = summary.notices;
+    final first = notices.firstOrNull;
+    final firstTitle = first == null ? null : noticeCopy(first).title;
+
+    return HomeShortcutTile(
+      icon: AppIcons.warningCircle,
+      title: 'Avisos',
+      tone: notices.isEmpty ? ShortcutTone.neutral : ShortcutTone.action,
+      wide: true,
+      subtitle: switch (notices.length) {
+        0 => 'Nada pendente',
+        1 => firstTitle,
+        final n => '$firstTitle · e mais ${n - 1}',
+      },
+      badge: notices.length,
+      badgeSemantics: notices.length == 1
+          ? '1 aviso'
+          : '${notices.length} avisos',
+      onTap: switch (notices.length) {
+        0 => () {},
+        1 => () => context.push(first!.route),
+        _ => () => showAdaptiveSheet<void>(
+              context: context,
+              useRootNavigator: true,
+              builder: (_) => _NoticesSheet(notices: notices),
+            ),
+      },
+    );
+  }
 }
 
-/// Os avisos da Home: até dois, e só quando há o que avisar.
-///
-/// **Nada aqui é dado novo** — tudo sai da lista de escalas que a tela já
-/// mostrou acima (ver [HomeSummary]). Sem aviso nenhum o bloco simplesmente não
-/// existe: uma seção vazia com um "tudo em dia" seria um cartão gasto para não
-/// dizer nada.
-class _HomeNotices extends StatelessWidget {
-  const _HomeNotices({required this.notices});
+/// A lista dos avisos, aberta pelo atalho quando há mais de um.
+class _NoticesSheet extends StatelessWidget {
+  const _NoticesSheet({required this.notices});
 
   final List<HomeNotice> notices;
 
   @override
   Widget build(BuildContext context) {
-    return AppGroup(
-      title: 'Avisos',
-      children: [
-        for (final notice in notices) _noticeRow(context, notice),
-      ],
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenPadding,
+          0,
+          AppSpacing.screenPadding,
+          AppSpacing.lg,
+        ),
+        child: AppGroup(
+          title: 'Avisos',
+          children: [
+            for (final notice in notices)
+              Builder(
+                builder: (context) {
+                  final copy = noticeCopy(notice);
+                  return AppGroupRow(
+                    icon: copy.icon,
+                    title: copy.title,
+                    subtitle: copy.message,
+                    onTap: () {
+                      final router = GoRouter.of(context);
+                      Navigator.of(context).pop();
+                      router.push(notice.route);
+                    },
+                  );
+                },
+              ),
+          ],
+        ),
+      ),
     );
   }
+}
 
-  Widget _noticeRow(BuildContext context, HomeNotice notice) {
-    final copy = _copyFor(notice);
+/// As músicas novas de todas as equipes, abertas pelo atalho.
+///
+/// As da equipe ativa abrem a música; as das outras dizem de onde são (a
+/// música abre trocando a equipe no cabeçalho).
+class _LearningSheet extends StatelessWidget {
+  const _LearningSheet({required this.songs, required this.activeTeamId});
 
-    return AppGroupRow(
-      icon: copy.icon,
-      title: copy.title,
-      subtitle: copy.message,
-      onTap: () => notice.opensTab
-          ? context.go(notice.route)
-          : context.push(notice.route),
+  final List<MyLearningSong> songs;
+  final String activeTeamId;
+
+  @override
+  Widget build(BuildContext context) {
+    final severalTeams = songs.map((s) => s.teamId).toSet().length > 1;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenPadding,
+          0,
+          AppSpacing.screenPadding,
+          AppSpacing.lg,
+        ),
+        child: songs.isEmpty
+            ? const AppNotice(message: 'Nenhuma música nova agora.')
+            : AppGroup(
+                title: 'Músicas novas',
+                children: [
+                  for (final song in songs)
+                    AppGroupRow(
+                      icon: song.learning
+                          ? AppIcons.headphones
+                          : AppIcons.sparkle,
+                      title: song.title,
+                      subtitle: [
+                        song.learning ? 'Em aprendizado' : 'Nova',
+                        if (song.artist case final a? when a.isNotEmpty) a,
+                        if (severalTeams || song.teamId != activeTeamId)
+                          song.teamName,
+                      ].join(' · '),
+                      onTap: song.teamId == activeTeamId
+                          ? () {
+                              final router = GoRouter.of(context);
+                              Navigator.of(context).pop();
+                              router.push('/equipe/musicas/${song.songId}');
+                            }
+                          : null,
+                    ),
+                ],
+              ),
+      ),
     );
-  }
-
-  /// A frase de cada aviso. Mora aqui, e não no domínio: é onde vivem os
-  /// formatadores de data.
-  ({IconData icon, String title, String message}) _copyFor(HomeNotice notice) {
-    final event = notice.event;
-    final timezone = event == null || event.timezone.isEmpty
-        ? 'America/Sao_Paulo'
-        : event.timezone;
-
-    // "dom 18/10" — e, na equipe que escala por culto, "dom 18/10 · Noite
-    // 19:00": o domingo tem várias escalas, e o aviso diz de qual fala.
-    String quando(Event e) {
-      final data = formatEventShortDate(e.startsAt, timezone);
-      return e.serviceTag == null ? data : '$data · ${e.serviceTag}';
-    }
-
-    return switch (notice.kind) {
-      HomeNoticeKind.unavailableAssigned => (
-          icon: Icons.event_busy_rounded,
-          title: notice.count > 1
-              ? '${notice.person!.displayName} e mais ${notice.count - 1} não '
-                  'podem ${quando(event!)}'
-              : '${notice.person!.displayName} não pode '
-                  '${quando(event!)}',
-          message: [
-            if (event.rolesPhraseFor(notice.person!.membershipId)
-                case final funcoes?)
-              '${_capitalize(funcoes)}.',
-            'Toque para substituir.',
-          ].join(' '),
-        ),
-      HomeNoticeKind.presenceDeclined => (
-          icon: Icons.event_busy_rounded,
-          title: notice.count > 1
-              ? '${notice.count} responderam que não podem ${quando(event!)}'
-              : '${event!.declined.first.name} respondeu que não pode '
-                  '${quando(event)}',
-          message: event.coverOffers.isEmpty
-              ? 'Toque para substituir.'
-              : 'Já há quem se ofereceu para cobrir. Toque para aprovar.',
-        ),
-      HomeNoticeKind.pendingDrafts => (
-          icon: Icons.edit_note_rounded,
-          title: notice.count == 1
-              ? '1 escala em rascunho'
-              : '${notice.count} escalas em rascunho',
-          message: 'A equipe só vê a escala depois de publicada.',
-        ),
-      HomeNoticeKind.setlistMissing => (
-          icon: Icons.queue_music_rounded,
-          title: 'Músicas a definir',
-          message: '${quando(event!)} '
-              'já foi publicada e a equipe espera o repertório para ensaiar.',
-        ),
-      HomeNoticeKind.unstaffedSchedule => (
-          icon: Icons.person_add_alt_1_rounded,
-          title: 'Ninguém escalado ainda',
-          message: '${quando(event!)} '
-              'está sem equipe.',
-        ),
-    };
   }
 }
 
@@ -694,36 +750,57 @@ class _HomeSkeleton extends StatelessWidget {
 String _capitalize(String text) =>
     text.isEmpty ? text : '${text[0].toUpperCase()}${text.substring(1)}';
 
-/// (liderança) As escalas da equipe nos próximos sete dias.
-///
-/// A mesma linha da agenda, com o que falta dito nela ("Rascunho · falta
-/// equipe", "Maria não pode"). Não é a agenda em miniatura: é só a semana, que
-/// é o horizonte em que a falta vira problema.
-class _TeamWeek extends StatelessWidget {
-  const _TeamWeek({required this.events, required this.membershipId});
+/// A frase de cada aviso. Mora aqui, e não no domínio: é onde vivem os
+/// formatadores de data.
+({IconData icon, String title, String message}) noticeCopy(HomeNotice notice) {
+  final event = notice.event;
+  final timezone = event == null || event.timezone.isEmpty
+      ? 'America/Sao_Paulo'
+      : event.timezone;
 
-  final List<Event> events;
-  final String membershipId;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppGroup(
-      title: 'Esta semana na equipe',
-      dividerIndent: AppGroup.textIndent,
-      children: [
-        if (events.isEmpty)
-          const AppGroupRow(
-            title: 'Nenhuma escala nos próximos sete dias.',
-            showChevron: false,
-          )
-        else
-          for (final event in events)
-            CompactScheduleTile(
-              event: event,
-              canManage: true,
-              membershipId: membershipId,
-            ),
-      ],
-    );
+  // "dom 18/10" — e, na equipe que escala por culto, "dom 18/10 · Noite
+  // 19:00": o domingo tem várias escalas, e o aviso diz de qual fala.
+  String quando(Event e) {
+    final data = formatEventShortDate(e.startsAt, timezone);
+    return e.serviceTag == null ? data : '$data · ${e.serviceTag}';
   }
+
+  return switch (notice.kind) {
+    HomeNoticeKind.unavailableAssigned => (
+        icon: AppIcons.calendarX,
+        title: notice.count > 1
+            ? '${notice.person!.displayName} e mais ${notice.count - 1} não '
+                'podem ${quando(event!)}'
+            : '${notice.person!.displayName} não pode '
+                '${quando(event!)}',
+        message: [
+          if (event.rolesPhraseFor(notice.person!.membershipId)
+              case final funcoes?)
+            '${_capitalize(funcoes)}.',
+          'Toque para substituir.',
+        ].join(' '),
+      ),
+    HomeNoticeKind.presenceDeclined => (
+        icon: AppIcons.calendarX,
+        title: notice.count > 1
+            ? '${notice.count} responderam que não podem ${quando(event!)}'
+            : '${event!.declined.first.name} respondeu que não pode '
+                '${quando(event)}',
+        message: event.coverOffers.isEmpty
+            ? 'Toque para substituir.'
+            : 'Já há quem se ofereceu para cobrir. Toque para aprovar.',
+      ),
+    HomeNoticeKind.setlistMissing => (
+        icon: AppIcons.playlist,
+        title: 'Músicas a definir',
+        message: '${quando(event!)} '
+            'já foi publicada e a equipe espera o repertório para ensaiar.',
+      ),
+    HomeNoticeKind.unstaffedSchedule => (
+        icon: AppIcons.userPlus,
+        title: 'Ninguém escalado ainda',
+        message: '${quando(event!)} '
+            'está sem equipe.',
+      ),
+  };
 }

@@ -41,6 +41,7 @@ import '../domain/listen_playlist.dart';
 import '../domain/schedule_share_text.dart';
 import '../domain/setlist_duration.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../suggestions/presentation/suggest_song_sheet.dart';
 import '../../unavailability/domain/unavailability_models.dart';
 import 'attendance_notice.dart';
@@ -96,14 +97,14 @@ class EventDetailScreen extends ConsumerWidget {
                 IconButton(
                   tooltip: 'Adicionar ao calendário',
                   onPressed: () => addScheduleToCalendar(context, event),
-                  icon: const Icon(Icons.event_available_outlined),
+                  icon: const Icon(AppIcons.calendarCheck),
                 ),
               if (!event.isDraft)
                 IconButton(
                   tooltip: 'Compartilhar escala',
                   onPressed: () =>
                       shareText(context, buildScheduleShareText(event)),
-                  icon: const Icon(Icons.share_outlined),
+                  icon: const Icon(AppIcons.shareNetwork),
                 ),
               if (canManage)
                 PopupMenuButton<String>(
@@ -289,7 +290,7 @@ class EventDetailScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
             FilledButton.icon(
               onPressed: () => shareText(sheetContext, url),
-              icon: const Icon(Icons.share_outlined, size: 18),
+              icon: const Icon(AppIcons.shareNetwork, size: 18),
               label: const Text('Compartilhar link'),
             ),
             TextButton(
@@ -605,14 +606,14 @@ class _EventDetailBody extends ConsumerWidget {
                 _FooterLink(
                   onPressed: () =>
                       context.push('/agenda/${event.id}/avaliacao'),
-                  icon: Icons.thermostat_outlined,
+                  icon: AppIcons.thermometer,
                   label: 'Avaliar escala',
                 ),
               // Para a equipe inteira, e não dentro do menu de quem lidera:
               // "quem me tirou da escala?" é pergunta de quem foi tirado.
               _FooterLink(
                 onPressed: () => context.push('/agenda/${event.id}/historico'),
-                icon: Icons.history_rounded,
+                icon: AppIcons.clockCounterClockwise,
                 label: 'Histórico de alterações',
               ),
             ],
@@ -705,7 +706,7 @@ class _EventHeader extends ConsumerWidget {
             // com "…" em vez de estourar.
             if (hasLocation)
               DetailMetaLine(
-                icon: Icons.location_on_outlined,
+                icon: AppIcons.mapPin,
                 text: event.location!,
                 maxLines: 1,
               ),
@@ -716,7 +717,7 @@ class _EventHeader extends ConsumerWidget {
           facts: [
             if (services.length <= 1)
               AppFact(
-                icon: Icons.church_rounded,
+                icon: AppIcons.church,
                 label: services.isEmpty ? 'Culto' : services.first.label,
                 value: formatEventTime(
                   services.isEmpty ? event.startsAt : services.first.startsAt,
@@ -729,7 +730,7 @@ class _EventHeader extends ConsumerWidget {
               )
             else
               AppFact(
-                icon: Icons.church_rounded,
+                icon: AppIcons.church,
                 label: 'Cultos',
                 // Uma linha por culto, com a hora alinhada: é a pergunta de
                 // quem abre a escala, e comparar 08:30 com 19:00 é de relance.
@@ -748,7 +749,7 @@ class _EventHeader extends ConsumerWidget {
                     : null,
               ),
             AppFact(
-              icon: Icons.schedule_rounded,
+              icon: AppIcons.clock,
               label: 'Ensaio',
               value: rehearsalAt == null
                   ? 'Sem ensaio'
@@ -760,7 +761,7 @@ class _EventHeader extends ConsumerWidget {
             ),
             if (youPositions.isNotEmpty)
               AppFact(
-                icon: Icons.star_rounded,
+                icon: AppIcons.starFill,
                 label: 'Sua função',
                 value: youPositions.join(' · '),
                 highlight: true,
@@ -810,14 +811,14 @@ class _EventNotes extends StatelessWidget {
           children: [
             if (hasPalette)
               _MetaLine(
-                icon: Icons.palette_outlined,
+                icon: AppIcons.palette,
                 text: 'Roupas: ${event.colorPalette}',
                 maxLines: 2,
               ),
             if (hasPalette && hasNotes) const SizedBox(height: AppSpacing.sm),
             if (hasNotes)
               _MetaLine(
-                icon: Icons.sticky_note_2_outlined,
+                icon: AppIcons.note,
                 text: event.notes!,
                 maxLines: 4,
               ),
@@ -825,7 +826,7 @@ class _EventNotes extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
             if (hasRehearsal)
               _MetaLine(
-                icon: Icons.checklist_rounded,
+                icon: AppIcons.listChecks,
                 text: 'Pauta do ensaio: ${event.rehearsalNotes}',
                 maxLines: 12,
               ),
@@ -833,7 +834,7 @@ class _EventNotes extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
             if (attendance != null)
               _MetaLine(
-                icon: Icons.groups_outlined,
+                icon: AppIcons.usersThree,
                 text: attendance,
                 maxLines: 6,
               ),
@@ -959,11 +960,11 @@ Future<void> changeServiceAnswer(
     title: 'Sua presença no culto',
     selected: true,
     options: const [
-      AppOption(value: true, label: 'Confirmo', icon: Icons.check_rounded),
+      AppOption(value: true, label: 'Confirmo', icon: AppIcons.check),
       AppOption(
         value: false,
         label: 'Surgiu um imprevisto',
-        icon: Icons.event_busy_rounded,
+        icon: AppIcons.calendarX,
       ),
     ],
   );
@@ -984,11 +985,11 @@ Future<void> changeRehearsalAnswer(
     title: 'Ensaio: $when',
     selected: true,
     options: const [
-      AppOption(value: true, label: 'Vou', icon: Icons.check_rounded),
+      AppOption(value: true, label: 'Vou', icon: AppIcons.check),
       AppOption(
         value: false,
         label: 'Não vou mais',
-        icon: Icons.event_busy_rounded,
+        icon: AppIcons.calendarX,
       ),
     ],
   );
@@ -1045,7 +1046,7 @@ class _PresenceBandState extends ConsumerState<_PresenceBand> {
     return switch (widget.answer) {
       null => AppNotice(
           tone: AppTone.primary,
-          icon: Icons.how_to_reg_outlined,
+          icon: AppIcons.userCheck,
           title: 'Você confirma presença?',
           message: 'Quem lidera vê a sua resposta.',
           // O imprevisto embaixo, como botão de texto: é exceção, e não a
@@ -1079,7 +1080,7 @@ class _PresenceBandState extends ConsumerState<_PresenceBand> {
         ),
       false => AppNotice(
           tone: AppTone.warning,
-          icon: Icons.event_busy_rounded,
+          icon: AppIcons.calendarX,
           title: 'Você avisou que surgiu um imprevisto',
           message: switch (widget.event.coverOffers[widget.myId]) {
             null =>
@@ -1153,7 +1154,7 @@ class _RehearsalBandState extends ConsumerState<_RehearsalBand> {
     return switch (widget.answer) {
       null => AppNotice(
           tone: AppTone.primary,
-          icon: Icons.schedule_rounded,
+          icon: AppIcons.clock,
           title: 'Você vai ao ensaio?',
           message: 'Ensaio: $when.',
           action: Wrap(
@@ -1175,7 +1176,7 @@ class _RehearsalBandState extends ConsumerState<_RehearsalBand> {
         ),
       final going => AppNotice(
           tone: going ? AppTone.success : AppTone.warning,
-          icon: Icons.schedule_rounded,
+          icon: AppIcons.clock,
           title: going ? 'Você vai ao ensaio' : 'Você não vai ao ensaio',
           message: 'Ensaio: $when.',
           action: TextButton(
@@ -1241,7 +1242,7 @@ class _DeclinedBandState extends ConsumerState<_DeclinedBand> {
       return offer == null
           ? AppNotice(
               tone: AppTone.primary,
-              icon: Icons.volunteer_activism_outlined,
+              icon: AppIcons.handHeart,
               title: '${p.name} não pode servir neste dia',
               message: 'Você pode cobrir $roles? Quem lidera aprova a troca.',
               action: FilledButton.tonal(
@@ -1266,7 +1267,7 @@ class _DeclinedBandState extends ConsumerState<_DeclinedBand> {
         context.push('/agenda/${event.id}/escalar?substituir=${p.id}');
     return AppNotice(
       tone: AppTone.danger,
-      icon: Icons.event_busy_rounded,
+      icon: AppIcons.calendarX,
       title: '${p.name} avisou que surgiu um imprevisto',
       message: offer == null
           ? '${p.name} ${event.rolesPhraseFor(p.id) ?? ''}'.trim()
@@ -1275,7 +1276,7 @@ class _DeclinedBandState extends ConsumerState<_DeclinedBand> {
           ? FilledButton.tonalIcon(
               style: AppButtonStyles.compact,
               onPressed: substituir,
-              icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+              icon: const Icon(AppIcons.arrowsLeftRight, size: 18),
               label: Text('Substituir ${_firstName(p.name)}'),
             )
           : Wrap(
@@ -1329,7 +1330,7 @@ class _UnavailableWarningBand extends StatelessWidget {
     if (meu != null && !canManage) {
       return AppNotice(
         tone: AppTone.warning,
-        icon: Icons.event_busy_rounded,
+        icon: AppIcons.calendarX,
         title: 'Você avisou que não pode neste dia',
         message: [
           if (meu.reason?.isNotEmpty ?? false) 'Motivo: ${meu.reason}.',
@@ -1354,7 +1355,7 @@ class _UnavailableWarningBand extends StatelessWidget {
 
     return AppNotice(
       tone: canManage ? AppTone.danger : AppTone.warning,
-      icon: Icons.event_busy_rounded,
+      icon: AppIcons.calendarX,
       title: single
           ? '$names avisou que não pode neste dia'
           : '$names avisaram que não podem neste dia',
@@ -1373,7 +1374,7 @@ class _UnavailableWarningBand extends StatelessWidget {
                     onPressed: () => context.push(
                       '/agenda/${event.id}/escalar?substituir=${p.membershipId}',
                     ),
-                    icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                    icon: const Icon(AppIcons.arrowsLeftRight, size: 18),
                     label: Text('Substituir ${_firstName(p.displayName)}'),
                   ),
               ],
@@ -1416,7 +1417,7 @@ class _TeamSection extends StatelessWidget {
           trailing: canManage && !empty
               ? TextButton.icon(
                   onPressed: () => context.push('/agenda/${event.id}/escalar'),
-                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  icon: const Icon(AppIcons.pencilSimple, size: 18),
                   label: const Text('Editar'),
                 )
               : null,
@@ -1431,7 +1432,7 @@ class _TeamSection extends StatelessWidget {
                     style: AppButtonStyles.compact,
                     onPressed: () =>
                         context.push('/agenda/${event.id}/escalar'),
-                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                    icon: const Icon(AppIcons.userPlus, size: 18),
                     label: const Text('Escalar equipe'),
                   )
                 : null,
@@ -1663,7 +1664,7 @@ class _MoreMembersButton extends StatelessWidget {
     return TextButton.icon(
       onPressed: onTap,
       icon: Icon(
-        expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+        expanded ? AppIcons.caretUp : AppIcons.caretDown,
         size: 20,
       ),
       label: Text(label),
@@ -1699,7 +1700,7 @@ class _MinisterBanner extends StatelessWidget {
     return Row(
       children: [
         Icon(
-          Icons.record_voice_over_rounded,
+          AppIcons.userSound,
           size: 18,
           color: scheme.onSurfaceVariant,
         ),
@@ -1880,7 +1881,7 @@ class _AssignedMemberRow extends StatelessWidget {
                 Tooltip(
                   message: 'Confirmou presença',
                   child: Icon(
-                    Icons.check_circle_rounded,
+                    AppIcons.checkCircleFill,
                     size: 18,
                     color: AppStatusColors.of(context)
                         .resolve(AppTone.success, scheme)
@@ -1958,7 +1959,7 @@ class _SongsSection extends StatelessWidget {
                     extra: event,
                   ),
                   icon: Icon(
-                    event.songs.isEmpty ? Icons.add_rounded : Icons.edit_outlined,
+                    event.songs.isEmpty ? AppIcons.plus : AppIcons.pencilSimple,
                     size: 18,
                   ),
                   label: Text(event.songs.isEmpty ? 'Anotar' : 'Editar'),
@@ -1983,7 +1984,7 @@ class _SongsSection extends StatelessWidget {
                     '/agenda/${event.id}/repertorio',
                     extra: event,
                   ),
-                  icon: const Icon(Icons.queue_music_rounded, size: 18),
+                  icon: const Icon(AppIcons.playlist, size: 18),
                   label: const Text('Escolher músicas'),
                 ),
               // A porta que este vazio abre para quem não lidera. A escala
@@ -1998,7 +1999,7 @@ class _SongsSection extends StatelessWidget {
                     teamId: event.teamId,
                     targetDate: diaDoCulto,
                   ),
-                  icon: const Icon(Icons.lightbulb_outline_rounded, size: 18),
+                  icon: const Icon(AppIcons.lightbulb, size: 18),
                   label: const Text('Sugerir uma música'),
                 ),
               _ => null,
@@ -2042,7 +2043,7 @@ class _SongsSection extends StatelessWidget {
               child: TextButton.icon(
                 style: AppButtonStyles.compactText,
                 onPressed: () => openExternalLink(context, url),
-                icon: const Icon(Icons.play_circle_outline_rounded, size: 18),
+                icon: const Icon(AppIcons.playCircle, size: 18),
                 label: Text(
                   youtubeListenCount(event) == 1
                       ? 'Ouvir no YouTube'
@@ -2101,7 +2102,7 @@ class _ServiceSongsSection extends StatelessWidget {
         Row(
           children: [
             Icon(
-              Icons.church_rounded,
+              AppIcons.church,
               size: 15,
               color: scheme.onSurfaceVariant,
             ),
@@ -2171,7 +2172,7 @@ class _ServiceSongsSection extends StatelessWidget {
                       ),
                     ),
                   ),
-                  icon: const Icon(Icons.play_circle_outline_rounded, size: 18),
+                  icon: const Icon(AppIcons.playCircle, size: 18),
                   label: Text(next > 0 ? 'Continuar o culto' : 'Modo culto'),
                 ),
               );
@@ -2303,7 +2304,7 @@ class _SongRow extends ConsumerWidget {
           visualDensity: VisualDensity.compact,
           onPressed: () => played.toggle(eventId, song),
           icon: isPlayed
-              ? const Icon(Icons.check_circle_rounded)
+              ? const Icon(AppIcons.checkCircleFill)
               : Text(
                   '$position',
                   style: theme.textTheme.titleSmall?.copyWith(

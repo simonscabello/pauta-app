@@ -9,6 +9,7 @@ import '../../../core/metronome/metronome_prefs.dart';
 import '../../../core/metronome/tap_tempo.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../songs/data/song_repository.dart';
@@ -245,7 +246,7 @@ class _MetronomePanelState extends ConsumerState<MetronomePanel> {
               Align(
                 child: TextButton.icon(
                   onPressed: _savingBpm ? null : _saveBpm,
-                  icon: const Icon(Icons.save_outlined),
+                  icon: const Icon(AppIcons.floppyDisk),
                   label: Text('Salvar ${c.bpm} bpm na música'),
                 ),
               ),
@@ -264,7 +265,7 @@ class _MetronomePanelState extends ConsumerState<MetronomePanel> {
                     final bpm = _tap.tap();
                     if (bpm != null) _setBpm(bpm);
                   },
-                  icon: const Icon(Icons.touch_app_outlined),
+                  icon: const Icon(AppIcons.handTap),
                   label: const Text('Bater o tempo'),
                 ),
               ),
@@ -340,7 +341,7 @@ class _MetronomePanelState extends ConsumerState<MetronomePanel> {
               onSelected: (i) => _setSound(c.copyWith(sound: i)),
             ),
             _VolumeSlider(
-              icon: Icons.volume_up_outlined,
+              icon: AppIcons.speakerHigh,
               label: 'Volume principal',
               value: c.mainVol,
               onChanged: (v) =>
@@ -348,7 +349,7 @@ class _MetronomePanelState extends ConsumerState<MetronomePanel> {
               onChangeEnd: (v) => _setSound(c.copyWith(mainVol: v)),
             ),
             _VolumeSlider(
-              icon: Icons.change_history_rounded,
+              icon: AppIcons.triangle,
               label: 'Volume do acento',
               value: c.accentVol,
               onChanged: (v) =>
@@ -396,7 +397,7 @@ class _BpmDial extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         _StepButton(
-          icon: Icons.remove_rounded,
+          icon: AppIcons.minus,
           label: 'Diminuir o BPM (segure para 5)',
           onStep: (n) => onBpm(bpm - n),
         ),
@@ -428,7 +429,7 @@ class _BpmDial extends StatelessWidget {
           ),
         ),
         _StepButton(
-          icon: Icons.add_rounded,
+          icon: AppIcons.plus,
           label: 'Aumentar o BPM (segure para 5)',
           onStep: (n) => onBpm(bpm + n),
         ),
@@ -529,7 +530,7 @@ class _BeatBlocks extends StatelessWidget {
                           child: Center(
                             child: state == 2 && i != current
                                 ? Icon(
-                                    Icons.volume_off_outlined,
+                                    AppIcons.speakerSlash,
                                     color: scheme.onSurfaceVariant,
                                   )
                                 : Text(
@@ -583,8 +584,8 @@ class _Transport extends StatelessWidget {
       onPressed: onToggle,
       icon: Icon(
         playing
-            ? (free ? Icons.pause_rounded : Icons.stop_rounded)
-            : Icons.play_arrow_rounded,
+            ? (free ? AppIcons.pause : AppIcons.stop)
+            : AppIcons.play,
       ),
       label: Text(playing ? (free ? 'Pausar' : 'Parar') : 'Tocar'),
     );
@@ -597,7 +598,7 @@ class _Transport extends StatelessWidget {
               minimumSize: const Size.fromHeight(AppSpacing.buttonHeight),
             ),
             onPressed: canStop ? onStop : null,
-            icon: const Icon(Icons.stop_rounded),
+            icon: const Icon(AppIcons.stop),
             label: const Text('Parar'),
           ),
         ),

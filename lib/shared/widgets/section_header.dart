@@ -51,7 +51,14 @@ class SectionHeader extends StatelessWidget {
                 // linha a linha.
                 child: Semantics(
                   header: true,
-                  child: Text(title, style: theme.textTheme.titleMedium),
+                  // Cinza: o cabeçalho organiza, não se toca. O cobalto fica
+                  // para o que se toca, e a tinta para os títulos das linhas.
+                  child: Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
               ),
               if (trailing != null) ...[

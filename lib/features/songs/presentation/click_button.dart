@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/metronome/metronome.dart';
 import '../../../core/metronome/metronome_prefs.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../shared/widgets/app_feedback.dart';
 
 /// O click da música, na faixa de baixo do leitor: o BPM no botão e, tocando,
@@ -97,7 +98,7 @@ class _ClickButtonState extends ConsumerState<ClickButton> {
                     ),
               onPressed: _toggle,
               icon: Icon(
-                playing ? Icons.stop_rounded : Icons.music_note_rounded,
+                playing ? AppIcons.stop : AppIcons.musicNote,
               ),
               // Largura fixa: trocar "72" por "3" não mexe no resto da faixa.
               label: ConstrainedBox(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../domain/song_themes.dart';
 
@@ -90,12 +91,12 @@ class _SongThemePickerState extends State<_SongThemePicker> {
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     hintText: 'Buscar tema',
-                    prefixIcon: const Icon(Icons.search_rounded),
+                    prefixIcon: const Icon(AppIcons.magnifyingGlass),
                     suffixIcon: _searchController.text.isEmpty
                         ? null
                         : IconButton(
                             tooltip: 'Limpar busca',
-                            icon: const Icon(Icons.close_rounded),
+                            icon: const Icon(AppIcons.x),
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _search = '');
@@ -134,7 +135,7 @@ class _SongThemePickerState extends State<_SongThemePicker> {
                               showCheckmark: false,
                               onDeleted: () => _toggle(tema),
                               deleteIcon: const Icon(
-                                Icons.close_rounded,
+                                AppIcons.x,
                                 size: 16,
                               ),
                               deleteButtonTooltipMessage:
@@ -345,7 +346,7 @@ class SongThemeFilterBar extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.sm),
               child: ActionChip(
-                avatar: const Icon(Icons.sell_outlined, size: 18),
+                avatar: const Icon(AppIcons.tag, size: 18),
                 label: Text(
                   selected.isEmpty ? 'Temas' : 'Temas (${selected.length})',
                 ),
@@ -362,7 +363,7 @@ class SongThemeFilterBar extends StatelessWidget {
                   selected: true,
                   showCheckmark: false,
                   onDeleted: () => onChanged({...selected}..remove(tema)),
-                  deleteIcon: const Icon(Icons.close_rounded, size: 16),
+                  deleteIcon: const Icon(AppIcons.x, size: 16),
                   deleteButtonTooltipMessage: 'Tirar ${songThemeLabel(tema)}',
                   onSelected: (_) => _open(context),
                 ),
@@ -440,7 +441,7 @@ class SongThemeFilterButton extends StatelessWidget {
       icon: Badge(
         isLabelVisible: selected.isNotEmpty,
         label: Text('${selected.length}'),
-        child: const Icon(Icons.sell_outlined),
+        child: const Icon(AppIcons.tag),
       ),
     );
   }
@@ -474,11 +475,11 @@ class SongThemeStrip extends StatelessWidget {
             selected: true,
             showCheckmark: false,
             onDeleted: () => onChanged({...themes}..remove(tema)),
-            deleteIcon: const Icon(Icons.close_rounded, size: 16),
+            deleteIcon: const Icon(AppIcons.x, size: 16),
             deleteButtonTooltipMessage: 'Tirar ${songThemeLabel(tema)}',
           ),
         ActionChip(
-          avatar: const Icon(Icons.sell_outlined, size: 18),
+          avatar: const Icon(AppIcons.tag, size: 18),
           label: Text(themes.isEmpty ? 'Temas' : 'Mais temas'),
           onPressed: () async {
             final escolha = await showSongThemePicker(

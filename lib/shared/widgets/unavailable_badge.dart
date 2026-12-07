@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_status_colors.dart';
 import 'app_badge.dart';
 
@@ -25,7 +26,7 @@ class UnavailableBadge extends StatelessWidget {
     final hasReason = reason?.isNotEmpty ?? false;
 
     return AppBadge(
-      icon: Icons.event_busy_rounded,
+      icon: AppIcons.calendarX,
       tone: AppTone.danger,
       label: showReason ? 'Indisponível · $reason' : 'Indisponível',
       // Na versão compacta o motivo some da tela por falta de espaço, mas não

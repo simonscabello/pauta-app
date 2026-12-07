@@ -50,3 +50,23 @@ String scheduledDayPhrase(DateTime day, ScheduledDay scheduled) {
       : '${roles.sublist(0, roles.length - 1).join(', ')} e ${roles.last}';
   return '${weekdays[day.weekday - 1]} ${day.day}/${day.month} ($joined)';
 }
+
+/// Os dias civis, no fuso da equipe, que já têm escala publicada. Quem não
+/// lidera não avisa mais "não posso" neles: combina com quem lidera. Conta
+/// cada culto: a vigília que passa da meia-noite fecha os dois dias.
+Set<DateTime> publishedDaysFor(Iterable<Event> events) {
+  final days = <DateTime>{};
+  for (final event in events) {
+    if (event.isDraft) continue;
+    final timezone =
+        event.timezone.isEmpty ? 'America/Sao_Paulo' : event.timezone;
+    final starts = event.services.isEmpty
+        ? [event.startsAt]
+        : event.services.map((s) => s.startsAt);
+    for (final startsAt in starts) {
+      final local = eventLocalTime(startsAt, timezone);
+      days.add(DateTime(local.year, local.month, local.day));
+    }
+  }
+  return days;
+}

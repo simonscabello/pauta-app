@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/date/report_period.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_badge.dart';
@@ -72,7 +73,7 @@ class _SongUsageViewState extends ConsumerState<SongUsageView> {
           ],
           trailing: PopupMenuButton<_UsageOrder>(
             tooltip: 'Ordenar',
-            icon: const Icon(Icons.swap_vert_rounded),
+            icon: const Icon(AppIcons.arrowsDownUp),
             onSelected: (value) => setState(() => _order = value),
             itemBuilder: (_) => [
               CheckedPopupMenuItem(
@@ -141,7 +142,7 @@ class _UsageBody extends StatelessWidget {
       return RefreshableMessage(
         onRefresh: onRefresh,
         child: const AppEmptyState(
-          icon: Icons.history_rounded,
+          icon: AppIcons.clockCounterClockwise,
           title: 'Nenhuma música no período',
           message: 'O histórico conta as escalas publicadas que já passaram. '
               'Escolha um período maior, ou volte depois do próximo culto.',

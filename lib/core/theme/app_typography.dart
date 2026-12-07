@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 /// app, e três decisões a definem:
 ///
 /// 1. **Espacejamento negativo cresce com o tamanho.** É o ajuste que mais
-///    separa um título desenhado de um título só grande. A Plus Jakarta Sans
+///    separa um título desenhado de um título só grande. A Nunito
 ///    abre bastante nas grandes; a 34px, sem apertar, "Domingo, 9 de agosto"
 ///    vira uma linha frouxa. A regra é ~-0.03em no display e vai zerando até o
 ///    corpo do texto, que não leva aperto nenhum — texto corrido apertado
@@ -25,7 +25,15 @@ class AppTypography {
 
   /// Empacotada em assets/fonts (ver pubspec). Nao ha download em runtime:
   /// a tipografia precisa estar correta ja no primeiro frame, mesmo offline.
-  static const String fontFamily = 'PlusJakartaSans';
+  /// Nunito desde 12/2026, no lugar da Plus Jakarta Sans: terminais
+  /// arredondados, mais acolhedora, e combina com o traço do Phosphor.
+  static const String fontFamily = 'Nunito';
+
+  /// A logo continua na Plus Jakarta Sans: a marca não muda com o texto.
+  static const String brandFontFamily = 'PlusJakartaSans';
+
+  /// Para o que a Nunito não desenha — a seta "→" de "Perfil → Meus dados".
+  static const List<String> fallback = [brandFontFamily];
 
   /// Algarismos de largura fixa.
   static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
@@ -43,6 +51,7 @@ class AppTypography {
     }) {
       return TextStyle(
         fontFamily: fontFamily,
+        fontFamilyFallback: fallback,
         fontSize: size,
         fontWeight: weight,
         letterSpacing: tracking,

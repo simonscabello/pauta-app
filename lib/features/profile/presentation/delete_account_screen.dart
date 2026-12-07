@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
@@ -146,7 +147,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
       if (preview.teamsDeleted.isNotEmpty) ...[
         AppNotice(
           tone: AppTone.danger,
-          icon: Icons.warning_amber_rounded,
+          icon: AppIcons.warning,
           title: 'A equipe vai junto',
           message: 'Você é a única pessoa com conta em $vaiJunto. Sem você, '
               'ninguém conseguiria administrá-la, então ela será apagada '
@@ -171,8 +172,8 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
               tooltip: _obscure ? 'Mostrar senha' : 'Esconder senha',
               icon: Icon(
                 _obscure
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
+                    ? AppIcons.eyeSlash
+                    : AppIcons.eye,
               ),
               onPressed: () => setState(() => _obscure = !_obscure),
             ),
@@ -253,7 +254,7 @@ class _Blocked extends StatelessWidget {
 
     return AppNotice(
       tone: AppTone.warning,
-      icon: Icons.key_rounded,
+      icon: AppIcons.key,
       title: 'Passe a posse antes',
       message: 'Você é dono de $names, e há outros integrantes com conta '
           '${plural ? 'nessas equipes' : 'nela'}. Abra o integrante que vai '

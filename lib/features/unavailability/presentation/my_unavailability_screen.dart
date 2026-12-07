@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -59,6 +60,21 @@ class _MyUnavailabilityScreenState
     return scheduledDaysFor(events, membershipId);
   }
 
+  /// Os dias com escala publicada, que quem não lidera não marca mais. Nulo
+  /// para quem lidera: ela registra a qualquer momento.
+  Set<DateTime>? _lockedDays() {
+    final team = ref
+        .read(authControllerProvider)
+        .teams
+        .where((t) => t.teamId == widget.teamId)
+        .firstOrNull;
+    if (team == null || team.canManage) return null;
+    final events =
+        ref.read(eventsProvider((widget.teamId, 'upcoming'))).valueOrNull?.data;
+    if (events == null) return null;
+    return publishedDaysFor(events);
+  }
+
   /// O calendário edita o conjunto inteiro: o que a pessoa desmarcar é
   /// removido, o que marcar é criado. Assim o calendário mostra a verdade e
   /// não vira só um formulário de inclusão.
@@ -74,6 +90,7 @@ class _MyUnavailabilityScreenState
         ref.read(serviceTemplatesProvider(widget.teamId)).valueOrNull;
 
     final scheduled = _scheduledDays();
+    final locked = _lockedDays();
 
     final result = await showMultiDatePicker(
       context: context,
@@ -85,6 +102,7 @@ class _MyUnavailabilityScreenState
         final escala? => scheduledDayPhrase(day, escala),
         null => null,
       },
+      isLocked: locked?.contains,
     );
 
     if (result == null || !mounted) return;
@@ -242,7 +260,7 @@ class _MyUnavailabilityScreenState
     final escolher = items.hasValue && upcoming.isNotEmpty
         ? AppPrimaryAction(
             label: 'Escolher dias',
-            icon: Icons.edit_calendar_rounded,
+            icon: AppIcons.calendarPlus,
             onPressed: _saving ? null : openPicker,
             wrap: (botao) => botao,
           )
@@ -296,7 +314,7 @@ class _MyUnavailabilityScreenState
                       child: Column(
                         children: [
                           Icon(
-                            Icons.event_available_outlined,
+                            AppIcons.calendarCheck,
                             size: 32,
                             color: scheme.onSurfaceVariant,
                           ),
@@ -318,7 +336,7 @@ class _MyUnavailabilityScreenState
                           FilledButton.icon(
                             onPressed: _saving ? null : openPicker,
                             icon: const Icon(
-                              Icons.edit_calendar_rounded,
+                              AppIcons.calendarPlus,
                               size: 18,
                             ),
                             label: const Text('Escolher dias'),
@@ -423,7 +441,7 @@ class _UnavailabilityRow extends StatelessWidget {
                     Row(
                       children: [
                         Icon(
-                          Icons.campaign_outlined,
+                          AppIcons.megaphone,
                           size: 14,
                           color: AppStatusColors.of(context)
                               .resolve(AppTone.warning, scheme)
@@ -448,7 +466,7 @@ class _UnavailabilityRow extends StatelessWidget {
             ),
             IconButton(
               tooltip: 'Remover',
-              icon: const Icon(Icons.close_rounded),
+              icon: const Icon(AppIcons.x),
               onPressed: onRemove,
             ),
           ],

@@ -13,7 +13,6 @@ import 'package:louvor_app/features/events/data/agenda_provider.dart';
 import 'package:louvor_app/features/events/data/event_repository.dart';
 import 'package:louvor_app/features/events/domain/event_models.dart';
 import 'package:louvor_app/features/events/presentation/agenda_screen.dart';
-import 'package:louvor_app/features/home/presentation/home_screen.dart';
 import 'package:louvor_app/features/suggestions/data/suggestion_repository.dart';
 import 'package:louvor_app/features/team/data/team_repository.dart';
 import 'package:louvor_app/features/team/domain/service_template.dart';
@@ -142,24 +141,6 @@ void main() {
       expect(repo.terminoEnviado, isNull);
     });
   });
-
-  group('na Home', () {
-    testWidgets('o próximo evento ganha um bloco, e só um', (tester) async {
-      await _pumpHome(tester);
-
-      expect(find.text('Próximo evento'), findsOneWidget);
-      expect(find.text('Churrasco da equipe'), findsOneWidget);
-      // Um evento, e não uma lista: a Home acabou de deixar de repetir a
-      // agenda, e repetir de novo com eventos seria o mesmo erro.
-      expect(find.text('Reunião de liderança'), findsNothing);
-    });
-
-    testWidgets('sem evento marcado, o bloco não existe', (tester) async {
-      await _pumpHome(tester, teamEvents: const []);
-
-      expect(find.text('Próximo evento'), findsNothing);
-    });
-  });
 }
 
 // ------------------------------------------------------------------ dados
@@ -262,41 +243,6 @@ Future<void> _pumpAgenda(
   );
 }
 
-// ------------------------------------------------------------------- home
-
-Future<void> _pumpHome(
-  WidgetTester tester, {
-  List<TeamEvent>? teamEvents,
-}) async {
-  final router = GoRouter(
-    initialLocation: '/inicio',
-    routes: [
-      GoRoute(path: '/inicio', builder: (_, __) => const HomeScreen()),
-      GoRoute(
-        path: '/agenda',
-        builder: (_, __) => const Scaffold(body: Text('agenda')),
-      ),
-      GoRoute(
-        path: '/agenda/novo',
-        builder: (_, state) => Scaffold(
-          body: Text('nova escala ${state.uri.queryParameters['data']}'),
-        ),
-      ),
-      GoRoute(
-        path: '/eventos/:id',
-        builder: (_, __) => const Scaffold(body: Text('detalhe do evento')),
-      ),
-    ],
-  );
-
-  await _pump(
-    tester,
-    size: const Size(400, 1600),
-    canManage: true,
-    router: router,
-    teamEvents: teamEvents ?? _eventosPadrao,
-  );
-}
 
 // ------------------------------------------------------------ formulario
 

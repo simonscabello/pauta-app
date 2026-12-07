@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:louvor_app/core/storage/read_cache.dart';
+import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/core/theme/app_theme.dart';
 import 'package:louvor_app/features/events/domain/event_models.dart';
 import 'package:louvor_app/features/songs/data/song_repository.dart';
@@ -134,7 +135,7 @@ void main() {
     expect(find.text('A/C#'), findsNWidgets(2));
     expect(
       tester
-          .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.add))
+          .widget<IconButton>(find.widgetWithIcon(IconButton, AppIcons.plus))
           .onPressed,
       isNull,
     );

@@ -26,6 +26,7 @@ import '../../features/events/presentation/setlist_form_screen.dart';
 import '../../features/events/domain/agenda_entry.dart';
 import '../../features/events/domain/event_models.dart';
 import '../../features/health/presentation/health_screen.dart';
+import '../../features/style_guide/presentation/style_guide_screen.dart';
 import '../../features/help/presentation/help_screen.dart';
 import '../../features/metronome/presentation/free_metronome_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
@@ -92,6 +93,7 @@ const _publicRoutes = {
   '/cadastro',
   '/esqueci-senha',
   '/diagnostico',
+  '/componentes',
 };
 
 /// Enquanto a senha não for trocada, so estas rotas respondem -- espelha o que
@@ -269,6 +271,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       // verdade, em português como o resto das rotas.
       GoRoute(path: '/home', redirect: (_, __) => '/inicio'),
       GoRoute(path: '/diagnostico', builder: (_, __) => const HealthScreen()),
+      GoRoute(
+        path: '/componentes',
+        builder: (_, __) => const StyleGuideScreen(),
+      ),
       // Fora da casca: as duas telas de quem ainda não tem equipe. Uma barra
       // lateral que lista "Repertório" e "Convites" para quem não faz parte de
       // equipe nenhuma seria uma promessa falsa.
@@ -482,9 +488,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/agenda',
             builder: (_, state) => AgendaScreen(
-              initialFilter: state.uri.queryParameters['filtro'] == 'rascunhos'
-                  ? AgendaFilter.drafts
-                  : null,
+              initialFilter: switch (state.uri.queryParameters['filtro']) {
+                'rascunhos' => AgendaFilter.drafts,
+                'minhas' => AgendaFilter.mine,
+                _ => null,
+              },
             ),
             routes: [
               GoRoute(

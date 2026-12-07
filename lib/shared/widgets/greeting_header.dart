@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import 'team_picker.dart';
 
@@ -100,7 +101,7 @@ class TabHeader extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            Icons.groups_rounded,
+                            AppIcons.usersThree,
                             size: 16,
                             color: scheme.primary,
                           ),
@@ -118,7 +119,7 @@ class TabHeader extends StatelessWidget {
                           if (canSwitch) ...[
                             const SizedBox(width: 2),
                             Icon(
-                              Icons.unfold_more_rounded,
+                              AppIcons.caretUpDown,
                               size: 18,
                               color: scheme.primary,
                               semanticLabel: 'Trocar equipe',

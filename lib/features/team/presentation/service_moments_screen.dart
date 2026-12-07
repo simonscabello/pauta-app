@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_button_styles.dart';
@@ -36,7 +37,7 @@ class ServiceMomentsScreen extends ConsumerWidget {
 
     final novo = AppPrimaryAction(
       label: 'Novo momento',
-      icon: Icons.add_rounded,
+      icon: AppIcons.plus,
       onPressed: () => _openEditor(context, ref),
     );
 
@@ -244,7 +245,7 @@ class _MomentListState extends ConsumerState<_MomentList> {
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.md),
                       child: Icon(
-                        Icons.drag_handle_rounded,
+                        AppIcons.dotsSix,
                         color: scheme.onSurfaceVariant,
                       ),
                     ),

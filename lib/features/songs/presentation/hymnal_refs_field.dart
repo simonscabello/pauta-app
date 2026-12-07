@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../data/hymnal_repository.dart';
 import '../domain/hymnal_models.dart';
@@ -156,7 +157,7 @@ class HymnalRefsField extends ConsumerWidget {
               onPressed: podeAdicionar
                   ? () => _editar(context, disponiveis)
                   : null,
-              icon: const Icon(Icons.add_rounded, size: 18),
+              icon: const Icon(AppIcons.plus, size: 18),
               label: const Text('Adicionar referência'),
             ),
           ),
@@ -210,7 +211,7 @@ class _RefRow extends StatelessWidget {
                   ? 'Aparece na escala'
                   : 'Usar esta na escala',
               icon: Icon(
-                item.isPrimary ? Icons.star_rounded : Icons.star_outline_rounded,
+                item.isPrimary ? AppIcons.starFill : AppIcons.star,
                 size: 20,
                 color: item.isPrimary ? scheme.primary : scheme.onSurfaceVariant,
               ),
@@ -218,7 +219,7 @@ class _RefRow extends StatelessWidget {
             ),
           IconButton(
             tooltip: 'Tirar ${item.name}',
-            icon: const Icon(Icons.close_rounded, size: 20),
+            icon: const Icon(AppIcons.x, size: 20),
             onPressed: enabled ? onRemove : null,
           ),
         ],

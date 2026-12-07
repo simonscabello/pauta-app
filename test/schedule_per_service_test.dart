@@ -266,15 +266,5 @@ void main() {
     expect(resumo.mySameDay.single.roles, ['Violão']);
     // "E depois" é o próximo dia, e não a das 18h do mesmo domingo.
     expect(resumo.myFollowing?.id, 'proxima');
-
-    // Para quem lidera, "Esta semana na equipe" não repete a das 18h, que a
-    // manchete já mostra.
-    final lider = HomeSummary.of(
-      [oito, dezoito, semanaQueVem],
-      membershipId: 'm1',
-      canManage: true,
-      now: _quarta,
-    );
-    expect(lider.teamWeek.map((e) => e.id), isNot(contains(dezoito.id)));
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/features/events/domain/service_moments.dart';
 import 'package:louvor_app/features/team/data/team_repository.dart';
 import 'package:louvor_app/features/team/presentation/service_moments_screen.dart';
@@ -32,7 +33,7 @@ void main() {
 
     expect(find.text('Abertura'), findsOneWidget);
     expect(find.text('Santa Ceia'), findsOneWidget);
-    expect(find.byIcon(Icons.drag_handle_rounded), findsNWidgets(2));
+    expect(find.byIcon(AppIcons.dotsSix), findsNWidgets(2));
     expect(find.text('Excluídos'), findsOneWidget);
     expect(find.text('Restaurar'), findsOneWidget);
   });

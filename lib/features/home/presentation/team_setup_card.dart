@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/storage/shared_preferences_provider.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_group.dart';
 import '../../team/data/team_repository.dart';
@@ -76,13 +77,13 @@ class _TeamSetupCardState extends ConsumerState<TeamSetupCard> {
         for (final step in steps)
           AppGroupRow(
             icon: step.done
-                ? Icons.check_circle_rounded
-                : Icons.radio_button_unchecked_rounded,
+                ? AppIcons.checkCircleFill
+                : AppIcons.circle,
             title: step.title,
             subtitle: step.done ? null : step.hint,
             showChevron: !step.done,
             trailing: step.done
-                ? Icon(Icons.check_rounded, color: scheme.primary, size: 20)
+                ? Icon(AppIcons.check, color: scheme.primary, size: 20)
                 : null,
             onTap: step.done ? null : () => context.push(step.route),
           ),

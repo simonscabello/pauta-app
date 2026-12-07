@@ -10,6 +10,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
 import '../../../core/responsive/app_breakpoints.dart';
 import '../../../core/storage/read_cache.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
@@ -61,8 +62,8 @@ final agendaNowProvider = Provider<DateTime>((ref) => DateTime.now());
 class AgendaScreen extends ConsumerStatefulWidget {
   const AgendaScreen({super.key, this.initialFilter});
 
-  /// O recorte pedido pela rota (`/agenda?filtro=rascunhos`, vindo do aviso
-  /// da Home). Nulo: o de sempre.
+  /// O recorte pedido pela rota (`/agenda?filtro=rascunhos` ou `minhas`,
+  /// vindos dos atalhos da Home). Nulo: o de sempre.
   final AgendaFilter? initialFilter;
 
   @override
@@ -489,7 +490,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
           AppGroup(
             children: [
               AppGroupRow(
-                icon: Icons.event_repeat_rounded,
+                icon: AppIcons.repeat,
                 // Por culto, cada linha é um culto, e não um dia.
                 title: team.schedulesPerService
                     ? (planningDates.length == 1
@@ -503,8 +504,8 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                     '$openDatesWeeks semanas',
                 trailing: Icon(
                   _openDatesExpanded
-                      ? Icons.expand_less_rounded
-                      : Icons.expand_more_rounded,
+                      ? AppIcons.caretUp
+                      : AppIcons.caretDown,
                   color: scheme.onSurfaceVariant,
                 ),
                 onTap: () => setState(
@@ -514,7 +515,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
               ),
               if (openMonth != null)
                 AppGroupRow(
-                  icon: Icons.auto_awesome_rounded,
+                  icon: AppIcons.sparkle,
                   title: 'Montar $openMonthName de uma vez',
                   subtitle: 'O copiloto distribui a equipe pelas datas '
                       'em aberto, como rascunho, para você revisar',
@@ -582,7 +583,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                   ),
                 if (nextRows.length > _upcomingCount)
                   AppGroupRow(
-                    icon: Icons.expand_more_rounded,
+                    icon: AppIcons.caretDown,
                     title: 'Ver mais',
                     showChevron: false,
                     onTap: () =>
@@ -602,7 +603,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
               id: TourTargetIds.agendaNew,
               child: FloatingActionButton.extended(
                 onPressed: create,
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(AppIcons.plus),
                 label: const Text('Nova'),
                 tooltip: 'Criar escala ou evento',
               ),
@@ -632,7 +633,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                     IconButton(
                       tooltip: 'Atualizar agenda',
                       onPressed: () => _refresh(teamId, month),
-                      icon: const Icon(Icons.refresh_rounded),
+                      icon: const Icon(AppIcons.arrowClockwise),
                     ),
                   if (team.canManage && janelaLarga)
                     TourTarget(
@@ -640,7 +641,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                       child: IconButton.filled(
                         tooltip: 'Criar escala ou evento',
                         onPressed: create,
-                        icon: const Icon(Icons.add_rounded),
+                        icon: const Icon(AppIcons.plus),
                       ),
                     ),
                 ],
@@ -689,13 +690,13 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                                 const AppChoice(
                                   value: AgendaFilter.mine,
                                   label: 'Minhas escalas',
-                                  icon: Icons.star_rounded,
+                                  icon: AppIcons.starFill,
                                 ),
                                 if (team.canManage)
                                   const AppChoice(
                                     value: AgendaFilter.drafts,
                                     label: 'Rascunhos',
-                                    icon: Icons.edit_note_rounded,
+                                    icon: AppIcons.notePencil,
                                   ),
                               ],
                             ),
@@ -831,7 +832,7 @@ Future<void> _openCreateMenu(
                 ),
               ),
               _CreateOption(
-                icon: Icons.groups_rounded,
+                icon: AppIcons.usersThree,
                 title: 'Nova escala',
                 // Quando o dia escolhido não tem culto, a escala vai para o
                 // próximo dia da grade — e isso é dito aqui, antes do toque.
@@ -848,7 +849,7 @@ Future<void> _openCreateMenu(
                 endIndent: AppSpacing.xl,
               ),
               _CreateOption(
-                icon: Icons.event_rounded,
+                icon: AppIcons.calendarBlank,
                 title: 'Novo evento',
                 subtitle: 'Reunião, ensaio extra, confraternização',
                 onTap: () => Navigator.pop(sheetContext, _NewKind.event),
@@ -861,7 +862,7 @@ Future<void> _openCreateMenu(
                   endIndent: AppSpacing.xl,
                 ),
                 _CreateOption(
-                  icon: Icons.auto_awesome_rounded,
+                  icon: AppIcons.sparkle,
                   title: 'Montar o mês com o copiloto',
                   subtitle: 'Todas as escalas de '
                       "${DateFormat("MMMM 'de' y", 'pt_BR').format(copilotMonth)} "
@@ -1013,7 +1014,7 @@ Widget _emptyDayRow({
     );
   }
   return AppGroupRow(
-    icon: Icons.add_rounded,
+    icon: AppIcons.plus,
     title: 'Criar escala',
     subtitle: 'Nada marcado para este dia.',
     onTap: onCreate,

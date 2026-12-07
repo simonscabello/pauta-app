@@ -1,6 +1,8 @@
+import 'package:flutter/widgets.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../../core/text/text_search.dart';
+import '../../../core/theme/app_icons.dart';
 
 /// Icone e emoji de cada funcao da equipe.
 ///
@@ -36,6 +38,26 @@ class PositionVisuals {
       'som' => FontAwesomeIcons.sliders,
       'direcao' => FontAwesomeIcons.personChalkboard,
       _ => _iconForCategory(category),
+    };
+  }
+
+  /// O desenho em traço fino (Phosphor) da função, para a estampa da manchete
+  /// da Home. O Phosphor não tem bateria: bateria e percussão ficam com o
+  /// metrônomo, que é do mesmo mundo e se lê bem pequeno e repetido.
+  static IconData lineIcon(String name, {String? category}) {
+    return switch (_key(name)) {
+      'vocal' => AppIcons.microphone,
+      'cordas' => AppIcons.guitar,
+      'teclado' => AppIcons.pianoKeys,
+      'bateria' || 'percussao' => AppIcons.metronome,
+      'multimidia' => AppIcons.videoCamera,
+      'som' => AppIcons.slidersHorizontal,
+      'direcao' => AppIcons.megaphone,
+      _ => switch (category) {
+          'VOCAL' => AppIcons.microphone,
+          'TECH' => AppIcons.slidersHorizontal,
+          _ => AppIcons.musicNote,
+        },
     };
   }
 

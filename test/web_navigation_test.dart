@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:louvor_app/core/router/page_title.dart';
+import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/shared/widgets/app_side_nav.dart';
 
 void main() {
@@ -25,15 +25,15 @@ void main() {
       AppNavSection(
         destinations: [
           AppNavDestination(
-            icon: Icons.groups_outlined,
-            selectedIcon: Icons.groups_rounded,
+            icon: AppIcons.usersThree,
+            selectedIcon: AppIcons.usersThree,
             label: 'Equipe',
             route: '/equipe',
             alsoMatches: ['/equipe/musicas/uso'],
           ),
           AppNavDestination(
-            icon: Icons.library_music_outlined,
-            selectedIcon: Icons.library_music_rounded,
+            icon: AppIcons.musicNotes,
+            selectedIcon: AppIcons.musicNotes,
             label: 'Repertório',
             route: '/equipe/musicas',
           ),

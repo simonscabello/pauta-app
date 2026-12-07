@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:louvor_app/core/storage/shared_preferences_provider.dart';
+import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/features/songs/presentation/click_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -81,7 +82,7 @@ void main() {
       'accentVol': 1.0,
     });
     expect(calls.last.method, 'play');
-    expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.stop), findsOneWidget);
 
     // O primeiro tempo acende na cor forte.
     await beat(tester, 0);

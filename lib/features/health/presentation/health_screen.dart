@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -45,7 +46,7 @@ class HealthScreen extends ConsumerWidget {
                   error: (error, _) => [
                     const _SummaryCard(
                       tone: AppTone.danger,
-                      icon: Icons.cloud_off_rounded,
+                      icon: AppIcons.cloudSlash,
                       title: 'Não conseguimos conectar',
                       message: 'Confira sua conexão com a internet e tente '
                           'novamente. Se o problema continuar, avise a '
@@ -70,14 +71,14 @@ class HealthScreen extends ConsumerWidget {
                         // principal.
                         ? const _SummaryCard(
                             tone: AppTone.success,
-                            icon: Icons.check_circle_rounded,
+                            icon: AppIcons.checkCircleFill,
                             title: 'Tudo funcionando',
                             message: 'O app está conectado ao servidor e pronto '
                                 'para uso.',
                           )
                         : const _SummaryCard(
                             tone: AppTone.warning,
-                            icon: Icons.warning_amber_rounded,
+                            icon: AppIcons.warning,
                             title: 'Conexão instável',
                             message: 'O servidor respondeu, mas parte do '
                                 'sistema está indisponível agora. Tente de '
@@ -98,7 +99,7 @@ class HealthScreen extends ConsumerWidget {
                     onPressed: health.isLoading
                         ? null
                         : () => ref.invalidate(healthCheckProvider),
-                    icon: const Icon(Icons.refresh_rounded),
+                    icon: const Icon(AppIcons.arrowClockwise),
                     label: const Text('Testar novamente'),
                   ),
                 ),
@@ -222,33 +223,33 @@ class _DetailsGroup extends StatelessWidget {
       children: [
         _row(
           context,
-          icon: server.isSecure ? Icons.lock_outline_rounded : Icons.dns_outlined,
+          icon: server.isSecure ? AppIcons.lock : AppIcons.hardDrives,
           label: server.label,
           value: server.detail,
         ),
         if (status != null) ...[
           _row(
             context,
-            icon: Icons.storage_rounded,
+            icon: AppIcons.database,
             label: 'Banco de dados',
             value: status.databaseUp ? 'Operando normalmente' : 'Indisponível',
           ),
           if (status.responseTime case final tempo?)
             _row(
               context,
-              icon: Icons.speed_rounded,
+              icon: AppIcons.gauge,
               label: 'Tempo de resposta',
               value: responseTimeLabel(tempo),
             ),
           _row(
             context,
-            icon: Icons.cloud_outlined,
+            icon: AppIcons.cloud,
             label: 'Versão do servidor',
             value: status.versionLabel,
           ),
           _row(
             context,
-            icon: Icons.public_rounded,
+            icon: AppIcons.globe,
             label: 'Ambiente',
             value: environmentLabel(status.environment),
           ),
@@ -256,7 +257,7 @@ class _DetailsGroup extends StatelessWidget {
         if (appVersion != null)
           _row(
             context,
-            icon: Icons.phone_android_rounded,
+            icon: AppIcons.deviceMobile,
             label: 'Versão do app',
             value: appVersion,
           ),

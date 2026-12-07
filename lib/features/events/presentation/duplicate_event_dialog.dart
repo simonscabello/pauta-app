@@ -6,6 +6,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
@@ -150,7 +151,7 @@ class _DuplicateSheetState extends State<_DuplicateSheet> {
             // Mesma formatação do resto do app (dia da semana com maiúscula).
             AppPickerField(
               label: 'Dia',
-              icon: Icons.event_rounded,
+              icon: AppIcons.calendarBlank,
               value: capitalizeWeekday(
                 DateFormat("EEEE, d 'de' MMMM", 'pt_BR').format(_picked),
               ),
@@ -159,7 +160,7 @@ class _DuplicateSheetState extends State<_DuplicateSheet> {
             const SizedBox(height: AppSpacing.lg),
             AppPickerField(
               label: 'Horário',
-              icon: Icons.schedule_rounded,
+              icon: AppIcons.clock,
               value: DateFormat('HH:mm', 'pt_BR').format(_picked),
               onTap: _pickTime,
             ),

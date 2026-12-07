@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/date/report_period.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_group.dart';
@@ -65,7 +66,7 @@ class _UnavailabilitySummaryViewState
           ],
           trailing: PopupMenuButton<AbsenceOrder>(
             tooltip: 'Ordenar',
-            icon: const Icon(Icons.swap_vert_rounded),
+            icon: const Icon(AppIcons.arrowsDownUp),
             onSelected: (value) => setState(() => _order = value),
             itemBuilder: (_) => [
               CheckedPopupMenuItem(
@@ -132,7 +133,7 @@ class _SummaryBody extends StatelessWidget {
 
     if (report.members.isEmpty) {
       return const AppEmptyState(
-        icon: Icons.people_outline_rounded,
+        icon: AppIcons.users,
         title: 'Nenhum integrante ativo',
         message: 'O resumo aparece depois que a equipe é cadastrada.',
       );
@@ -141,7 +142,7 @@ class _SummaryBody extends StatelessWidget {
       return RefreshableMessage(
         onRefresh: onRefresh,
         child: AppEmptyState(
-          icon: Icons.event_busy_rounded,
+          icon: AppIcons.calendarX,
           title: 'Nenhuma escala no período',
           message: 'Não há escala publicada $when. O resumo cruza os dias '
               'marcados com as escalas que já passaram.',

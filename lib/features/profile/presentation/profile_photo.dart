@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_avatar.dart';
@@ -106,19 +107,19 @@ class _ProfilePhotoState extends ConsumerState<ProfilePhoto> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const Icon(AppIcons.camera),
               title: const Text('Tirar foto'),
               onTap: () => Navigator.pop(sheetContext, _PhotoAction.camera),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const Icon(AppIcons.images),
               title: const Text('Escolher da galeria'),
               onTap: () => Navigator.pop(sheetContext, _PhotoAction.gallery),
             ),
             if (hasPhoto)
               ListTile(
                 leading: Icon(
-                  Icons.delete_outline_rounded,
+                  AppIcons.trash,
                   color: Theme.of(sheetContext).colorScheme.error,
                 ),
                 title: const Text('Remover foto'),
@@ -186,7 +187,7 @@ class _ProfilePhotoState extends ConsumerState<ProfilePhoto> {
                   border: Border.all(color: scheme.surface, width: 2),
                 ),
                 child: Icon(
-                  Icons.photo_camera_rounded,
+                  AppIcons.camera,
                   size: 14,
                   color: scheme.onPrimary,
                 ),

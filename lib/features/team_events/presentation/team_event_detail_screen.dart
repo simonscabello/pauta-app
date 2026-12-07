@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_content_width.dart';
@@ -50,7 +51,7 @@ class TeamEventDetailScreen extends ConsumerWidget {
           if (canManage && loaded != null) ...[
             IconButton(
               tooltip: 'Editar evento',
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(AppIcons.pencilSimple),
               onPressed: () => context.push('/eventos/${loaded.id}/editar'),
             ),
             PopupMenuButton<String>(
@@ -148,7 +149,7 @@ class _Corpo extends StatelessWidget {
           lines: [
             if (event.hasLocation)
               DetailMetaLine(
-                icon: Icons.location_on_outlined,
+                icon: AppIcons.mapPin,
                 text: event.location!,
                 maxLines: 2,
               ),
@@ -158,7 +159,7 @@ class _Corpo extends StatelessWidget {
         AppFactList(
           facts: [
             AppFact(
-              icon: Icons.event_rounded,
+              icon: AppIcons.calendarBlank,
               label: 'Data',
               value: formatEventDayMonth(event.startsAt, event.timezone),
               hint: capitalizeWeekday(
@@ -166,7 +167,7 @@ class _Corpo extends StatelessWidget {
               ),
             ),
             AppFact(
-              icon: Icons.schedule_rounded,
+              icon: AppIcons.clock,
               label: 'Horário',
               value: teamEventHours(event),
             ),

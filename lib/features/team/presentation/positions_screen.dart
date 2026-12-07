@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_button_styles.dart';
@@ -43,7 +44,7 @@ class PositionsScreen extends ConsumerWidget {
 
     final nova = AppPrimaryAction(
       label: 'Nova função',
-      icon: Icons.add_rounded,
+      icon: AppIcons.plus,
       onPressed: () => _openEditor(context, ref),
     );
 
@@ -168,10 +169,7 @@ class _PositionList extends StatelessWidget {
           // No mesmo desenho dos cabeçalhos de categoria acima: era um
           // cabeçalho de seção, maior e mais claro, e parecia outro assunto.
           Padding(
-            padding: const EdgeInsets.only(
-              left: AppSpacing.xs,
-              bottom: AppSpacing.sm,
-            ),
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -227,30 +225,27 @@ class _CategoryHeader extends StatelessWidget {
     final scheme = theme.colorScheme;
     final info = _categories[category];
 
-    return Padding(
-      padding: const EdgeInsets.only(left: AppSpacing.xs),
-      child: Row(
-        children: [
-          Text(
-            info?.label ?? category,
-            // Cinza, como os cabeçalhos de grupo do resto do app.
-            style: theme.textTheme.titleSmall?.copyWith(
+    return Row(
+      children: [
+        Text(
+          info?.label ?? category,
+          // Cinza, como os cabeçalhos de grupo do resto do app.
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            info?.help ?? '',
+            style: theme.textTheme.labelSmall?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              info?.help ?? '',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -292,7 +287,7 @@ class _PositionRow extends ConsumerWidget {
       // que se faz com ela.
       trailing: position.isActive
           ? Icon(
-              Icons.chevron_right_rounded,
+              AppIcons.caretRight,
               size: 20,
               color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
             )

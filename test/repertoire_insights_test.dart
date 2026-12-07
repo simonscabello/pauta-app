@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:louvor_app/features/events/presentation/setlist_form_screen.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:louvor_app/features/home/domain/availability_shortcut.dart';
 import 'package:louvor_app/features/home/domain/learning_songs.dart';
 import 'package:louvor_app/features/songs/domain/moment_suggestion.dart';
 import 'package:louvor_app/features/songs/domain/repertoire_health.dart';
@@ -137,11 +139,40 @@ void main() {
   });
 
   test('Home: o atalho de músicas novas diz quantas, sem inventar zero', () {
-    expect(learningShortcutSubtitle(3), '3 para estudar');
-    expect(learningShortcutSubtitle(1), '1 para estudar');
-    expect(learningShortcutSubtitle(0), 'Nada novo agora');
+    MyLearningSong song({bool learning = false}) => MyLearningSong(
+          songId: 's',
+          title: 'T',
+          teamId: 't',
+          teamName: 'E',
+          learning: learning,
+        );
+    expect(learningShortcutSubtitle([song(), song()]), '2 novas');
+    expect(learningShortcutSubtitle([song(learning: true)]), '1 em aprendizado');
+    expect(
+      learningShortcutSubtitle([song(), song(learning: true)]),
+      '1 nova · 1 em aprendizado',
+    );
+    expect(learningShortcutSubtitle(const []), 'Nada novo agora');
     // Carregando ou com falha: legenda genérica, e não um zero que ninguém
     // contou.
     expect(learningShortcutSubtitle(null), 'Para estudar');
+  });
+
+  test('Home: a disponibilidade do mês que vem', () async {
+    await initializeDateFormatting('pt_BR');
+    AvailabilityMonth m(List<int> marked, List<int> published) => (
+          month: DateTime(2027, 1),
+          markedDays: [for (final d in marked) DateTime(2027, 1, d)],
+          publishedDays: [for (final d in published) DateTime(2027, 1, d)],
+        );
+    expect(availabilityShortcut(m([], [])),
+        (subtitle: 'Algum dia em janeiro que você não pode?', invite: true),);
+    expect(availabilityShortcut(m([10, 24], [3])).subtitle,
+        'Janeiro avisado · 10 e 24',);
+    expect(availabilityShortcut(m([3, 10, 17, 24], [])).subtitle,
+        'Janeiro avisado · 4 dias',);
+    expect(availabilityShortcut(m([], [3])),
+        (subtitle: 'A escala de janeiro já saiu', invite: false),);
+    expect(availabilityShortcut(null).invite, isFalse);
   });
 }

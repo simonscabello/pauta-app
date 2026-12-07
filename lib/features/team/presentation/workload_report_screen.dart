@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/date/report_period.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
@@ -71,7 +72,7 @@ class _WorkloadReportScreenState extends ConsumerState<WorkloadReportScreen> {
         actions: [
           PopupMenuButton<WorkloadOrder>(
             tooltip: 'Ordenar',
-            icon: const Icon(Icons.swap_vert_rounded),
+            icon: const Icon(AppIcons.arrowsDownUp),
             onSelected: (value) => setState(() => _order = value),
             itemBuilder: (_) => [
               CheckedPopupMenuItem(
@@ -183,7 +184,7 @@ class _ReportBody extends StatelessWidget {
 
     if (report.members.isEmpty) {
       return const AppEmptyState(
-        icon: Icons.people_outline_rounded,
+        icon: AppIcons.users,
         title: 'Nenhum integrante ativo',
         message: 'A participação aparece depois que a equipe é cadastrada.',
       );
@@ -197,7 +198,7 @@ class _ReportBody extends StatelessWidget {
       return RefreshableMessage(
         onRefresh: onRefresh,
         child: AppEmptyState(
-          icon: Icons.event_busy_rounded,
+          icon: AppIcons.calendarX,
           title: 'Nenhuma escala no período',
           message: 'Não há escala publicada $when. A participação conta as '
               'escalas publicadas que já passaram.',

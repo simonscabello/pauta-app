@@ -7,6 +7,7 @@ import '../../features/auth/application/auth_controller.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../shared/widgets/app_notice.dart';
 import '../storage/shared_preferences_provider.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_status_colors.dart';
 import 'push_coordinator.dart';
 import 'push_service.dart';
@@ -104,7 +105,7 @@ class _WebPushPromptState extends ConsumerState<WebPushPrompt> {
       return AppNotice(
         margin: widget.margin,
         tone: AppTone.info,
-        icon: Icons.notifications_none_rounded,
+        icon: AppIcons.bell,
         title: 'Receba os avisos no iPhone',
         message: 'Toque em Compartilhar e em "Adicionar à Tela de Início". '
             'Abrindo o Pauta por lá, ele avisa da escala e do ensaio.',
@@ -123,7 +124,7 @@ class _WebPushPromptState extends ConsumerState<WebPushPrompt> {
     return AppNotice(
       margin: widget.margin,
       tone: AppTone.primary,
-      icon: Icons.notifications_active_outlined,
+      icon: AppIcons.bellRinging,
       title: 'Receber avisos neste navegador?',
       message: 'A escala publicada, as trocas e os lembretes do ensaio '
           'chegam aqui, mesmo com a aba fechada.',

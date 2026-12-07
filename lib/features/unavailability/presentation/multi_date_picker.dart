@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/date/civil_date.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_month_grid.dart';
@@ -35,11 +36,16 @@ const unavailabilityReasons = ['Viagem', 'Trabalho', 'Saúde', 'Família'];
 /// ("dom 4/10 (Vocal e Violão)"). Marcar um deles mostra, antes de enviar, que
 /// quem lidera vai ser avisado: sem isso o retorno era só "Aviso enviado para
 /// 1 dia", e a pessoa não sabia se a troca estava resolvida.
+///
+/// [isLocked] apaga os dias cuja escala já saiu: avisar é para antes, e
+/// depois o integrante combina com quem lidera (o servidor recusa também).
+/// Um dia já marcado continua tocável, para poder ser liberado.
 Future<MultiDatePick?> showMultiDatePicker({
   required BuildContext context,
   required Set<DateTime> initialSelection,
   bool Function(DateTime day)? isServiceDay,
   String? Function(DateTime day)? scheduledOn,
+  bool Function(DateTime day)? isLocked,
   int monthsAhead = 12,
 }) {
   return showModalBottomSheet<MultiDatePick>(
@@ -50,6 +56,7 @@ Future<MultiDatePick?> showMultiDatePicker({
       initialSelection: initialSelection,
       isServiceDay: isServiceDay,
       scheduledOn: scheduledOn,
+      isLocked: isLocked,
       monthsAhead: monthsAhead,
     ),
   );
@@ -74,11 +81,13 @@ class _MultiDatePickerSheet extends StatefulWidget {
     required this.isServiceDay,
     required this.monthsAhead,
     this.scheduledOn,
+    this.isLocked,
   });
 
   final Set<DateTime> initialSelection;
   final bool Function(DateTime day)? isServiceDay;
   final String? Function(DateTime day)? scheduledOn;
+  final bool Function(DateTime day)? isLocked;
   final int monthsAhead;
 
   @override
@@ -158,6 +167,16 @@ class _MultiDatePickerSheetState extends State<_MultiDatePickerSheet> {
                       style: theme.textTheme.titleLarge,
                     ),
                     const SizedBox(height: AppSpacing.xs),
+                    if (widget.isLocked != null) ...[
+                      Text(
+                        'Os dias apagados já têm escala publicada. Para '
+                        'algum deles, fale com quem lidera.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                    ],
                     Row(
                       children: [
                         Expanded(
@@ -222,15 +241,19 @@ class _MultiDatePickerSheetState extends State<_MultiDatePickerSheet> {
                               final service =
                                   widget.isServiceDay?.call(day) ?? false;
                               final marcado = _selected.contains(day);
+                              final travado = !widget.initialSelection
+                                      .contains(day) &&
+                                  (widget.isLocked?.call(day) ?? false);
                               return AppMonthDay(
                                 selected: marcado,
-                                icon: marcado ? Icons.close_rounded : null,
+                                icon: marcado ? AppIcons.x : null,
                                 marks: service ? 1 : 0,
                                 // Dia passado não é marcável: o backend recusa
                                 // e não haveria o que avisar sobre uma escala
                                 // que já aconteceu.
-                                enabled: !day.isBefore(_today),
+                                enabled: !day.isBefore(_today) && !travado,
                                 detail: [
+                                  if (travado) 'escala já publicada',
                                   if (marcado) 'marcado como "não posso"',
                                   if (service) 'dia de culto',
                                 ].join(', ').ifEmptyNull,

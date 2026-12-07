@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/date/civil_date.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/domain/person_fields.dart';
@@ -471,7 +472,7 @@ class _PersonFacts extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
-              Icons.cake_outlined,
+              AppIcons.cake,
               size: 18,
               color: scheme.onSurfaceVariant,
             ),
@@ -568,7 +569,7 @@ class _LeaveField extends StatelessWidget {
                 const AppBadge(
                   label: 'Previsão vencida',
                   tone: AppTone.warning,
-                  icon: Icons.schedule_rounded,
+                  icon: AppIcons.clock,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
@@ -585,7 +586,7 @@ class _LeaveField extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
           AppPickerField(
             label: 'Previsão de retorno (opcional)',
-            icon: Icons.event_rounded,
+            icon: AppIcons.calendarBlank,
             value: until != null ? formatFullDate(until!) : null,
             placeholder: 'Sem data definida',
             helperText: 'Só para lembrar. O afastamento não termina sozinho.',
@@ -632,7 +633,7 @@ class _InlineError extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            Icons.error_outline_rounded,
+            AppIcons.warningCircle,
             size: 20,
             color: palette.onContainer,
           ),
@@ -733,8 +734,8 @@ class _RoleField extends StatelessWidget {
               children: [
                 Icon(
                   member.isOwner
-                      ? Icons.workspace_premium_rounded
-                      : Icons.lock_outline_rounded,
+                      ? AppIcons.medal
+                      : AppIcons.lock,
                   size: 18,
                   color: scheme.onSurfaceVariant,
                 ),
@@ -765,12 +766,12 @@ class _RoleField extends StatelessWidget {
               AppChoice(
                 value: 'MEMBER',
                 label: 'Membro',
-                icon: Icons.person_outline_rounded,
+                icon: AppIcons.user,
               ),
               AppChoice(
                 value: 'LEADER',
                 label: 'Líder',
-                icon: Icons.shield_outlined,
+                icon: AppIcons.shield,
               ),
             ],
           ),
@@ -789,7 +790,7 @@ class _RoleField extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: enabled ? onTransferOwnership : null,
-              icon: const Icon(Icons.key_rounded, size: 18),
+              icon: const Icon(AppIcons.key, size: 18),
               label: Text('Passar a posse para ${member.displayName}'),
             ),
           ),
@@ -929,7 +930,7 @@ class _PositionTile extends StatelessWidget {
                 ),
                 if (selected)
                   Icon(
-                    Icons.check_rounded,
+                    AppIcons.check,
                     size: 16,
                     color: scheme.primary,
                   ),

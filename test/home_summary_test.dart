@@ -105,24 +105,38 @@ void main() {
       );
     });
 
-    test('"Esta semana" do líder: sete dias, sem repetir a manchete', () {
+    test('atalhos: minhas escalas no mês, a responder e rascunhos', () {
+      // Datas no futuro de verdade: só escala que ainda não passou aceita
+      // resposta (`acceptsConfirmation` olha o relógio do sistema).
       final resumo = HomeSummary.of(
         [
           _event(
             id: 'minha',
-            startsAt: '2026-09-10T12:00:00.000Z',
+            startsAt: '2030-09-10T12:00:00.000Z',
             assignments: _group('Vocal', ['Simon']),
           ),
-          _event(id: 'rascunho', startsAt: '2026-09-13T12:00:00.000Z', status: 'DRAFT'),
-          _event(id: 'longe', startsAt: '2026-09-20T12:00:00.000Z'),
+          _event(
+            id: 'outra-minha',
+            startsAt: '2030-09-24T12:00:00.000Z',
+            assignments: _group('Vocal', ['Simon']),
+          ),
+          _event(
+            id: 'mes-que-vem',
+            startsAt: '2030-10-01T12:00:00.000Z',
+            assignments: _group('Vocal', ['Simon']),
+          ),
+          _event(id: 'rascunho', startsAt: '2030-09-13T12:00:00.000Z', status: 'DRAFT'),
         ],
         membershipId: 'm-Simon',
         canManage: true,
-        now: DateTime.utc(2026, 9, 9, 12),
+        now: DateTime.utc(2030, 9, 9, 12),
+        pendingAttendance: {'outra-minha'},
       );
 
-      expect(resumo.myNext?.id, 'minha');
-      expect(resumo.teamWeek.map((e) => e.id), ['rascunho']);
+      expect(resumo.myMonthCount, 2);
+      // A que já está na fila de envio não pede resposta de novo.
+      expect(resumo.myPendingAnswers, 2);
+      expect(resumo.draftCount, 1);
     });
 
     test('quem ministra lê "Ministra" antes das funções', () {
@@ -324,6 +338,7 @@ void main() {
         now: DateTime.utc(2026, 9, 9, 12),
       );
       expect(membro.notices, isEmpty);
+      expect(membro.draftCount, 0);
 
       final lider = HomeSummary.of(
         events,
@@ -331,12 +346,13 @@ void main() {
         canManage: true,
         now: DateTime.utc(2026, 9, 9, 12),
       );
+      // O rascunho tem atalho próprio; não entra nos avisos.
+      expect(lider.draftCount, 1);
       expect(
         lider.notices.map((n) => n.kind),
-        [HomeNoticeKind.pendingDrafts, HomeNoticeKind.unstaffedSchedule],
+        [HomeNoticeKind.unstaffedSchedule],
       );
-      expect(lider.notices.first.count, 1);
-      expect(lider.notices.last.route, '/agenda/e1/escalar');
+      expect(lider.notices.single.route, '/agenda/e1/escalar');
     });
 
     test('escala publicada desta semana sem música avisa quem lidera', () {
@@ -404,11 +420,11 @@ void main() {
         now: DateTime.utc(2026, 9, 13, 10),
       );
 
-      expect(resumo.notices, hasLength(HomeSummary.maxNotices));
       expect(
         resumo.notices.map((n) => n.kind),
-        [HomeNoticeKind.pendingDrafts, HomeNoticeKind.unstaffedSchedule],
+        [HomeNoticeKind.unstaffedSchedule],
       );
+      expect(resumo.draftCount, 1);
       expect(resumo.myNextDaysAway, 0);
     });
   });

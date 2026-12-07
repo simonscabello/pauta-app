@@ -7,6 +7,24 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.60.0 — 07/12/2026
+
+### Novidades
+- Início em atalhos: abaixo da próxima escala, "Minha participação" (Minhas
+  escalas, Minha disponibilidade, Músicas novas) e, para quem lidera,
+  "Liderança" (Avisos, Rascunhos, Sugestões).
+- "Tudo no Pauta": uma folha com busca que leva a qualquer parte do app.
+- Músicas novas de todas as suas equipes, separando "Nova" de "Em
+  aprendizado".
+- Minha disponibilidade diz como está o mês que vem: se falta avisar, os dias
+  já avisados ou que a escala já saiu.
+
+### Melhorias
+- Nova cara: texto em Nunito e ícones mais leves e arredondados, botões sem
+  formato de pílula e o cartão da próxima escala redesenhado.
+- No calendário de disponibilidade, os dias com escala publicada ficam
+  apagados para quem não lidera: para eles, fale com quem lidera.
+
 ## 0.59.0 — 06/12/2026
 
 ### Novidades

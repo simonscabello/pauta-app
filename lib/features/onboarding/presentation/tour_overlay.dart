@@ -12,6 +12,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_elevation.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
@@ -746,7 +747,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
     Widget done(String text) => Row(
           children: [
             Icon(
-              Icons.check_circle_rounded,
+              AppIcons.checkCircleFill,
               size: 20,
               color: success.foreground,
             ),
@@ -905,7 +906,7 @@ class _FinishedCard extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: Icon(
-                Icons.check_circle_rounded,
+                AppIcons.checkCircleFill,
                 size: 40,
                 color: success.foreground,
               ),
@@ -939,7 +940,7 @@ class _FinishedCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.xs),
               OutlinedButton.icon(
                 onPressed: onOpenGuide,
-                icon: const Icon(Icons.menu_book_rounded, size: 18),
+                icon: const Icon(AppIcons.bookOpen, size: 18),
                 label: const Text('Abrir o guia do líder'),
               ),
             ],

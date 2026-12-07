@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_status_colors.dart';
 import 'app_card.dart';
@@ -61,10 +62,7 @@ class AppGroup extends StatelessWidget {
             title: title!,
             subtitle: subtitle,
             trailing: trailing,
-            padding: const EdgeInsets.only(
-              left: AppSpacing.xs,
-              bottom: AppSpacing.md,
-            ),
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
           ),
         AppCard(
           child: Column(
@@ -173,7 +171,7 @@ class AppGroupRow extends StatelessWidget {
           ] else if (showChevron && onTap != null) ...[
             const SizedBox(width: AppSpacing.sm),
             Icon(
-              Icons.chevron_right_rounded,
+              AppIcons.caretRight,
               size: 20,
               // Mais apagada que o texto de apoio: a seta é a peça menos
               // importante da linha e antes tinha o mesmo peso do subtítulo.

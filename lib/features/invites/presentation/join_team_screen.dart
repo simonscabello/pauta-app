@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -166,7 +167,7 @@ class _JoinTeamScreenState extends ConsumerState<JoinTeamScreen> {
             hintText: 'ABCDE-FGHIJ-KLMNO-PQRST',
             suffixIcon: IconButton(
               tooltip: 'Colar',
-              icon: const Icon(Icons.content_paste_rounded),
+              icon: const Icon(AppIcons.clipboard),
               onPressed: busy ? null : _pasteFromClipboard,
             ),
           ),
@@ -255,7 +256,7 @@ class _PreviewCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                 ),
                 child: Icon(
-                  Icons.groups_rounded,
+                  AppIcons.usersThree,
                   color: scheme.onPrimaryContainer,
                 ),
               ),

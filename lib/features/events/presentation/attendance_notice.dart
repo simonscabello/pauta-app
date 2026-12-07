@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_button_styles.dart';
@@ -41,7 +42,7 @@ class PendingAttendanceNotice extends ConsumerWidget {
     final yes = entry.answer!;
     return AppNotice(
       tone: AppTone.info,
-      icon: Icons.schedule_rounded,
+      icon: AppIcons.clock,
       title: service
           ? (yes ? 'Você confirmou presença' : 'Você avisou que surgiu um imprevisto')
           : (yes ? 'Você vai ao ensaio' : 'Você não vai ao ensaio'),

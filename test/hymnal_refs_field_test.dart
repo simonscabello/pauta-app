@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/features/songs/data/hymnal_repository.dart';
 import 'package:louvor_app/features/songs/domain/hymnal_models.dart';
 import 'package:louvor_app/features/songs/presentation/hymnal_refs_field.dart';
@@ -170,8 +171,8 @@ void main() {
     expect(gravadas, hasLength(2));
     expect(gravadas.where((r) => r.isPrimary).single.abbreviation, 'CC');
     // Com duas, a escolha de qual aparece na escala passa a existir.
-    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.star_outline_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.starFill), findsOneWidget);
+    expect(find.byIcon(AppIcons.star), findsOneWidget);
   });
 
   testWidgets('trocar a principal deixa exatamente uma marcada', (
@@ -196,7 +197,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.star_outline_rounded));
+    await tester.tap(find.byIcon(AppIcons.star));
     await tester.pumpAndSettle();
 
     expect(gravadas.where((r) => r.isPrimary).single.abbreviation, 'HCC');
@@ -222,7 +223,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithIcon(IconButton, Icons.close_rounded).first);
+    await tester.tap(find.widgetWithIcon(IconButton, AppIcons.x).first);
     await tester.pumpAndSettle();
 
     // Sem isto a lista ficaria sem nenhuma principal, e a escala não teria o

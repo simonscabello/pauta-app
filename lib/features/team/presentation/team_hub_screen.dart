@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/responsive/app_breakpoints.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/domain/person_fields.dart';
@@ -97,7 +98,7 @@ class TeamHubScreen extends ConsumerWidget {
                           TourTarget(
                             id: TourTargetIds.teamRepertoire,
                             child: AppGroupRow(
-                              icon: Icons.library_music_outlined,
+                              icon: AppIcons.musicNotes,
                               title: 'Repertório',
                               subtitle:
                                   'As músicas da equipe, com letra, cifra e tom',
@@ -108,7 +109,7 @@ class TeamHubScreen extends ConsumerWidget {
                           // é a equipe inteira, e quem sugeriu precisa ver o que
                           // aconteceu.
                           AppGroupRow(
-                            icon: Icons.lightbulb_outline_rounded,
+                            icon: AppIcons.lightbulb,
                             title: 'Sugestões',
                             subtitle: 'Músicas que a equipe pediu, e por quê',
                             trailing: canManage
@@ -119,7 +120,7 @@ class TeamHubScreen extends ConsumerWidget {
                           // Uso e Análise numa tela só, com duas abas.
                           if (canManage)
                             AppGroupRow(
-                              icon: Icons.insights_rounded,
+                              icon: AppIcons.chartLineUp,
                               title: 'Relatórios do repertório',
                               subtitle:
                                   'O que se repete, o que sumiu, o que foi cantado',
@@ -133,7 +134,7 @@ class TeamHubScreen extends ConsumerWidget {
                         title: 'Pessoas',
                         children: [
                           AppGroupRow(
-                            icon: Icons.people_outline_rounded,
+                            icon: AppIcons.users,
                             title: 'Integrantes',
                             subtitle:
                                 'Quem toca, canta e opera, e como falar com cada um',
@@ -150,14 +151,14 @@ class TeamHubScreen extends ConsumerWidget {
                           if (birthdays != null) birthdays,
                           if (canManage)
                             AppGroupRow(
-                              icon: Icons.music_note_outlined,
+                              icon: AppIcons.musicNote,
                               title: 'Funções',
                               subtitle: 'Vocal, instrumentos, multimídia e som',
                               onTap: () => context.push('/equipe/funcoes'),
                             ),
                           if (canManage)
                             AppGroupRow(
-                              icon: Icons.link_rounded,
+                              icon: AppIcons.link,
                               title: 'Convites',
                               subtitle:
                                   'Códigos para as pessoas entrarem na equipe',
@@ -175,34 +176,34 @@ class TeamHubScreen extends ConsumerWidget {
                           title: 'Escalas',
                           children: [
                             AppGroupRow(
-                              icon: Icons.church_outlined,
+                              icon: AppIcons.church,
                               title: 'Cultos da igreja',
                               subtitle: 'Os horários que se repetem toda semana',
                               onTap: () => context.push('/equipe/cultos'),
                             ),
                             AppGroupRow(
-                              icon: Icons.flag_outlined,
+                              icon: AppIcons.flag,
                               title: 'Momentos do culto',
                               subtitle:
                                   'Abertura, ofertas, Santa Ceia: os da sua igreja',
                               onTap: () => context.push('/equipe/momentos'),
                             ),
                             AppGroupRow(
-                              icon: Icons.rule_rounded,
+                              icon: AppIcons.listChecks,
                               title: 'Regras da escala',
                               subtitle:
                                   'Quem vai junto, quem não, e limites no mês',
                               onTap: () => context.push('/equipe/regras'),
                             ),
                             AppGroupRow(
-                              icon: Icons.event_busy_rounded,
+                              icon: AppIcons.calendarX,
                               title: 'Quem não pode',
                               subtitle: 'O mês e quem mais avisou que não podia',
                               onTap: () =>
                                   context.push('/equipe/indisponibilidade'),
                             ),
                             AppGroupRow(
-                              icon: Icons.balance_rounded,
+                              icon: AppIcons.scales,
                               title: 'Participação',
                               subtitle: 'Quem mais serviu, e em que função',
                               onTap: () =>
@@ -216,7 +217,7 @@ class TeamHubScreen extends ConsumerWidget {
                           title: 'Configurações',
                           children: [
                             AppGroupRow(
-                              icon: Icons.tune_rounded,
+                              icon: AppIcons.slidersHorizontal,
                               title: 'Dados da equipe',
                               subtitle: 'Nome e assistentes de IA',
                               onTap: () => context.push('/equipe/dados'),
@@ -271,7 +272,7 @@ AppGroupRow? _birthdayRow(
     if (!canManage || comData.isNotEmpty || !alguemPodePreencher) return null;
 
     return const AppGroupRow(
-      icon: Icons.cake_outlined,
+      icon: AppIcons.cake,
       title: 'Aniversários',
       subtitle: 'Ninguém informou a data ainda. Cada pessoa preenche '
           'a sua em Perfil → Meus dados.',
@@ -279,7 +280,7 @@ AppGroupRow? _birthdayRow(
   }
 
   return AppGroupRow(
-    icon: Icons.cake_outlined,
+    icon: AppIcons.cake,
     title: 'Aniversários',
     subtitle: birthdaySummary(proximos),
     onTap: () => showModalBottomSheet<void>(
@@ -309,7 +310,7 @@ class _CountWithChevron extends StatelessWidget {
         AppBadge(label: label, semanticsLabel: semanticsLabel),
         const SizedBox(width: AppSpacing.xs),
         Icon(
-          Icons.chevron_right_rounded,
+          AppIcons.caretRight,
           size: 20,
           color: Theme.of(context)
               .colorScheme
@@ -470,7 +471,7 @@ class _SuggestionCountBadge extends ConsumerWidget {
           const SizedBox(width: AppSpacing.xs),
         ],
         Icon(
-          Icons.chevron_right_rounded,
+          AppIcons.caretRight,
           size: 20,
           color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
         ),

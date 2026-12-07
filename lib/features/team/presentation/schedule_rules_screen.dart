@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
@@ -36,7 +37,7 @@ class ScheduleRulesScreen extends ConsumerWidget {
 
     final nova = AppPrimaryAction(
       label: 'Nova regra',
-      icon: Icons.add_rounded,
+      icon: AppIcons.plus,
       onPressed: () => _openEditor(context, ref),
     );
 
@@ -78,7 +79,7 @@ class ScheduleRulesScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.lg),
                 if (list.isEmpty)
                   AppEmptyState(
-                    icon: Icons.rule_rounded,
+                    icon: AppIcons.listChecks,
                     title: 'Nenhuma regra ainda',
                     message: 'Exemplos: duas vozes que não cantam juntas, '
                         'quem está aprendendo e só vai com outra pessoa, ou '
@@ -95,7 +96,7 @@ class ScheduleRulesScreen extends ConsumerWidget {
                           title: rule.people,
                           subtitle: rule.description,
                           trailing: Icon(
-                            Icons.delete_outline_rounded,
+                            AppIcons.trash,
                             color: theme.colorScheme.onSurfaceVariant,
                             semanticLabel: 'Apagar',
                           ),
@@ -148,9 +149,9 @@ class ScheduleRulesScreen extends ConsumerWidget {
 }
 
 IconData _iconOf(ScheduleRuleKind kind) => switch (kind) {
-      ScheduleRuleKind.together => Icons.people_alt_outlined,
-      ScheduleRuleKind.apart => Icons.call_split_rounded,
-      ScheduleRuleKind.maxPerMonth => Icons.event_repeat_rounded,
+      ScheduleRuleKind.together => AppIcons.users,
+      ScheduleRuleKind.apart => AppIcons.arrowsSplit,
+      ScheduleRuleKind.maxPerMonth => AppIcons.repeat,
     };
 
 class _RuleEditorSheet extends ConsumerStatefulWidget {
@@ -294,7 +295,7 @@ class _RuleEditorSheetState extends ConsumerState<_RuleEditorSheet> {
               label: 'Quem',
               value: _first?.displayName,
               placeholder: 'Escolher pessoa',
-              icon: Icons.person_outline_rounded,
+              icon: AppIcons.user,
               enabled: members != null,
               onTap: () => _pick(people, second: false),
             ),
@@ -304,7 +305,7 @@ class _RuleEditorSheetState extends ConsumerState<_RuleEditorSheet> {
                 label: 'Com quem',
                 value: _second?.displayName,
                 placeholder: 'Escolher pessoa',
-                icon: Icons.person_outline_rounded,
+                icon: AppIcons.user,
                 enabled: members != null,
                 onTap: () => _pick(people, second: true),
               )
@@ -312,7 +313,7 @@ class _RuleEditorSheetState extends ConsumerState<_RuleEditorSheet> {
               AppPickerField(
                 label: 'No máximo',
                 value: _max == 1 ? '1 escala no mês' : '$_max escalas no mês',
-                icon: Icons.event_repeat_rounded,
+                icon: AppIcons.repeat,
                 onTap: _pickMax,
               ),
             if (_error != null) ...[

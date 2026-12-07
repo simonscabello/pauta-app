@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../features/events/domain/event_models.dart';
 import 'position_icon.dart';
@@ -42,7 +43,7 @@ class YouHighlight extends StatelessWidget {
     final single = positionNames.length == 1 ? positionNames.first : null;
 
     final Widget marker = single == null
-        ? Icon(Icons.star_rounded, size: 15, color: ink)
+        ? Icon(AppIcons.starFill, size: 15, color: ink)
         : PositionIcon(single, size: 13, color: ink);
 
     // O rótulo na tela é curto ("VOCÊ: Bateria") porque cabe numa linha de

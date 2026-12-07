@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -77,7 +78,7 @@ class TeamEventTile extends StatelessWidget {
     final chevron = Padding(
       padding: const EdgeInsets.only(top: AppSpacing.sm, right: 4),
       child: Icon(
-        Icons.chevron_right_rounded,
+        AppIcons.caretRight,
         size: 20,
         color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
       ),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/date/civil_date.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_avatar.dart';
@@ -384,7 +385,7 @@ class _SuggestionDetailScreenState
           );
           _songIdCriado = song.id;
           ref.invalidate(songCatalogProvider);
-          ref.invalidate(learningSongsProvider(widget.teamId));
+          ref.invalidate(myLearningSongsProvider);
         }
         await sugestoes.accept(widget.teamId, s.id, songId: _songIdCriado!);
       },
@@ -625,7 +626,7 @@ class _Body extends StatelessWidget {
               const AppBadge(
                 label: 'Aceita',
                 tone: AppTone.success,
-                icon: Icons.check_circle_outline_rounded,
+                icon: AppIcons.checkCircle,
               ),
             if (s.status == SuggestionStatus.declined)
               const AppBadge(label: 'Recusada', tone: AppTone.neutral),
@@ -634,8 +635,8 @@ class _Body extends StatelessWidget {
           lines: [
             DetailMetaLine(
               icon: s.isForRepertoire
-                  ? Icons.library_music_outlined
-                  : Icons.event_rounded,
+                  ? AppIcons.musicNotes
+                  : AppIcons.calendarBlank,
               text: s.isForRepertoire
                   ? 'Para o repertório'
                   : 'Para ${_dataLonga(s.targetDate!)}',
@@ -652,7 +653,7 @@ class _Body extends StatelessWidget {
           AppGroup(
             children: [
               AppGroupRow(
-                icon: Icons.library_music_outlined,
+                icon: AppIcons.musicNotes,
                 title: 'Ver no repertório',
                 subtitle: s.inRepertoire
                     ? 'Tom, cifra e letra da equipe'
@@ -781,7 +782,7 @@ class _Body extends StatelessWidget {
         Align(
           child: TextButton.icon(
             onPressed: onReopen,
-            icon: const Icon(Icons.undo_rounded),
+            icon: const Icon(AppIcons.arrowCounterClockwise),
             label: const Text('Reabrir'),
           ),
         ),
@@ -792,7 +793,7 @@ class _Body extends StatelessWidget {
     if (suggestion.isExpiredOn(today())) {
       return const [
         AppNotice(
-          icon: Icons.event_busy_rounded,
+          icon: AppIcons.calendarX,
           message: 'O dia desta sugestão já passou, e ela ficou sem resposta.',
         ),
       ];
@@ -814,7 +815,7 @@ class _Body extends StatelessWidget {
       return [
         FilledButton.icon(
           onPressed: () => onAcceptIntoSchedule!(escala),
-          icon: const Icon(Icons.playlist_add_check_rounded),
+          icon: const Icon(AppIcons.listChecks),
           label: Text('Adicionar ao culto de $dia'),
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -840,7 +841,7 @@ class _Body extends StatelessWidget {
       // decisões opostas é como se toca na errada.
       FilledButton.icon(
         onPressed: onAccept,
-        icon: const Icon(Icons.check_rounded),
+        icon: const Icon(AppIcons.check),
         label: const Text('Aceitar sugestão'),
       ),
       const SizedBox(height: AppSpacing.xs),
@@ -943,12 +944,12 @@ class _AddFromSpotifySheetState extends State<_AddFromSpotifySheet> {
             AppCard(
               padding: EdgeInsets.zero,
               child: ListTile(
-                leading: Icon(Icons.headphones_rounded, color: scheme.primary),
+                leading: Icon(AppIcons.headphones, color: scheme.primary),
                 title: Text(s.title),
                 subtitle: Text(s.artist!),
                 trailing: IconButton(
                   tooltip: 'Ouvir no Spotify',
-                  icon: const Icon(Icons.open_in_new_rounded),
+                  icon: const Icon(AppIcons.arrowSquareOut),
                   onPressed: () => openExternalLink(context, s.spotifyUrl!),
                 ),
               ),
@@ -969,7 +970,7 @@ class _AddFromSpotifySheetState extends State<_AddFromSpotifySheet> {
               onPressed: () => Navigator.of(context).pop(
                 _SpotifyConfirmed(isNew: _isNew, themes: _themes),
               ),
-              icon: const Icon(Icons.check_rounded),
+              icon: const Icon(AppIcons.check),
               label: const Text('Adicionar e aceitar'),
             ),
             const SizedBox(height: AppSpacing.xs),

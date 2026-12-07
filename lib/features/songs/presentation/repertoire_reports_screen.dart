@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
 import '../../../shared/widgets/app_content_width.dart';
@@ -58,12 +59,12 @@ class _RepertoireReportsScreenState extends State<RepertoireReportsScreen> {
                     AppChoice(
                       value: RepertoireReport.health,
                       label: 'Análise',
-                      icon: Icons.insights_rounded,
+                      icon: AppIcons.chartLineUp,
                     ),
                     AppChoice(
                       value: RepertoireReport.usage,
                       label: 'Uso',
-                      icon: Icons.history_rounded,
+                      icon: AppIcons.clockCounterClockwise,
                     ),
                   ],
                 ),

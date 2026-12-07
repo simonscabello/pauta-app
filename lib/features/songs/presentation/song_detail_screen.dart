@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_badge.dart';
@@ -58,7 +59,7 @@ class SongDetailScreen extends ConsumerWidget {
           if (canManage)
             IconButton(
               tooltip: 'Editar',
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(AppIcons.pencilSimple),
               onPressed: () => context.push(
                 '/equipe/musicas/$songId/editar',
                 extra: song.valueOrNull,
@@ -151,7 +152,7 @@ class SongDetailScreen extends ConsumerWidget {
           );
       ref.invalidate(songProvider((teamId: teamId, songId: songId)));
       ref.invalidate(songCatalogProvider);
-      ref.invalidate(learningSongsProvider(teamId));
+      ref.invalidate(myLearningSongsProvider);
       if (context.mounted) {
         showAppSnackBar(
           context,
@@ -202,7 +203,7 @@ class SongDetailScreen extends ConsumerWidget {
     }
 
     ref.invalidate(songCatalogProvider);
-    ref.invalidate(learningSongsProvider(teamId));
+    ref.invalidate(myLearningSongsProvider);
     // A análise conta as ativas e as que nunca entraram em escala — esta era
     // uma delas.
     ref.invalidate(repertoireHealthProvider(teamId));
@@ -427,7 +428,7 @@ class _Facts extends StatelessWidget {
     final facts = [
       if (hasKey || hasRecording)
         AppFact(
-          icon: Icons.piano_rounded,
+          icon: AppIcons.pianoKeys,
           label: hasKey ? 'Tom' : 'Tom da gravação',
           value: hasKey ? song.defaultKey!.trim() : song.originalKey!.trim(),
           // Anotação antiga ("G (capo 2)") quebra em duas linhas em vez de
@@ -436,19 +437,19 @@ class _Facts extends StatelessWidget {
         ),
       if (hasKind)
         AppFact(
-          icon: Icons.library_music_outlined,
+          icon: AppIcons.musicNotes,
           label: 'Tipo',
           value: kindLabel(song.kind),
         ),
       if (pace.isNotEmpty)
         AppFact(
-          icon: Icons.speed_rounded,
+          icon: AppIcons.gauge,
           label: 'Andamento',
           value: pace.join(' · '),
         ),
       if (song.durationSeconds case final seconds?)
         AppFact(
-          icon: Icons.timer_outlined,
+          icon: AppIcons.timer,
           label: 'Duração',
           value: formatDuration(seconds),
         ),
@@ -476,11 +477,9 @@ class _Preparation extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // O recuo de 4 é o do `AppGroup` ("Uso nas escalas", mais abaixo):
-        // os títulos da tela alinham entre si.
         const SectionHeader(
           title: 'Preparação',
-          padding: EdgeInsets.only(left: AppSpacing.xs, bottom: AppSpacing.sm),
+          padding: EdgeInsets.only(bottom: AppSpacing.sm),
         ),
         SongResourceGrid(
           resources: songResources(
@@ -560,10 +559,7 @@ class _LyricsPreview extends StatelessWidget {
             // a fonte do sistema aumentada ela empurrava o título para fora. O
             // título é uma palavra curta; o link fica com o resto da linha.
             Padding(
-              padding: const EdgeInsets.only(
-                left: AppSpacing.xs,
-                bottom: AppSpacing.xs,
-              ),
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
               child: Row(
                 children: [
                   Semantics(
@@ -584,7 +580,7 @@ class _LyricsPreview extends StatelessWidget {
                               ),
                               iconAlignment: IconAlignment.end,
                               icon: const Icon(
-                                Icons.chevron_right_rounded,
+                                AppIcons.caretRight,
                                 size: 18,
                               ),
                               label: const Text(
@@ -660,7 +656,7 @@ class _SongHistorySection extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.all(2),
             child: Icon(
-              Icons.info_outline_rounded,
+              AppIcons.info,
               size: 18,
               color: theme.colorScheme.onSurfaceVariant,
             ),

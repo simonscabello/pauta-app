@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
@@ -170,7 +171,7 @@ class _EventReviewScreenState extends ConsumerState<EventReviewScreen>
       return Scaffold(
         appBar: appBar,
         body: const AppEmptyState(
-          icon: Icons.thermostat_outlined,
+          icon: AppIcons.thermometer,
           title: 'Ainda não dá para avaliar',
           message: 'A avaliação abre depois que o culto começa.',
         ),

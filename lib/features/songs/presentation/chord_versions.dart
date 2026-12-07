@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_options_sheet.dart';
@@ -53,13 +54,13 @@ Future<({String? versionId, Song song})?> showChordVersionPicker(
           const AppOption(
             value: _editVersion,
             label: 'Editar esta versão',
-            icon: Icons.edit_outlined,
+            icon: AppIcons.pencilSimple,
           ),
         const AppOption(
           value: _newVersion,
           label: 'Nova versão a partir desta',
           subtitle: 'A original continua como está',
-          icon: Icons.add_rounded,
+          icon: AppIcons.plus,
         ),
       ],
     ],
@@ -261,7 +262,7 @@ class _ChordVersionFormScreenState
               style: TextButton.styleFrom(
                 foregroundColor: Theme.of(context).colorScheme.error,
               ),
-              icon: const Icon(Icons.delete_outline_rounded),
+              icon: const Icon(AppIcons.trash),
               label: const Text('Apagar versão'),
             ),
           ),

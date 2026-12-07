@@ -5,6 +5,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/date/civil_date.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_picker_field.dart';
@@ -284,7 +285,7 @@ class _TeamEventFormScreenState extends ConsumerState<TeamEventFormScreen>
               // o texto do valor abria o seletor, e a borda e o ícone não
               // respondiam.
               AppPickerField(
-                icon: Icons.event_rounded,
+                icon: AppIcons.calendarBlank,
                 label: 'Data',
                 value: capitalizeWeekday(
                   '${_diaDaSemana(_date)}, ${_date.day} de ${_mes(_date)}',
@@ -293,14 +294,14 @@ class _TeamEventFormScreenState extends ConsumerState<TeamEventFormScreen>
               ),
               const SizedBox(height: AppSpacing.lg),
               AppPickerField(
-                icon: Icons.schedule_rounded,
+                icon: AppIcons.clock,
                 label: 'Começa às',
                 value: _hhmm(_startsAt),
                 onTap: () => _escolherHora(inicio: true),
               ),
               const SizedBox(height: AppSpacing.lg),
               AppPickerField(
-                icon: Icons.schedule_outlined,
+                icon: AppIcons.clock,
                 label: 'Termina às',
                 // A ausência é dita, e não deixada em branco: churrasco sem
                 // hora para acabar é o normal, e um campo vazio pareceria

@@ -1,7 +1,7 @@
 name: louvor_app
 description: Pauta - sua equipe no mesmo ritmo
 publish_to: "none"
-version: 0.59.0+76
+version: 0.60.0+77
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -38,7 +38,7 @@ dependencies:
   package_info_plus: ^9.0.1
   # Icones das funcoes (violao, bateria, mesa de som). O Material Icons do
   # Flutter nao tem instrumentos: so mic, piano e music_note. A fonte vai
-  # empacotada no APK, sem download em runtime -- mesma razao da Plus Jakarta.
+  # empacotada no APK, sem download em runtime -- mesma razao da Nunito.
   # A 10.x nao compila neste SDK: ela estende `IconData`, que virou
   # `final class` no Flutter novo. So a 11.x corrigiu.
   font_awesome_flutter: ^11.0.0
@@ -107,9 +107,33 @@ flutter:
   # era baixada de fonts.gstatic.com na primeira execucao: o app dependia de um
   # segundo servidor alem da API e, em rede ruim, a primeira renderizacao caia
   # para a fonte do sistema -- a identidade visual degradava em silencio.
-  # Plus Jakarta Sans e licenciada sob a SIL Open Font License, que permite
-  # a distribuicao junto do aplicativo.
   fonts:
+    # Nunito: o texto do app. Plus Jakarta Sans: a logo, e a reserva para o
+    # que a Nunito não tem (a seta "→"). As duas sob a SIL Open Font License.
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Nunito-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Nunito-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Nunito-Bold.ttf
+          weight: 700
+    # Icones do app (Phosphor, licenca MIT), lidos por
+    # lib/core/theme/app_icons.dart. Copiados do pacote phosphor_flutter 2.1.0
+    # em vez de depender dele: o codigo Dart do pacote estende `IconData`,
+    # que e `final` no Flutter 3.44, e nao compila; e o pacote ainda traria
+    # tres pesos sem uso (1,5 MB).
+    - family: PhosphorRegular
+      fonts:
+        - asset: assets/fonts/Phosphor-Regular.ttf
+    - family: PhosphorFill
+      fonts:
+        - asset: assets/fonts/Phosphor-Fill.ttf
+    - family: PhosphorDuotone
+      fonts:
+        - asset: assets/fonts/Phosphor-Duotone.ttf
     - family: PlusJakartaSans
       fonts:
         - asset: assets/fonts/PlusJakartaSans-Regular.ttf

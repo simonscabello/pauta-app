@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_button_styles.dart';
@@ -147,7 +148,7 @@ class _EventSuggestionsBandState extends ConsumerState<EventSuggestionsBand> {
             ),
             for (final service in free)
               ListTile(
-                leading: const Icon(Icons.church_outlined),
+                leading: const Icon(AppIcons.church),
                 title: Text(service.label),
                 onTap: () => Navigator.of(sheet).pop(service),
               ),
@@ -220,7 +221,7 @@ class _EventSuggestionsBandState extends ConsumerState<EventSuggestionsBand> {
             onTap: () => setState(() => _expanded = !expanded),
             child: Row(
               children: [
-                const Icon(Icons.lightbulb_outline_rounded, size: 20),
+                const Icon(AppIcons.lightbulb, size: 20),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
@@ -228,7 +229,7 @@ class _EventSuggestionsBandState extends ConsumerState<EventSuggestionsBand> {
                     style: theme.textTheme.titleSmall,
                   ),
                 ),
-                Icon(expanded ? Icons.expand_less : Icons.expand_more),
+                Icon(expanded ? AppIcons.caretUp : AppIcons.caretDown),
               ],
             ),
           ),
@@ -340,7 +341,7 @@ class _SuggestionRow extends StatelessWidget {
                 FilledButton.tonalIcon(
                   style: AppButtonStyles.compact,
                   onPressed: onRegister,
-                  icon: const Icon(Icons.add_rounded, size: 18),
+                  icon: const Icon(AppIcons.plus, size: 18),
                   label: const Text('Cadastrar no repertório'),
                 )
               else if (alreadyInSetlist)
@@ -354,7 +355,7 @@ class _SuggestionRow extends StatelessWidget {
                 FilledButton.tonalIcon(
                   style: AppButtonStyles.compact,
                   onPressed: onAdd,
-                  icon: const Icon(Icons.playlist_add_rounded, size: 18),
+                  icon: const Icon(AppIcons.listPlus, size: 18),
                   label: const Text('Adicionar ao culto'),
                 ),
             ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/date/civil_date.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_month_grid.dart';
@@ -107,7 +108,7 @@ class AgendaCalendar extends StatelessWidget {
                 onPressed: () => onMonthChanged(
                   DateTime(month.year, month.month - 1),
                 ),
-                icon: const Icon(Icons.chevron_left_rounded),
+                icon: const Icon(AppIcons.caretLeft),
               ),
               Expanded(
                 child: Text(
@@ -121,7 +122,7 @@ class AgendaCalendar extends StatelessWidget {
                 onPressed: () => onMonthChanged(
                   DateTime(month.year, month.month + 1),
                 ),
-                icon: const Icon(Icons.chevron_right_rounded),
+                icon: const Icon(AppIcons.caretRight),
               ),
               // No cabeçalho, e não na legenda: ao lado de "Com compromisso"
               // e "Hoje" um terceiro botão espremia a legenda numa coluna de
@@ -134,8 +135,8 @@ class AgendaCalendar extends StatelessWidget {
                   onPressed: onToggleCollapsed,
                   icon: Icon(
                     collapsed
-                        ? Icons.unfold_more_rounded
-                        : Icons.unfold_less_rounded,
+                        ? AppIcons.caretUpDown
+                        : AppIcons.arrowsInLineVertical,
                   ),
                 ),
             ],

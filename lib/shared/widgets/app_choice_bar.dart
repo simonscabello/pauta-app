@@ -76,7 +76,7 @@ class AppChoiceBar<T> extends StatelessWidget {
       padding: const EdgeInsets.all(_barPadding),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       ),
       child: Row(
         mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
@@ -198,13 +198,14 @@ class _Segment<T> extends StatelessWidget {
         curve: AppMotion.standard,
         decoration: BoxDecoration(
           color: selected ? scheme.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+          // O raio de fora menos o respiro da barra: os cantos correm juntos.
+          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
         ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
             child: Container(
               constraints: const BoxConstraints(minHeight: 40),
               padding: EdgeInsets.symmetric(

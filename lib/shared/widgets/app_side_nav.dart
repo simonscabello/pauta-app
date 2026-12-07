@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/responsive/app_breakpoints.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_status_colors.dart';
 import 'app_avatar.dart';
@@ -248,7 +249,7 @@ class _Header extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             Row(
               children: [
-                Icon(Icons.groups_rounded, size: 14, color: scheme.primary),
+                Icon(AppIcons.usersThree, size: 14, color: scheme.primary),
                 const SizedBox(width: 5),
                 Flexible(
                   child: Text(
@@ -322,7 +323,7 @@ class _TeamSwitcher extends StatelessWidget {
                 ),
               ),
               Icon(
-                Icons.unfold_more_rounded,
+                AppIcons.caretUpDown,
                 size: 16,
                 color: scheme.onSurfaceVariant,
               ),
@@ -367,7 +368,9 @@ class _NavItem extends StatelessWidget {
           // Recolhida, a barra só tem o ícone: o número vai nele.
           isLabelVisible: !expanded && (destination.badge ?? 0) > 0,
           label: Text('${destination.badge ?? 0}'),
-          child: Icon(
+          // `PhosphorIcon` e não `Icon`: o ícone escolhido é duotone, de duas
+          // camadas, e o `Icon` desenharia só a primeira.
+          child: AppIcon(
             selected ? destination.selectedIcon : destination.icon,
             size: 21,
             color:
@@ -466,7 +469,7 @@ class _UserFooter extends StatelessWidget {
       message: 'Sair da conta',
       child: IconButton(
         onPressed: onLogout,
-        icon: Icon(Icons.logout_rounded, size: 20, color: danger),
+        icon: Icon(AppIcons.signOut, size: 20, color: danger),
       ),
     );
 

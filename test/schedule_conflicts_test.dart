@@ -108,4 +108,37 @@ void main() {
       );
     });
   });
+
+  test('dias com escala publicada: cada culto, no fuso, sem rascunho', () {
+    final vigilia = Event.fromJson({
+      ...{
+        'id': 'v',
+        'teamId': 't1',
+        'startsAt': '2026-12-31T23:00:00.000Z',
+        'status': 'PUBLISHED',
+        'timezone': 'America/Sao_Paulo',
+        'assignments': const [],
+        'songs': const [],
+      },
+      'services': [
+        {'id': 's1', 'label': 'Vigília', 'startsAt': '2026-12-31T23:00:00.000Z'},
+        // 01:00 do dia 1º em São Paulo.
+        {'id': 's2', 'label': 'Virada', 'startsAt': '2027-01-01T04:00:00.000Z'},
+      ],
+    });
+    final rascunho = Event.fromJson({
+      'id': 'r',
+      'teamId': 't1',
+      'startsAt': '2027-01-10T12:00:00.000Z',
+      'status': 'DRAFT',
+      'timezone': 'America/Sao_Paulo',
+      'assignments': const [],
+      'services': const [],
+      'songs': const [],
+    });
+    expect(
+      publishedDaysFor([vigilia, rascunho, _event(id: 'n', startsAt: '2027-01-04T00:30:00.000Z')]),
+      {DateTime(2026, 12, 31), DateTime(2027, 1, 1), DateTime(2027, 1, 3)},
+    );
+  });
 }

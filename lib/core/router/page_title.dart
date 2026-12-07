@@ -17,6 +17,7 @@ String pageTitleFor(String path) {
     ['desbloquear'] => 'Desbloquear',
     ['trocar-senha'] => 'Trocar senha',
     ['diagnostico'] => 'Diagnóstico de conexão',
+    ['componentes'] => 'Componentes',
     ['convite'] => 'Entrar numa equipe',
     ['inicio'] || ['home'] => 'Início',
     ['agenda'] => 'Agenda',

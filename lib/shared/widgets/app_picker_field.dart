@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 
 /// Um campo de formulário que abre um seletor: data, hora, tom, gênero.
@@ -71,9 +72,9 @@ class AppPickerField extends StatelessWidget {
                 ? IconButton(
                     tooltip: clearTooltip,
                     onPressed: enabled ? onClear : null,
-                    icon: const Icon(Icons.close_rounded, size: 20),
+                    icon: const Icon(AppIcons.x, size: 20),
                   )
-                : const Icon(Icons.unfold_more_rounded),
+                : const Icon(AppIcons.caretUpDown),
           ),
           child: Text(
             text,

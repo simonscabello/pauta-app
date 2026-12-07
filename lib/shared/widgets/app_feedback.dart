@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/responsive/app_breakpoints.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_status_colors.dart';
 
@@ -24,10 +25,10 @@ void showAppSnackBar(
   final palette = AppStatusColors.of(context).resolve(tone, scheme);
 
   final icon = switch (tone) {
-    AppTone.success => Icons.check_circle_rounded,
-    AppTone.warning => Icons.warning_amber_rounded,
-    AppTone.danger => Icons.error_rounded,
-    AppTone.info || AppTone.neutral || AppTone.primary => Icons.info_rounded,
+    AppTone.success => AppIcons.checkCircleFill,
+    AppTone.warning => AppIcons.warning,
+    AppTone.danger => AppIcons.warningCircleFill,
+    AppTone.info || AppTone.neutral || AppTone.primary => AppIcons.infoFill,
   };
 
   ScaffoldMessenger.of(context)

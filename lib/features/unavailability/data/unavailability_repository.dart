@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../home/domain/availability_shortcut.dart';
 import '../domain/unavailability_models.dart';
 
 class UnavailabilityRepository {
@@ -18,6 +19,17 @@ class UnavailabilityRepository {
       return response.data!
           .map((e) => Unavailability.fromJson(e as Map<String, dynamic>))
           .toList();
+    });
+  }
+
+  /// O mês que vem de quem pergunta: os dias que avisou e os que já têm
+  /// escala publicada.
+  Future<AvailabilityMonth> myNextMonth(String teamId) {
+    return _guard(() async {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/teams/$teamId/unavailabilities/me/month',
+      );
+      return availabilityMonthFromJson(response.data!);
     });
   }
 
@@ -110,6 +122,12 @@ final myUnavailabilityProvider =
     FutureProvider.autoDispose.family<List<Unavailability>, String>(
   (ref, teamId) =>
       ref.watch(unavailabilityRepositoryProvider).listMine(teamId),
+);
+
+final myAvailabilityMonthProvider =
+    FutureProvider.autoDispose.family<AvailabilityMonth, String>(
+  (ref, teamId) =>
+      ref.watch(unavailabilityRepositoryProvider).myNextMonth(teamId),
 );
 
 /// Um mês civil de uma equipe. A chave é o mês, e não um intervalo livre:

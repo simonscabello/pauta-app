@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_hero_card.dart';
 import '../../../shared/widgets/position_icon.dart';
+import '../../events/application/attendance_queue.dart';
 import '../../events/domain/event_datetime.dart';
 import '../../events/domain/event_models.dart';
+import '../../events/presentation/event_detail_screen.dart';
 import '../../events/presentation/event_schedule_facts.dart';
+import '../../team/domain/position_visuals.dart';
 import '../domain/home_summary.dart';
 
 /// A sobrancelha da manchete: "HOJE · MINHA PRÓXIMA ESCALA".
@@ -20,6 +25,9 @@ String heroEyebrow({required int? daysAway, required bool isDraft}) {
   final parts = [
     if (daysAway == 0) 'HOJE',
     if (daysAway == 1) 'AMANHÃ',
+    // Até um mês: além disso a contagem não ajuda a se preparar.
+    if (daysAway != null && daysAway >= 2 && daysAway <= 30)
+      'EM $daysAway DIAS',
     'MINHA PRÓXIMA ESCALA',
     if (isDraft) 'RASCUNHO',
   ];
@@ -84,127 +92,272 @@ class MyNextScheduleCard extends StatelessWidget {
     final timezone =
         event.timezone.isEmpty ? 'America/Sao_Paulo' : event.timezone;
     final facts = ScheduleFacts.of(event, timezone);
-    final songs = _songsLabel(event);
-    final rehearsal = _rehearsalLabel(event, timezone);
+    final songs = _songsValue(event);
+    final rehearsal = _rehearsalValue(event, timezone);
+    final pattern = {
+      for (final name in positions) PositionVisuals.lineIcon(name),
+    }.toList();
 
     return AppHeroCard(
       onTap: () => context.push('/agenda/${event.id}'),
+      patternIcons: pattern,
+      padding: EdgeInsets.zero,
+      // Duas partes: em cima o que se lê primeiro (quando, e o que você faz);
+      // embaixo, separados por um fio, os detalhes para se preparar.
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  heroEyebrow(daysAway: daysAway, isDraft: event.isDraft),
-                  style: AppTypography.eyebrow(context).copyWith(
-                    color: AppColors.onHeroVariant,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              AppSpacing.xl,
+              AppSpacing.xl,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        heroEyebrow(daysAway: daysAway, isDraft: event.isDraft),
+                        style: AppTypography.eyebrow(context).copyWith(
+                          color: AppColors.onHeroVariant,
+                        ),
+                      ),
+                    ),
+                    // A seta diz que o cartão abre a escala.
+                    const Icon(
+                      AppIcons.caretRight,
+                      size: 22,
+                      color: AppColors.onHeroVariant,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  heroDateText(
+                    context,
+                    formatEventWeekdayDate(event.startsAt, timezone),
                   ),
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    color: AppColors.onHero,
+                  ),
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              // A seta diz que o cartão abre a escala. Era um botão "Ver
-              // escala" no pé da manchete: uma segunda porta para o mesmo
-              // lugar, com ~68px de altura, num cartão que já é todo tocável.
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 22,
-                color: AppColors.onHeroVariant,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            heroDateText(
-              context,
-              formatEventWeekdayDate(event.startsAt, timezone),
-            ),
-            style: theme.textTheme.displaySmall?.copyWith(
-              color: AppColors.onHero,
-            ),
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
-          ),
-          if (event.hasTitle) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              event.title!,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: AppColors.onHeroVariant,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-          const SizedBox(height: AppSpacing.lg),
-          _MyPositions(positions: positions),
-          const SizedBox(height: AppSpacing.md),
-          // Em `Wrap` e não em `Row`: com a fonte do sistema aumentada, ou num
-          // culto com três horários, os blocos não cabem lado a lado e
-          // precisam empilhar em vez de espremer.
-          Wrap(
-            spacing: AppSpacing.xl,
-            runSpacing: AppSpacing.md,
-            crossAxisAlignment: WrapCrossAlignment.start,
-            children: [
-              _Fact(
-                icon: Icons.schedule_rounded,
-                label: facts.times,
-                detail: rehearsal,
-              ),
-              if (songs != null)
-                _Fact(icon: Icons.music_note_rounded, label: songs),
-              if (needsAnswer)
-                const _Fact(
-                  icon: Icons.how_to_reg_outlined,
-                  label: 'Falta confirmar presença',
+                if (event.hasTitle) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    event.title!,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: AppColors.onHeroVariant,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                // Onde você entra, em lima: a cor de contraste da marca vai
+                // para o que é só seu.
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final name in positions) _RoleChip(name: name),
+                  ],
                 ),
-            ],
+              ],
+            ),
           ),
-          if (sameDay.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.lg),
-            _AlsoThisDay(entries: sameDay),
-          ],
-          if (following != null) ...[
-            const SizedBox(height: AppSpacing.lg),
-            _AfterThis(event: following!),
-          ],
+          const HeroDivider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              AppSpacing.lg,
+              AppSpacing.xl,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _Fact(
+                        label: event.services.length > 1 ? 'Cultos' : 'Culto',
+                        value: facts.times.replaceAll(' · ', '\n'),
+                      ),
+                    ),
+                    if (rehearsal != null)
+                      Expanded(child: _Fact(label: 'Ensaio', value: rehearsal)),
+                    if (songs != null)
+                      Expanded(child: _Fact(label: 'Músicas', value: songs)),
+                  ],
+                ),
+                if (sameDay.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _AlsoThisDay(entries: sameDay),
+                ],
+                if (following != null || needsAnswer) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  const HeroDivider(),
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: following == null
+                            ? const SizedBox.shrink()
+                            : _AfterThis(event: following!),
+                      ),
+                      if (needsAnswer) ...[
+                        const SizedBox(width: AppSpacing.md),
+                        _ConfirmButton(eventId: event.id),
+                      ],
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  /// "5 músicas", "Músicas a definir", ou nada quando o app não sabe.
-  static String? _songsLabel(Event event) {
+  /// "5", "A definir", "Na hora", ou nada quando o app não sabe.
+  static String? _songsValue(Event event) {
     // A escala em que as músicas saem no culto não tem nada a definir: dizer
     // que tem transformaria o combinado da equipe em cobrança na primeira tela
     // que a pessoa abre.
-    if (event.isRepertoireOnTheFly) return 'Repertório na hora';
+    if (event.isRepertoireOnTheFly) return 'Na hora';
 
     final count = scheduleSongCount(event);
     return switch (count) {
       null => null,
-      0 => 'Músicas a definir',
-      1 => '1 música',
-      _ => '$count músicas',
+      0 => 'A definir',
+      _ => '$count',
     };
   }
 
-  /// "Ensaio sábado · 19:30". Nulo quando não há ensaio — e a linha some.
+  /// "sábado · 19:30", ou "No dia · 19:30". Nulo quando não há ensaio — e a
+  /// coluna some.
   ///
   /// A ausência de ensaio é dita na agenda ("Sem ensaio") porque lá a linha
   /// pertence à escala e quem a recebe precisa saber que não haverá. Aqui a
-  /// pergunta é outra — "o que eu preciso fazer?" —, e uma linha para dizer
-  /// que não há nada a fazer é linha gasta.
-  static String? _rehearsalLabel(Event event, String timezone) {
+  /// pergunta é outra — "o que eu preciso fazer?" —, e uma coluna para dizer
+  /// que não há nada a fazer é espaço gasto.
+  static String? _rehearsalValue(Event event, String timezone) {
     final rehearsalAt = event.rehearsalAt;
     if (rehearsalAt == null) return null;
 
     final time = formatEventTime(rehearsalAt, timezone);
     if (isSameLocalDay(rehearsalAt, event.startsAt, timezone)) {
-      return 'Ensaio às $time';
+      return 'No dia\n$time';
     }
-    return 'Ensaio ${formatEventWeekdayName(rehearsalAt, timezone)} · $time';
+    final day = formatEventWeekdayName(rehearsalAt, timezone);
+    return '${day[0].toUpperCase()}${day.substring(1)}\n$time';
+  }
+}
+
+/// A função da pessoa, num selo lima.
+class _RoleChip extends StatelessWidget {
+  const _RoleChip({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs + 2,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.brandLime,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PositionIcon(name, size: 14, color: AppColors.brandInk),
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(
+            child: Text(
+              name,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: AppColors.brandInk,
+                    fontWeight: FontWeight.w700,
+                  ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Confirmo" direto na manchete, para quem ainda não respondeu.
+///
+/// O mesmo caminho da tela da escala ([respondToService]): sem rede, a
+/// resposta espera a conexão, e aí o botão dá lugar a "Confirmado".
+class _ConfirmButton extends ConsumerStatefulWidget {
+  const _ConfirmButton({required this.eventId});
+
+  final String eventId;
+
+  @override
+  ConsumerState<_ConfirmButton> createState() => _ConfirmButtonState();
+}
+
+class _ConfirmButtonState extends ConsumerState<_ConfirmButton> {
+  bool _sending = false;
+
+  Future<void> _confirm() async {
+    setState(() => _sending = true);
+    try {
+      await respondToService(context, ref, widget.eventId, true);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final key = (widget.eventId, AttendanceKind.service);
+    final queued = ref.watch(
+      attendanceQueueProvider.select((items) => items[key]?.answer),
+    );
+    if (queued == true) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(AppIcons.check, size: 18, color: AppColors.onHero),
+          const SizedBox(width: AppSpacing.xs),
+          Text(
+            'Confirmado',
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: AppColors.onHero,
+                ),
+          ),
+        ],
+      );
+    }
+    return FilledButton.icon(
+      onPressed: _sending ? null : _confirm,
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.onHero,
+        foregroundColor: AppColors.brandInk,
+        minimumSize: const Size(0, AppSpacing.compactButtonHeight),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      ),
+      icon: const Icon(AppIcons.check, size: 18),
+      label: const Text('Confirmo'),
+    );
   }
 }
 
@@ -232,7 +385,7 @@ class _AfterThis extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.only(top: 1),
           child: Icon(
-            Icons.event_repeat_rounded,
+            AppIcons.repeat,
             size: 16,
             color: AppColors.onHeroVariant,
           ),
@@ -256,108 +409,38 @@ class _AfterThis extends StatelessWidget {
   }
 }
 
-/// Onde você entra, em destaque.
-///
-/// Sem o prefixo "VOCÊ:" do chip da agenda: ali ele separa a sua linha das
-/// outras pessoas da escala, e aqui o cartão inteiro já é sobre você — repetir
-/// o pronome seria explicar o óbvio no lugar mais nobre da tela.
-class _MyPositions extends StatelessWidget {
-  const _MyPositions({required this.positions});
-
-  final List<String> positions;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    // Com exatamente uma função, o ícone dela — "você toca bateria" fica
-    // visível antes de o texto ser lido. Com duas ou mais não há ícone que
-    // represente o conjunto, e a estrela continua. Mesma regra do
-    // `YouHighlight`.
-    final single = positions.length == 1 ? positions.first : null;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: single == null
-              ? const Icon(
-                  Icons.star_rounded,
-                  size: 18,
-                  color: AppColors.onHero,
-                )
-              : PositionIcon(single, size: 16, color: AppColors.onHero),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(
-            positions.join(' · '),
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: AppColors.onHero,
-              fontWeight: FontWeight.w700,
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Um fato da escala, com ícone: horário (e o ensaio embaixo), repertório.
+/// Um fato da escala: o rótulo pequeno em cima e o valor embaixo.
 class _Fact extends StatelessWidget {
-  const _Fact({required this.icon, required this.label, this.detail});
+  const _Fact({required this.label, required this.value});
 
-  final IconData icon;
   final String label;
-  final String? detail;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return ConstrainedBox(
-      // Teto de largura para o `Wrap` ter onde quebrar: sem ele, um bloco com
-      // três horários ocupa a linha inteira e empurra o repertório para baixo
-      // mesmo num monitor.
-      constraints: const BoxConstraints(maxWidth: 320),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.sm),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Icon(icon, size: 18, color: AppColors.onHeroVariant),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: AppColors.onHero,
-                    fontFeatures: AppTypography.tabular,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (detail != null)
-                  Text(
-                    detail!,
-                    // O ensaio é o que o membro precisa saber da semana: 14px,
-                    // e não o corpo de legenda.
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: AppColors.onHeroVariant,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-              ],
+          Text(
+            label.toUpperCase(),
+            style: AppTypography.eyebrow(context).copyWith(
+              color: AppColors.onHeroVariant,
             ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: AppColors.onHero,
+              fontWeight: FontWeight.w700,
+              fontFeatures: AppTypography.tabular,
+            ),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -393,12 +476,12 @@ class NoScheduleCard extends StatelessWidget {
 
     final (icon, title, message) = hasSchedules
         ? (
-            Icons.weekend_rounded,
+            AppIcons.couch,
             'Você está livre por enquanto',
             'Não encontramos nenhuma participação sua nas próximas escalas.',
           )
         : (
-            Icons.event_available_outlined,
+            AppIcons.calendarCheck,
             'Nada marcado por enquanto',
             canManage
                 ? 'Crie a primeira escala e a equipe já vai saber onde entra.'
@@ -439,7 +522,7 @@ class NoScheduleCard extends StatelessWidget {
             child: createFirst
                 ? HeroActionButton(
                     label: 'Criar escala',
-                    icon: Icons.add_rounded,
+                    icon: AppIcons.plus,
                     onPressed: () => context.push('/agenda/novo'),
                   )
                 : HeroActionButton(
@@ -475,7 +558,7 @@ class _AlsoThisDay extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.only(top: 1),
           child: Icon(
-            Icons.add_circle_outline_rounded,
+            AppIcons.plusCircle,
             size: 16,
             color: AppColors.onHeroVariant,
           ),

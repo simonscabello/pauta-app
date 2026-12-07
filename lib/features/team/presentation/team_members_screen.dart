@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/app_breakpoints.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -60,7 +61,7 @@ class TeamMembersScreen extends ConsumerWidget {
 
     final adicionar = AppPrimaryAction(
       label: wide ? 'Adicionar integrante' : 'Adicionar',
-      icon: Icons.person_add_rounded,
+      icon: AppIcons.userPlus,
       onPressed: () => context.push('/equipe/integrantes/novo'),
       wrap: (button) => TourTarget(id: TourTargetIds.membersAdd, child: button),
     );
@@ -323,7 +324,7 @@ class _MemberTableRow extends ConsumerWidget {
                     ? Row(
                         children: [
                           Icon(
-                            Icons.check_circle_outline_rounded,
+                            AppIcons.checkCircle,
                             size: 15,
                             color: scheme.onSurfaceVariant,
                           ),
@@ -422,7 +423,7 @@ class _NoMembers extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             FilledButton.icon(
               onPressed: () => context.push('/equipe/integrantes/novo'),
-              icon: const Icon(Icons.person_add_rounded, size: 18),
+              icon: const Icon(AppIcons.userPlus, size: 18),
               label: const Text('Adicionar integrante'),
             ),
           ],
@@ -695,7 +696,7 @@ Future<void> _showMemberSheet(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xl,
                   ),
-                  leading: const Icon(Icons.chat_outlined),
+                  leading: const Icon(AppIcons.chatCircle),
                   title: const Text('WhatsApp'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
@@ -706,7 +707,7 @@ Future<void> _showMemberSheet(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xl,
                   ),
-                  leading: const Icon(Icons.call_outlined),
+                  leading: const Icon(AppIcons.phone),
                   title: const Text('Ligar'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
@@ -733,7 +734,7 @@ Future<void> _showMemberSheet(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xl,
                   ),
-                  leading: const Icon(Icons.flag_outlined),
+                  leading: const Icon(AppIcons.flag),
                   title: const Text('Denunciar foto'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
@@ -750,7 +751,7 @@ Future<void> _showMemberSheet(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xl,
                   ),
-                  leading: const Icon(Icons.edit_outlined),
+                  leading: const Icon(AppIcons.pencilSimple),
                   title: const Text('Editar'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();

@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/push/push_coordinator.dart';
 import '../../../core/push/push_service.dart';
 import '../../../core/storage/offline_policy.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../core/theme/theme_mode_controller.dart';
@@ -110,13 +111,13 @@ class ProfileScreen extends ConsumerWidget {
                       title: 'Minha participação',
                       children: [
                         AppGroupRow(
-                          icon: Icons.event_busy_outlined,
+                          icon: AppIcons.calendarX,
                           title: 'Minha disponibilidade',
                           subtitle: 'Os dias em que você não pode ser escalado',
                           onTap: () => context.push('/disponibilidade'),
                         ),
                         AppGroupRow(
-                          icon: Icons.av_timer_rounded,
+                          icon: AppIcons.timer,
                           title: 'Metrônomo',
                           subtitle: 'Para estudar, com compasso e acentos',
                           onTap: () => context.push('/perfil/metronomo'),
@@ -130,7 +131,7 @@ class ProfileScreen extends ConsumerWidget {
                       title: 'Conta',
                       children: [
                         AppGroupRow(
-                          icon: Icons.badge_outlined,
+                          icon: AppIcons.identificationBadge,
                           title: 'Meus dados',
                           // A foto se troca tocando no avatar aqui em cima, que já
                           // tem o selo de câmera. Repeti-la dentro de "Meus dados"
@@ -145,7 +146,7 @@ class ProfileScreen extends ConsumerWidget {
                           const _PushNotificationsRow(),
                         if (whatsApp != null && whatsApp.available)
                           AppGroupRow(
-                            icon: Icons.chat_outlined,
+                            icon: AppIcons.chatCircle,
                             title: 'Avisos pelo WhatsApp',
                             subtitle:
                                 whatsApp.isLinked ? 'Ligado' : 'Desligado',
@@ -159,7 +160,7 @@ class ProfileScreen extends ConsumerWidget {
                       title: 'Segurança',
                       children: [
                         AppGroupRow(
-                          icon: Icons.lock_outline_rounded,
+                          icon: AppIcons.lock,
                           title: 'Alterar senha',
                           subtitle: 'Você precisa da senha atual',
                           onTap: () => context.push('/perfil/senha'),
@@ -172,7 +173,7 @@ class ProfileScreen extends ConsumerWidget {
                         // Em Segurança, e não em Conta: o que se faz aqui é
                         // abrir e fechar portas para um programa de fora.
                         AppGroupRow(
-                          icon: Icons.smart_toy_outlined,
+                          icon: AppIcons.robot,
                           title: 'Assistentes de IA',
                           subtitle: 'Claude e outros, só para consulta',
                           onTap: () => context.push('/perfil/assistentes'),
@@ -184,10 +185,7 @@ class ProfileScreen extends ConsumerWidget {
                     const SectionHeader(
                       title: 'Aparência',
                       subtitle: 'Vale só neste aparelho.',
-                      padding: EdgeInsets.only(
-                        left: AppSpacing.xs,
-                        bottom: AppSpacing.md,
-                      ),
+                      padding: EdgeInsets.only(bottom: AppSpacing.md),
                     ),
                     const _ThemeModeCard(),
 
@@ -202,19 +200,19 @@ class ProfileScreen extends ConsumerWidget {
                         // Junto do diagnóstico, no fim: é para quando algo
                         // não está claro, e não uma coisa do dia a dia.
                         AppGroupRow(
-                          icon: Icons.help_outline_rounded,
+                          icon: AppIcons.question,
                           title: 'Ajuda',
                           subtitle: 'Conhecer o Pauta e perguntas frequentes',
                           onTap: () => context.push('/perfil/ajuda'),
                         ),
                         const _OfflineAvailabilityRow(),
                         AppGroupRow(
-                          icon: Icons.wifi_tethering_rounded,
+                          icon: AppIcons.broadcast,
                           title: 'Diagnóstico de conexão',
                           onTap: () => context.push('/diagnostico'),
                         ),
                         AppGroupRow(
-                          icon: Icons.logout_rounded,
+                          icon: AppIcons.signOut,
                           title: 'Sair da conta',
                           tone: AppTone.danger,
                           showChevron: false,
@@ -314,7 +312,7 @@ class _BiometricRowState extends ConsumerState<_BiometricRow> {
     return Material(
       type: MaterialType.transparency,
       child: SwitchListTile.adaptive(
-        secondary: const Icon(Icons.fingerprint),
+        secondary: const Icon(AppIcons.fingerprint),
         title: const Text(BiometricTexts.profileTitle),
         subtitle: const Text(BiometricTexts.profileSubtitle),
         value: _enabled,
@@ -387,7 +385,7 @@ class _PushNotificationsRowState extends ConsumerState<_PushNotificationsRow> {
     // liga nada.
     if (PushService.needsInstallForPush) {
       return const AppGroupRow(
-        icon: Icons.notifications_off_outlined,
+        icon: AppIcons.bellSlash,
         title: 'Avisos no iPhone',
         subtitle: 'Adicione o Pauta à tela de início (Compartilhar › '
             'Adicionar à Tela de Início) e abra por lá para receber avisos.',
@@ -407,7 +405,7 @@ class _PushNotificationsRowState extends ConsumerState<_PushNotificationsRow> {
 
   Widget _row(bool ligado) {
     return AppGroupRow(
-      icon: Icons.notifications_active_outlined,
+      icon: AppIcons.bellRinging,
       title: PushService.isBrowser ? 'Avisos neste navegador' : 'Avisos no celular',
       subtitle: switch ((ligado && _blockedBySystem, PushService.isBrowser)) {
         // No navegador a permissão é deste navegador, e não da conta: sem ela
@@ -475,9 +473,9 @@ class _ThemeModeCard extends ConsumerWidget {
   }
 
   IconData _iconFor(ThemeMode mode) => switch (mode) {
-        ThemeMode.system => Icons.brightness_auto_rounded,
-        ThemeMode.light => Icons.light_mode_rounded,
-        ThemeMode.dark => Icons.dark_mode_rounded,
+        ThemeMode.system => AppIcons.circleHalf,
+        ThemeMode.light => AppIcons.sun,
+        ThemeMode.dark => AppIcons.moon,
       };
 }
 
@@ -500,7 +498,7 @@ class _TeamRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (teams.isEmpty) {
       return const AppGroupRow(
-        icon: Icons.groups_outlined,
+        icon: AppIcons.usersThree,
         title: 'Sem equipe',
         subtitle: 'Você ainda não faz parte de uma equipe.',
         showChevron: false,
@@ -513,7 +511,7 @@ class _TeamRow extends ConsumerWidget {
     final canSwitch = teams.length > 1;
 
     return AppGroupRow(
-      icon: Icons.groups_outlined,
+      icon: AppIcons.usersThree,
       title: team.name,
       subtitle:
           canSwitch ? 'Sua equipe ativa · toque para trocar' : 'Sua equipe',
@@ -559,7 +557,7 @@ class _OfflineAvailabilityRow extends ConsumerWidget {
     return Semantics(
       label: label,
       child: AppGroupRow(
-        icon: Icons.offline_pin_outlined,
+        icon: AppIcons.downloadSimple,
         title: 'Disponível sem internet',
         subtitle: formatOfflineCounts(summary.scheduleCount, summary.songCount),
         showChevron: false,

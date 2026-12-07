@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/shared/widgets/app_fact_list.dart';
 
 Widget _app(Widget child) => MaterialApp(
@@ -22,17 +23,17 @@ void main() {
           const AppFactList(
             facts: [
               AppFact(
-                icon: Icons.church_rounded,
+                icon: AppIcons.church,
                 label: 'Cultos',
                 value: 'Manhã 08:30\nNoite 19:00',
               ),
               AppFact(
-                icon: Icons.schedule_rounded,
+                icon: AppIcons.clock,
                 label: 'Ensaio',
                 value: 'sáb 19:00',
               ),
               AppFact(
-                icon: Icons.star_rounded,
+                icon: AppIcons.starFill,
                 label: 'Sua função',
                 value: 'Ministra · Vocal · Violão',
                 highlight: true,

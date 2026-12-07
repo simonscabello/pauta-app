@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_button_styles.dart';
@@ -334,7 +335,7 @@ class _RepertoireCopilotSheetState
                 const SizedBox(height: AppSpacing.sm),
                 AppNotice(
                   tone: AppTone.info,
-                  icon: Icons.info_outline_rounded,
+                  icon: AppIcons.info,
                   message: result.unmet!,
                 ),
               ],
@@ -375,7 +376,7 @@ class _RepertoireCopilotSheetState
               else
                 const AppNotice(
                   tone: AppTone.info,
-                  icon: Icons.info_outline_rounded,
+                  icon: AppIcons.info,
                   message:
                       'Você tirou todas. Traga de volta, peça um ajuste ou tente outro tema.',
                 ),
@@ -414,7 +415,7 @@ class _RepertoireCopilotSheetState
                   suffixIcon: IconButton(
                     tooltip: 'Pedir ajuste',
                     onPressed: _busy ? null : _ask,
-                    icon: const Icon(Icons.send_rounded),
+                    icon: const Icon(AppIcons.paperPlaneRight),
                   ),
                 ),
                 onSubmitted: (_) => _ask(),
@@ -424,7 +425,7 @@ class _RepertoireCopilotSheetState
               const SizedBox(height: AppSpacing.sm),
               AppNotice(
                 tone: AppTone.danger,
-                icon: Icons.error_outline_rounded,
+                icon: AppIcons.warningCircle,
                 message: _error!,
                 liveRegion: true,
               ),
@@ -440,7 +441,7 @@ class _RepertoireCopilotSheetState
             else if (result == null)
               FilledButton.icon(
                 onPressed: _suggest,
-                icon: const Icon(Icons.auto_awesome_rounded),
+                icon: const Icon(AppIcons.sparkle),
                 label: const Text('Sugerir repertório'),
               )
             else
@@ -499,7 +500,7 @@ class _CountStepper extends StatelessWidget {
         IconButton.outlined(
           tooltip: 'Uma a menos',
           onPressed: enabled && value > 1 ? () => onStep(-1) : null,
-          icon: const Icon(Icons.remove_rounded),
+          icon: const Icon(AppIcons.minus),
         ),
         SizedBox(
           width: 40,
@@ -517,7 +518,7 @@ class _CountStepper extends StatelessWidget {
         IconButton.outlined(
           tooltip: 'Uma a mais',
           onPressed: enabled && value < max ? () => onStep(1) : null,
-          icon: const Icon(Icons.add_rounded),
+          icon: const Icon(AppIcons.plus),
         ),
       ],
     );
@@ -596,7 +597,7 @@ class _SuggestedTile extends StatelessWidget {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.history_rounded,
+                          AppIcons.clockCounterClockwise,
                           size: 14,
                           color: AppStatusColors.of(context).warning.foreground,
                         ),
@@ -624,8 +625,8 @@ class _SuggestedTile extends StatelessWidget {
                       onPressed: onTogglePin,
                       icon: Icon(
                         pinned
-                            ? Icons.push_pin_rounded
-                            : Icons.push_pin_outlined,
+                            ? AppIcons.pushPinFill
+                            : AppIcons.pushPin,
                         size: 18,
                       ),
                       label: Text(pinned ? 'Fixada' : 'Fixar'),
@@ -638,13 +639,13 @@ class _SuggestedTile extends StatelessWidget {
                               dimension: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.swap_horiz_rounded, size: 18),
+                          : const Icon(AppIcons.arrowsLeftRight, size: 18),
                       label: Text(swapping ? 'Trocando…' : 'Trocar'),
                     ),
                     TextButton.icon(
                       style: AppButtonStyles.compactText,
                       onPressed: onRemove,
-                      icon: const Icon(Icons.close_rounded, size: 18),
+                      icon: const Icon(AppIcons.x, size: 18),
                       label: const Text('Tirar'),
                     ),
                   ],

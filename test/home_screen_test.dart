@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,11 +12,13 @@ import 'package:louvor_app/features/auth/application/auth_controller.dart';
 import 'package:louvor_app/features/auth/domain/auth_models.dart';
 import 'package:louvor_app/features/events/data/event_repository.dart';
 import 'package:louvor_app/features/events/domain/event_models.dart';
+import 'package:louvor_app/features/home/domain/availability_shortcut.dart';
+import 'package:louvor_app/features/home/domain/learning_songs.dart';
 import 'package:louvor_app/features/home/presentation/home_screen.dart';
 import 'package:louvor_app/features/onboarding/data/onboarding_repository.dart';
 import 'package:louvor_app/features/songs/data/song_repository.dart';
-import 'package:louvor_app/features/songs/domain/song_models.dart';
 import 'package:louvor_app/features/suggestions/data/suggestion_repository.dart';
+import 'package:louvor_app/features/unavailability/data/unavailability_repository.dart';
 import 'package:louvor_app/shared/widgets/app_hero_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -50,11 +54,15 @@ void main() {
       ],
     );
 
-    expect(find.text('MINHA PRÓXIMA ESCALA'), findsOneWidget);
+    expect(find.textContaining('MINHA PRÓXIMA ESCALA'), findsOneWidget);
     expect(find.text('Domingo,\n20 de setembro'), findsOneWidget);
-    expect(find.text('Vocal · Violão'), findsOneWidget);
-    expect(find.text('5 músicas'), findsOneWidget);
-    expect(find.text('Ensaio sábado · 19:30'), findsOneWidget);
+    // Uma função, um selo.
+    expect(find.text('Vocal'), findsOneWidget);
+    expect(find.text('Violão'), findsOneWidget);
+    expect(find.text('MÚSICAS'), findsOneWidget);
+    expect(find.text('5'), findsOneWidget);
+    expect(find.text('ENSAIO'), findsOneWidget);
+    expect(find.text('Sábado\n19:30'), findsOneWidget);
     // O cartão inteiro abre a escala; o botão "Ver escala" repetia a porta.
     expect(find.text('Ver escala'), findsNothing);
   });
@@ -76,7 +84,7 @@ void main() {
     expect(find.textContaining('Ensaio'), findsNothing);
   });
 
-  testWidgets('repertório vazio vira "Músicas a definir"', (tester) async {
+  testWidgets('repertório vazio vira "A definir"', (tester) async {
     await _pumpHome(
       tester,
       events: [
@@ -91,7 +99,7 @@ void main() {
       ],
     );
 
-    expect(find.text('Músicas a definir'), findsOneWidget);
+    expect(find.text('A definir'), findsOneWidget);
   });
 
   testWidgets('sem participação minha, o estado é acolhedor e não erro',
@@ -167,29 +175,48 @@ void main() {
     expect(find.textContaining('E depois:'), findsNothing);
   });
 
-  testWidgets('os acessos rápidos levam ao que já existe', (tester) async {
+  testWidgets('abaixo da manchete, só atalhos em dois grupos', (tester) async {
     await _pumpHome(
       tester,
       events: const [],
       openSuggestions: 3,
     );
 
-    expect(find.text('Acessos rápidos'), findsOneWidget);
-    expect(find.text('Repertório'), findsOneWidget);
-    // Legenda só onde ela muda: "Cânticos e hinos" não dizia nada.
-    expect(find.text('Cânticos e hinos'), findsNothing);
-    expect(find.text('Sugestões'), findsOneWidget);
+    expect(find.text('LIDERANÇA'), findsOneWidget);
+    expect(find.text('MINHA PARTICIPAÇÃO'), findsOneWidget);
+    expect(find.text('Avisos'), findsOneWidget);
+    expect(find.text('Nada pendente'), findsOneWidget);
+    expect(find.text('Rascunhos'), findsOneWidget);
     // O selo é o mesmo da aba Equipe, com o mesmo provider por trás.
+    expect(find.text('Sugestões'), findsOneWidget);
+    expect(find.text('3 para responder'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
-
-    // O terceiro atalho: no celular era o mais escondido dos três -- só se
-    // chegava nele pelo Perfil -- e é o que tem prazo.
+    expect(find.text('Minhas escalas'), findsOneWidget);
     expect(find.text('Minha disponibilidade'), findsOneWidget);
-    expect(find.text('Avise quando não puder'), findsNothing);
+    expect(find.text('Músicas novas'), findsOneWidget);
+    expect(find.text('Tudo no Pauta'), findsOneWidget);
+    // Repertório saiu da Home: mora em "Tudo no Pauta" e na aba Equipe.
+    expect(find.text('Repertório'), findsNothing);
 
-    await tester.tap(find.text('Repertório'));
+    await tester.tap(find.text('Sugestões'));
     await tester.pumpAndSettle();
-    expect(find.text('tela do repertório'), findsOneWidget);
+    expect(find.text('tela das sugestões'), findsOneWidget);
+  });
+
+  testWidgets('"Tudo no Pauta" abre a folha com busca', (tester) async {
+    await _pumpHome(tester, events: const [], role: 'MEMBER');
+
+    await tester.tap(find.text('Tudo no Pauta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Metrônomo'), findsOneWidget);
+    expect(find.text('Repertório'), findsOneWidget);
+    // O grupo da liderança é de quem lidera.
+    expect(find.text('Regras da escala'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'bpm');
+    await tester.pump();
+    expect(find.text('Metrônomo'), findsOneWidget);
+    expect(find.text('Repertório'), findsNothing);
   });
 
   testWidgets('o atalho de disponibilidade abre a tela que já existe',
@@ -208,10 +235,9 @@ void main() {
     // Nem a saída de líder no estado vazio.
     expect(find.text('Criar escala'), findsNothing);
     expect(find.text('Ver agenda da equipe'), findsOneWidget);
-    // Nem o selo de sugestões: a contagem é de quem pode respondê-las, e para
-    // o integrante ela custaria uma requisição que não paga o próprio preço.
-    expect(find.text('Sugestões'), findsOneWidget);
-    expect(find.text('3'), findsNothing);
+    // Nem o grupo da liderança, com avisos, rascunhos e sugestões.
+    expect(find.text('LIDERANÇA'), findsNothing);
+    expect(find.text('Sugestões'), findsNothing);
   });
 
   testWidgets('quem gerencia recebe o botão de criar escala', (tester) async {
@@ -248,30 +274,54 @@ void main() {
     }
   });
 
-  testWidgets('músicas novas são um atalho com a contagem, e não uma lista',
+  testWidgets('músicas novas: a contagem no atalho e a lista no toque',
       (tester) async {
+    MyLearningSong song(String id, String title, String team,
+            {bool learning = false,}) =>
+        MyLearningSong(
+          songId: id,
+          title: title,
+          teamId: team,
+          teamName: team == 't1' ? 'Louvor SIBB' : 'Coral',
+          learning: learning,
+        );
     await _pumpHome(
       tester,
       events: const [],
       role: 'MEMBER',
-      learning: const [
-        Song(id: 's1', title: 'Louvores e Honras'),
-        Song(id: 's2', title: 'Santo'),
-        Song(id: 's3', title: 'Obrigado Jesus Pelo Seu Sangue'),
+      learning: [
+        song('s1', 'Louvores e Honras', 't1', learning: true),
+        song('s2', 'Santo', 't1'),
+        song('s3', 'Obrigado Jesus', 't2'),
       ],
     );
 
-    // Para o integrante também: estudar a música nova é de quem canta.
-    expect(find.text('Músicas novas'), findsOneWidget);
-    expect(find.text('3 para estudar'), findsOneWidget);
-    // A Home não lista música nenhuma.
-    expect(find.text('Estamos aprendendo'), findsNothing);
-    expect(find.text('Louvores e Honras'), findsNothing);
+    // Para o integrante também: estudar a música nova é de quem canta, em
+    // qualquer equipe.
+    expect(find.text('2 novas · 1 em aprendizado'), findsOneWidget);
     expect(find.text('Santo'), findsNothing);
 
     await tester.tap(find.text('Músicas novas'));
     await tester.pumpAndSettle();
-    expect(find.text('tela do repertório'), findsOneWidget);
+    expect(find.text('Em aprendizado · Louvor SIBB'), findsOneWidget);
+    expect(find.text('Nova · Coral'), findsOneWidget);
+
+    await tester.tap(find.text('Santo'));
+    await tester.pumpAndSettle();
+    expect(find.text('detalhe da música'), findsOneWidget);
+  });
+
+  testWidgets('disponibilidade: convida só enquanto adianta', (tester) async {
+    await _pumpHome(
+      tester,
+      events: const [],
+      availability: (
+        month: DateTime(2026, 10),
+        markedDays: const [],
+        publishedDays: const [],
+      ),
+    );
+    expect(find.text('Algum dia em outubro que você não pode?'), findsOneWidget);
   });
 
   testWidgets('sem música nova, o atalho continua no lugar e diz isso',
@@ -289,7 +339,8 @@ Future<void> _pumpHome(
   Size size = const Size(400, 1400),
   String role = 'OWNER',
   int openSuggestions = 0,
-  List<Song> learning = const [],
+  List<MyLearningSong> learning = const [],
+  AvailabilityMonth? availability,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -341,7 +392,12 @@ Future<void> _pumpHome(
         openSuggestionCountProvider.overrideWith(
           (ref, teamId) async => openSuggestions,
         ),
-        learningSongsProvider.overrideWith((ref, teamId) async => learning),
+        myLearningSongsProvider.overrideWith((ref) async => learning),
+        myAvailabilityMonthProvider.overrideWith(
+          (ref, teamId) => availability == null
+              ? Completer<AvailabilityMonth>().future
+              : Future.value(availability),
+        ),
         // As boas-vindas dos integrantes têm teste próprio
         // (`onboarding_tour_test.dart`); aqui a Home é lida sem elas.
         memberOnboardingDueProvider.overrideWith((ref) async => false),

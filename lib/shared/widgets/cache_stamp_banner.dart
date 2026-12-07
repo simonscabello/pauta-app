@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/storage/read_cache.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_status_colors.dart';
 import '../../features/events/domain/event_datetime.dart';
@@ -40,7 +41,7 @@ class CacheStampBanner extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                Icons.cloud_off_outlined,
+                AppIcons.cloudSlash,
                 size: 18,
                 color: palette.onContainer,
               ),

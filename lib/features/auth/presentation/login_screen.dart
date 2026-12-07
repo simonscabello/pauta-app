@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/form_scaffold.dart';
@@ -168,8 +169,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       tooltip: _obscure ? 'Mostrar senha' : 'Ocultar senha',
                       icon: Icon(
                         _obscure
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
+                            ? AppIcons.eyeSlash
+                            : AppIcons.eye,
                       ),
                       onPressed: () => setState(() => _obscure = !_obscure),
                     ),
@@ -205,7 +206,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ref.watch(authControllerProvider).status == AuthStatus.locked)
           TextButton.icon(
             onPressed: _unlocking ? null : _unlock,
-            icon: const Icon(Icons.fingerprint, size: 19),
+            icon: const Icon(AppIcons.fingerprint, size: 19),
             label: const Text(BiometricTexts.unlockButton),
           ),
         const SizedBox(height: AppSpacing.sm),
@@ -216,7 +217,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         const SizedBox(height: AppSpacing.xl),
         TextButton.icon(
           onPressed: () => context.push('/diagnostico'),
-          icon: const Icon(Icons.wifi_tethering, size: 18),
+          icon: const Icon(AppIcons.broadcast, size: 18),
           label: const Text('Problemas para conectar?'),
         ),
       ],

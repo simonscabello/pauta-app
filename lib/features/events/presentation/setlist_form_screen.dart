@@ -6,6 +6,7 @@ import '../../copilots/data/copilot_repository.dart';
 import '../../copilots/presentation/repertoire_copilot_sheet.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -621,7 +622,7 @@ class _ServiceSetlist extends StatelessWidget {
           Row(
             children: [
               Icon(
-                Icons.church_rounded,
+                AppIcons.church,
                 size: 16,
                 color: scheme.onSurfaceVariant,
               ),
@@ -662,7 +663,7 @@ class _ServiceSetlist extends StatelessWidget {
                     FilledButton.tonalIcon(
                       style: AppButtonStyles.compact,
                       onPressed: saving ? null : () => onCopy!(fonte),
-                      icon: const Icon(Icons.copy_all_rounded, size: 18),
+                      icon: const Icon(AppIcons.copy, size: 18),
                       label: Text('Copiar de ${fonte.label}'),
                     ),
                   ],
@@ -722,7 +723,7 @@ class _ServiceSetlist extends StatelessWidget {
             children: [
               TextButton.icon(
                 onPressed: saving ? null : onAdd,
-                icon: const Icon(Icons.add_rounded, size: 18),
+                icon: const Icon(AppIcons.plus, size: 18),
                 label: Text(
                   songs.isEmpty
                       ? 'Escolher músicas'
@@ -732,7 +733,7 @@ class _ServiceSetlist extends StatelessWidget {
               if (onSuggestAi != null)
                 TextButton.icon(
                   onPressed: saving ? null : onSuggestAi,
-                  icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                  icon: const Icon(AppIcons.sparkle, size: 18),
                   label: const Text('Sugerir com IA'),
                 ),
             ],
@@ -881,7 +882,7 @@ class _SetlistTile extends StatelessWidget {
             ],
             IconButton(
               tooltip: 'Tirar do culto',
-              icon: const Icon(Icons.close_rounded, size: 20),
+              icon: const Icon(AppIcons.x, size: 20),
               onPressed: onRemove,
             ),
             // A alça é explícita porque `buildDefaultDragHandles` está
@@ -892,7 +893,7 @@ class _SetlistTile extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.sm),
                 child: Icon(
-                  Icons.drag_handle_rounded,
+                  AppIcons.dotsSix,
                   color: scheme.onSurfaceVariant,
                 ),
               ),
@@ -1136,7 +1137,7 @@ class _SongSettingsDialogState extends ConsumerState<_SongSettingsDialog> {
                 ),
                 if (!_criando)
                   ActionChip(
-                    avatar: const Icon(Icons.add_rounded, size: 18),
+                    avatar: const Icon(AppIcons.plus, size: 18),
                     label: const Text('Novo momento'),
                     onPressed: () => setState(() {
                       _criando = true;
@@ -1351,7 +1352,7 @@ class _PickerEmpty extends StatelessWidget {
           SongFilter.arquivadas => 'Arquivadas',
         };
         return AppEmptyState(
-          icon: Icons.search_rounded,
+          icon: AppIcons.magnifyingGlass,
           title: 'Nada nesta aba',
           message: quantas == 1
               ? 'Há 1 música com esse nome em $nome.'
@@ -1361,7 +1362,7 @@ class _PickerEmpty extends StatelessWidget {
         );
       }
       return AppEmptyState(
-        icon: Icons.search_off_rounded,
+        icon: AppIcons.magnifyingGlassMinus,
         title: 'Nenhuma música com esse nome',
         message: 'Não está em nenhuma aba. Dá para cadastrar agora.',
         actionLabel: 'Cadastrar música',
@@ -1371,7 +1372,7 @@ class _PickerEmpty extends StatelessWidget {
 
     if (themes.isNotEmpty) {
       return AppEmptyState(
-        icon: Icons.sell_outlined,
+        icon: AppIcons.tag,
         title: 'Nada com esses temas',
         message: switch (filter) {
           SongFilter.canticos =>
@@ -1413,7 +1414,7 @@ class _PickerEmpty extends StatelessWidget {
     };
 
     return AppEmptyState(
-      icon: Icons.library_music_outlined,
+      icon: AppIcons.musicNotes,
       title: title,
       message: message,
       actionLabel: 'Cadastrar música',
@@ -1680,7 +1681,7 @@ class _SongPickerState extends ConsumerState<_SongPicker> {
               onChanged: (v) => setState(() => _search = v),
               decoration: const InputDecoration(
                 hintText: 'Buscar no repertório',
-                prefixIcon: Icon(Icons.search_rounded),
+                prefixIcon: Icon(AppIcons.magnifyingGlass),
               ),
             ),
           ),
@@ -1894,7 +1895,7 @@ class _SongPickerState extends ConsumerState<_SongPicker> {
                         label: Text(song.title),
                         onDeleted: () =>
                             setState(() => _selecionadas.remove(song.id)),
-                        deleteIcon: const Icon(Icons.close_rounded, size: 16),
+                        deleteIcon: const Icon(AppIcons.x, size: 16),
                         deleteButtonTooltipMessage: 'Desmarcar ${song.title}',
                       ),
                     ),
@@ -1920,7 +1921,7 @@ class _SongPickerState extends ConsumerState<_SongPicker> {
                       context,
                       const _PickerResult.cadastrar(),
                     ),
-                    icon: const Icon(Icons.add_rounded, size: 18),
+                    icon: const Icon(AppIcons.plus, size: 18),
                     label: const Text('Cadastrar', softWrap: false),
                   ),
                   const SizedBox(width: AppSpacing.sm),
