@@ -9,10 +9,17 @@ import '../../../core/metronome/metronome_prefs.dart';
 import '../../../core/metronome/tap_tempo.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/app_bottom_action_bar.dart';
+import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_group.dart';
+import '../../../shared/widgets/app_options_sheet.dart';
 import '../../songs/data/song_repository.dart';
+import 'rhythm_figure.dart';
 
 /// Os ajustes do click da música, numa folha sobre o leitor. BPM e compasso
 /// são da música; o BPM mexe ao vivo, e quem lidera a equipe ([saveTeamId])
@@ -61,7 +68,12 @@ class MetronomePanel extends ConsumerStatefulWidget {
     this.timeSignature,
     this.saveTeamId,
     this.onBpmSaved,
+    this.pinTransport = false,
   });
+
+  /// Tocar preso ao rodapé, com o resto rolando por cima (a tela do
+  /// metrônomo livre). Na folha do leitor ele vem logo abaixo dos tempos.
+  final bool pinTransport;
 
   final String? songId;
   final String? title;
@@ -204,6 +216,23 @@ class _MetronomePanelState extends ConsumerState<MetronomePanel> {
     }
   }
 
+  Future<void> _pick<T>({
+    required String title,
+    required Map<T, String> options,
+    required T selected,
+    required ValueChanged<T> onSelected,
+  }) async {
+    final picked = await showAppOptionsSheet<T>(
+      context: context,
+      title: title,
+      selected: selected,
+      options: [
+        for (final o in options.entries) AppOption(value: o.key, label: o.value),
+      ],
+    );
+    if (picked != null) onSelected(picked.value);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -219,7 +248,22 @@ class _MetronomePanelState extends ConsumerState<MetronomePanel> {
         final songBpm = _savedBpm ?? widget.songBpm;
         final canSave = widget.saveTeamId != null && songBpm != c.bpm;
 
-        return Column(
+        final transport = _Transport(
+          free: widget.free,
+          playing: playing,
+          canStop: mine && (_metronome.playing || _metronome.paused),
+          onToggle: _togglePlay,
+          onStop: _metronome.stop,
+        );
+
+        final outputs = <String?, String>{
+          null: 'Automática',
+          // A saída salva continua na lista mesmo desconectada.
+          for (final o in {..._outputs, if (_prefs.output != null) _prefs.output!})
+            o: o,
+        };
+
+        final content = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (widget.title != null) ...[
@@ -237,142 +281,187 @@ class _MetronomePanelState extends ConsumerState<MetronomePanel> {
               ),
               const SizedBox(height: AppSpacing.lg),
             ],
-            _BpmDial(
-              bpm: c.bpm,
-              count: _metronome.count,
-              onBpm: _setBpm,
-            ),
-            if (canSave)
-              Align(
-                child: TextButton.icon(
-                  onPressed: _savingBpm ? null : _saveBpm,
-                  icon: const Icon(AppIcons.floppyDisk),
-                  label: Text('Salvar ${c.bpm} bpm na música'),
-                ),
+            // O palco: o que se mexe tocando. O resto são ajustes.
+            AppCard(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.md,
               ),
-            if (_saveMessage != null)
-              Text(
-                _saveMessage!,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-            if (widget.free)
-              Align(
-                child: TextButton.icon(
-                  onPressed: () {
-                    HapticFeedback.selectionClick();
-                    final bpm = _tap.tap();
-                    if (bpm != null) _setBpm(bpm);
-                  },
-                  icon: const Icon(AppIcons.handTap),
-                  label: const Text('Bater o tempo'),
-                ),
-              ),
-            const SizedBox(height: AppSpacing.lg),
-            ValueListenableBuilder<int>(
-              valueListenable: _metronome.beat,
-              builder: (context, beat, _) => _BeatBlocks(
-                states: c.accents,
-                current: playing && _metronome.count.value == 0 ? beat : -1,
-                onTap: _cycleBeat,
-              ),
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Toque num tempo: normal, acento ou mudo',
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _BpmDial(
+                    bpm: c.bpm,
+                    count: _metronome.count,
+                    onBpm: _setBpm,
                   ),
-                ),
-                TextButton(
-                  onPressed: c.accents.contains(1)
-                      ? () => _change(
-                            c.copyWith(
-                              accents: [
-                                for (final s in c.accents) s == 1 ? 0 : s,
-                              ],
-                            ),
-                          )
-                      : null,
-                  child: const Text('Sem acentos'),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _Transport(
-              free: widget.free,
-              playing: playing,
-              canStop: mine && (_metronome.playing || _metronome.paused),
-              onToggle: _togglePlay,
-              onStop: _metronome.stop,
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            const _SectionTitle('Ritmo'),
-            if (widget.free)
-              _Choices<String>(
-                label: 'Compasso',
-                options: {for (final t in timeSignatures) t: t},
-                selected: _signature,
-                onSelected: _setSignature,
+                  const SizedBox(height: AppSpacing.md),
+                  if (widget.free)
+                    Align(
+                      child: _PillButton(
+                        icon: AppIcons.handTap,
+                        label: 'Bater o tempo',
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          final bpm = _tap.tap();
+                          if (bpm != null) _setBpm(bpm);
+                        },
+                      ),
+                    ),
+                  if (canSave)
+                    Align(
+                      child: _PillButton(
+                        icon: AppIcons.floppyDisk,
+                        label: 'Salvar ${c.bpm} bpm na música',
+                        onPressed: _savingBpm ? null : _saveBpm,
+                      ),
+                    ),
+                  if (_saveMessage != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.xs),
+                      child: Text(
+                        _saveMessage!,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                    ),
+                  const SizedBox(height: AppSpacing.md),
+                  ValueListenableBuilder<int>(
+                    valueListenable: _metronome.beat,
+                    builder: (context, beat, _) => _BeatBlocks(
+                      states: c.accents,
+                      current:
+                          playing && _metronome.count.value == 0 ? beat : -1,
+                      onTap: _cycleBeat,
+                    ),
+                  ),
+                  _BeatLegend(
+                    onClearAccents: c.accents.contains(1)
+                        ? () => _change(
+                              c.copyWith(
+                                accents: [
+                                  for (final s in c.accents) s == 1 ? 0 : s,
+                                ],
+                              ),
+                            )
+                        : null,
+                  ),
+                ],
               ),
-            _Choices<int>(
-              label: 'Subdivisão',
-              options: meter.subdivisions,
+            ),
+            if (!widget.pinTransport) ...[
+              const SizedBox(height: AppSpacing.md),
+              transport,
+            ],
+            const SizedBox(height: AppSpacing.xl),
+            const _GroupLabel('Subdivisão'),
+            _SubdivisionBar(
+              meter: meter,
               selected: c.subdivision,
               onSelected: (n) => _change(c.copyWith(subdivision: n)),
             ),
-            _Choices<int>(
-              label: 'Contagem de entrada',
-              options: countInOptions,
-              selected: c.countIn,
-              onSelected: (n) => _change(c.copyWith(countIn: n)),
+            const SizedBox(height: AppSpacing.xl),
+            AppGroup(
+              title: 'Ritmo',
+              children: [
+                if (widget.free)
+                  _ValueRow(
+                    icon: AppIcons.musicNotes,
+                    title: 'Compasso',
+                    value: _signature,
+                    onTap: () => _pick<String>(
+                      title: 'Compasso',
+                      options: {for (final t in timeSignatures) t: t},
+                      selected: _signature,
+                      onSelected: _setSignature,
+                    ),
+                  ),
+                _ValueRow(
+                  icon: AppIcons.timer,
+                  title: 'Contagem',
+                  value: countInOptions[c.countIn] ?? '',
+                  onTap: () => _pick<int>(
+                    title: 'Contagem de entrada',
+                    options: countInOptions,
+                    selected: c.countIn,
+                    onSelected: (n) => _change(c.copyWith(countIn: n)),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.lg),
-            const _SectionTitle('Som'),
-            _Choices<int>(
-              label: 'Timbre',
-              options: {
-                for (final (i, name) in soundNames.indexed) i: name,
-              },
-              selected: c.sound,
-              onSelected: (i) => _setSound(c.copyWith(sound: i)),
+            const SizedBox(height: AppSpacing.xl),
+            AppGroup(
+              title: 'Som',
+              children: [
+                _ValueRow(
+                  icon: AppIcons.musicNote,
+                  title: 'Timbre',
+                  value: soundNames[c.sound],
+                  onTap: () => _pick<int>(
+                    title: 'Timbre',
+                    options: {
+                      for (final (i, name) in soundNames.indexed) i: name,
+                    },
+                    selected: c.sound,
+                    onSelected: (i) => _setSound(c.copyWith(sound: i)),
+                  ),
+                ),
+                _VolumeSlider(
+                  icon: AppIcons.speakerHigh,
+                  label: 'Volume principal',
+                  value: c.mainVol,
+                  onChanged: (v) =>
+                      unawaited(_metronome.update(c.copyWith(mainVol: v))),
+                  onChangeEnd: (v) => _setSound(c.copyWith(mainVol: v)),
+                ),
+                _VolumeSlider(
+                  icon: AppIcons.triangle,
+                  label: 'Volume do acento',
+                  value: c.accentVol,
+                  onChanged: (v) =>
+                      unawaited(_metronome.update(c.copyWith(accentVol: v))),
+                  onChangeEnd: (v) => _setSound(c.copyWith(accentVol: v)),
+                ),
+                // Só o Android deixa escolher; no navegador vale a do sistema.
+                if (_outputs.isNotEmpty)
+                  _ValueRow(
+                    icon: AppIcons.headphones,
+                    title: 'Saída de áudio',
+                    value: _prefs.output ?? 'Automática',
+                    onTap: () => _pick<String?>(
+                      title: 'Saída de áudio',
+                      options: outputs,
+                      selected: _prefs.output,
+                      onSelected: (o) async {
+                        await _prefs.saveOutput(o);
+                        await _metronome.setOutput(o);
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                  ),
+              ],
             ),
-            _VolumeSlider(
-              icon: AppIcons.speakerHigh,
-              label: 'Volume principal',
-              value: c.mainVol,
-              onChanged: (v) =>
-                  unawaited(_metronome.update(c.copyWith(mainVol: v))),
-              onChangeEnd: (v) => _setSound(c.copyWith(mainVol: v)),
-            ),
-            _VolumeSlider(
-              icon: AppIcons.triangle,
-              label: 'Volume do acento',
-              value: c.accentVol,
-              onChanged: (v) =>
-                  unawaited(_metronome.update(c.copyWith(accentVol: v))),
-              onChangeEnd: (v) => _setSound(c.copyWith(accentVol: v)),
-            ),
-            // Só o Android deixa escolher; no navegador vale a do sistema.
-            if (_outputs.isNotEmpty)
-              _Choices<String?>(
-                label: 'Saída de áudio',
-                options: {
-                  null: 'Automática',
-                  // A saída salva continua na lista mesmo desconectada.
-                  for (final o in {..._outputs, if (_prefs.output != null) _prefs.output!})
-                    o: o,
-                },
-                selected: _prefs.output,
-                onSelected: (o) async {
-                  await _prefs.saveOutput(o);
-                  await _metronome.setOutput(o);
-                  if (mounted) setState(() {});
-                },
+          ],
+        );
+
+        if (!widget.pinTransport) return content;
+        return Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenPadding,
+                  AppSpacing.lg,
+                  AppSpacing.screenPadding,
+                  AppSpacing.xxl,
+                ),
+                child: AppContentWidth(child: content),
               ),
+            ),
+            AppBottomActionBar(maxWidth: 640, action: transport),
           ],
         );
       },
@@ -474,8 +563,12 @@ class _StepButton extends StatelessWidget {
       );
 }
 
+/// O lima do tempo que soa, com a borda um tom abaixo: o cobalto é o que se
+/// escolhe; o lima, o que está acontecendo agora.
+const _limeEdge = Color(0xFFA9CF35);
+
 /// Os tempos do compasso, tocáveis: normal → acento → mudo. O que soa agora
-/// acende sem transição (a tela acompanha o som).
+/// acende em lima, sem transição (a tela acompanha o som).
 class _BeatBlocks extends StatelessWidget {
   const _BeatBlocks({
     required this.states,
@@ -493,9 +586,10 @@ class _BeatBlocks extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final radius = BorderRadius.circular(AppSpacing.radiusMd);
     return Center(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: states.length * 64.0),
+        constraints: BoxConstraints(maxWidth: states.length * 84.0),
         child: Row(
           children: [
             for (final (i, state) in states.indexed)
@@ -509,24 +603,30 @@ class _BeatBlocks extends StatelessWidget {
                     excludeSemantics: true,
                     child: Material(
                       color: i == current
-                          ? scheme.primary
+                          ? AppColors.brandLime
                           : state == 2
                               ? Colors.transparent
                               : state == 1
                                   ? scheme.primaryContainer
-                                  : scheme.surfaceContainerHighest,
+                                  : scheme.surfaceContainer,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                        side: BorderSide(
-                          color: state == 1 ? scheme.primary : scheme.outlineVariant,
-                          width: state == 1 ? 2 : 1,
-                        ),
+                        borderRadius: radius,
+                        side: i == current
+                            ? const BorderSide(color: _limeEdge, width: 2)
+                            : BorderSide(
+                                color: state == 1
+                                    ? scheme.primary
+                                    : state == 2
+                                        ? scheme.outline.withValues(alpha: 0.5)
+                                        : scheme.outlineVariant,
+                                width: state == 1 ? 2 : 1,
+                              ),
                       ),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                        borderRadius: radius,
                         onTap: () => onTap(i),
                         child: SizedBox(
-                          height: 56,
+                          height: 68,
                           child: Center(
                             child: state == 2 && i != current
                                 ? Icon(
@@ -535,10 +635,10 @@ class _BeatBlocks extends StatelessWidget {
                                   )
                                 : Text(
                                     '${i + 1}',
-                                    style: theme.textTheme.titleMedium?.copyWith(
+                                    style: theme.textTheme.titleLarge?.copyWith(
                                       fontWeight: FontWeight.w700,
                                       color: i == current
-                                          ? scheme.onPrimary
+                                          ? AppColors.brandInk
                                           : state == 1
                                               ? scheme.onPrimaryContainer
                                               : scheme.onSurface,
@@ -558,8 +658,102 @@ class _BeatBlocks extends StatelessWidget {
   }
 }
 
+/// O que cada cor dos tempos quer dizer, e "Sem acentos" quando há acento.
+class _BeatLegend extends StatelessWidget {
+  const _BeatLegend({required this.onClearAccents});
+
+  final VoidCallback? onClearAccents;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final style =
+        theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+
+    Widget item(Color fill, Color edge, String label) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: fill,
+                borderRadius: BorderRadius.circular(3),
+                border: Border.all(color: edge, width: 1.5),
+              ),
+            ),
+            const SizedBox(width: 5),
+            Text(label, style: style),
+          ],
+        );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Row(
+        children: [
+          Expanded(
+            child: Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.xs,
+              children: [
+                item(scheme.primaryContainer, scheme.primary, 'Acento'),
+                item(
+                  Colors.transparent,
+                  scheme.outline.withValues(alpha: 0.6),
+                  'Mudo',
+                ),
+              ],
+            ),
+          ),
+          if (onClearAccents != null)
+            TextButton(
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+              ),
+              onPressed: onClearAccents,
+              child: const Text('Sem acentos'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Botão em pílula dentro do palco ("Bater o tempo", "Salvar … na música").
+class _PillButton extends StatelessWidget {
+  const _PillButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return TextButton.icon(
+      style: TextButton.styleFrom(
+        backgroundColor: scheme.primary.withValues(alpha: 0.08),
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
+      ),
+      onPressed: onPressed,
+      icon: Icon(icon, size: 18),
+      label: Text(label),
+    );
+  }
+}
+
 /// Tocar e parar. No metrônomo livre, como no app nativo: Tocar/Pausar e
-/// Parar (volta ao primeiro tempo); na música, Tocar/Parar.
+/// Parar (volta ao primeiro tempo), que só aparece quando há o que parar; na
+/// música, Tocar/Parar.
 class _Transport extends StatelessWidget {
   const _Transport({
     required this.free,
@@ -589,28 +783,29 @@ class _Transport extends StatelessWidget {
       ),
       label: Text(playing ? (free ? 'Pausar' : 'Parar') : 'Tocar'),
     );
-    if (!free) return main;
+    if (!free || !canStop) return main;
     return Row(
       children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(AppSpacing.buttonHeight),
-            ),
-            onPressed: canStop ? onStop : null,
-            icon: const Icon(AppIcons.stop),
-            label: const Text('Parar'),
+        IconButton.filledTonal(
+          tooltip: 'Parar',
+          constraints: const BoxConstraints.tightFor(
+            width: AppSpacing.buttonHeight,
+            height: AppSpacing.buttonHeight,
           ),
+          onPressed: onStop,
+          icon: const Icon(AppIcons.stop),
         ),
         const SizedBox(width: AppSpacing.md),
-        Expanded(flex: 2, child: main),
+        Expanded(child: main),
       ],
     );
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
+/// O rótulo cinza de um bloco, no lugar do título de [AppGroup] quando o
+/// bloco não é um grupo de linhas.
+class _GroupLabel extends StatelessWidget {
+  const _GroupLabel(this.text);
 
   final String text;
 
@@ -618,7 +813,7 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Text(
         text,
         style: theme.textTheme.titleSmall
@@ -628,41 +823,144 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// Escolha única em chips, como no formulário da música.
-class _Choices<T> extends StatelessWidget {
-  const _Choices({
-    required this.label,
-    required this.options,
+/// As subdivisões do compasso com a figura rítmica e o nome embaixo; a
+/// escolhida em cobalto.
+class _SubdivisionBar extends StatelessWidget {
+  const _SubdivisionBar({
+    required this.meter,
     required this.selected,
     required this.onSelected,
   });
 
-  final String label;
-  final Map<T, String> options;
-  final T selected;
-  final ValueChanged<T> onSelected;
+  final Meter meter;
+  final int selected;
+  final ValueChanged<int> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final scheme = theme.colorScheme;
+    final radius = BorderRadius.circular(AppSpacing.radiusMd);
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.xs + 2),
+      child: Row(
         children: [
-          Text(label, style: theme.textTheme.bodyMedium),
-          const SizedBox(height: AppSpacing.xs),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            children: [
-              for (final o in options.entries)
-                ChoiceChip(
-                  label: Text(o.value),
+          for (final o in meter.subdivisions.entries)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Semantics(
+                  button: true,
                   selected: o.key == selected,
-                  onSelected: (_) => onSelected(o.key),
+                  label: 'Subdivisão: ${o.value}',
+                  excludeSemantics: true,
+                  onTap: () => onSelected(o.key),
+                  child: Material(
+                    color: o.key == selected
+                        ? scheme.primary
+                        : Colors.transparent,
+                    borderRadius: radius,
+                    child: InkWell(
+                      borderRadius: radius,
+                      onTap: () => onSelected(o.key),
+                      child: DefaultTextStyle.merge(
+                        style: TextStyle(
+                          color: o.key == selected
+                              ? scheme.onPrimary
+                              : scheme.onSurface,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
+                          child: Column(
+                            children: [
+                              SizedBox(
+                                height: 36,
+                                child: Center(
+                                  child: RhythmFigureView(
+                                    rhythmFigureFor(meter, o.key),
+                                    height: 34,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                o.value,
+                                maxLines: 1,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: o.key == selected
+                                      ? scheme.onPrimary
+                                      : scheme.onSurface,
+                                ),
+                              ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-            ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Linha de ajuste com o valor atual e a seta; abre a lista para escolher.
+class _ValueRow extends StatelessWidget {
+  const _ValueRow({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    // Com a fonte grande, o valor desce para baixo do nome: lado a lado, o
+    // título quebrava letra por letra.
+    if (MediaQuery.textScalerOf(context).scale(10) > 13) {
+      return AppGroupRow(
+        icon: icon,
+        title: title,
+        subtitle: value,
+        onTap: onTap,
+      );
+    }
+    return AppGroupRow(
+      icon: icon,
+      title: title,
+      onTap: onTap,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 150),
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Icon(
+            AppIcons.caretRight,
+            size: 20,
+            color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
           ),
         ],
       ),
@@ -689,37 +987,50 @@ class _VolumeSlider extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Row(
-      children: [
-        Icon(icon, color: scheme.onSurfaceVariant),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
-                  Text(
-                    '${(value * 100).round()}%',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+    // O mesmo recuo e o mesmo ícone de [AppGroupRow]: o volume é uma linha
+    // do grupo Som, com a régua embaixo do nome.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.sm,
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 22, color: scheme.onSurfaceVariant),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(label, style: theme.textTheme.titleSmall),
                     ),
-                  ),
-                ],
-              ),
-              Slider(
-                value: value,
-                semanticFormatterCallback: (v) =>
-                    '$label ${(v * 100).round()} por cento',
-                onChanged: onChanged,
-                onChangeEnd: onChangeEnd,
-              ),
-            ],
+                    Text(
+                      '${(value * 100).round()}%',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+                Slider(
+                  value: value,
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                  semanticFormatterCallback: (v) =>
+                      '$label ${(v * 100).round()} por cento',
+                  onChanged: onChanged,
+                  onChangeEnd: onChangeEnd,
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

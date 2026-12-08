@@ -40,7 +40,7 @@ void main() {
     expect(find.text('Passadas'), findsNothing);
     expect(find.text('Depois dessa'), findsNothing);
     expect(find.textContaining(', Simon'), findsNothing);
-    expect(find.text('Nada marcado para este dia.'), findsOneWidget);
+    expect(find.text('Criar escala'), findsOneWidget);
   });
 
   testWidgets('a escala é escrita pela mesma linha da Home', (tester) async {
@@ -66,7 +66,7 @@ void main() {
     );
     // A pílula da Home, com o mesmo texto.
     expect(find.text('VOCÊ: Vocal, Baixo'), findsOneWidget);
-    expect(find.text('Nada marcado para este dia.'), findsNothing);
+    expect(find.text('Criar escala'), findsNothing);
   });
 
   testWidgets('o dia seu vem em lima, sem esconder a escala da equipe',
@@ -132,7 +132,7 @@ void main() {
       (tester) async {
     await _pumpAgenda(tester, const Size(400, 1400), take: 0);
     expect(find.text('Setembro 2026'), findsOneWidget);
-    expect(find.text('Nada marcado para este dia.'), findsOneWidget);
+    expect(find.text('Criar escala'), findsOneWidget);
     expect(find.text('Nada mais marcado por perto.'), findsOneWidget);
     // A agenda vazia continua oferecendo o caminho de criar.
     expect(find.byType(FloatingActionButton), findsOneWidget);
@@ -200,7 +200,7 @@ void main() {
             ),
     );
     expect(find.text('Setembro 2026'), findsOneWidget);
-    expect(find.text('Nada marcado para este dia.'), findsNothing);
+    expect(find.text('Criar escala'), findsNothing);
     pendingUpcoming.completeError(Exception('offline'));
     pendingMonth.completeError(Exception('offline'));
     await tester.pumpAndSettle();
@@ -208,7 +208,7 @@ void main() {
     failed = false;
     await tester.tap(find.text('Tentar novamente').first);
     await tester.pumpAndSettle();
-    expect(find.text('Nada marcado para este dia.'), findsOneWidget);
+    expect(find.text('Criar escala'), findsOneWidget);
   });
 
   testWidgets('fora do alcance do cache não afirma que dia ou mês estão vazios',
@@ -234,7 +234,7 @@ void main() {
     );
     await tester.tap(find.byTooltip('Mês anterior'));
     await tester.pumpAndSettle();
-    expect(find.text('Nada marcado para este dia.'), findsNothing);
+    expect(find.text('Criar escala'), findsNothing);
     expect(find.text('Nenhuma escala neste mês.'), findsNothing);
     // Trocar de mês sem cache não escolhe o dia 1 sozinho nem finge vazio.
     expect(find.text('Não carregou tudo deste dia.'), findsNothing);

@@ -5,7 +5,6 @@ import 'package:louvor_app/core/storage/shared_preferences_provider.dart';
 import 'package:louvor_app/core/theme/app_theme.dart';
 import 'package:louvor_app/features/auth/application/auth_controller.dart';
 import 'package:louvor_app/features/auth/domain/auth_models.dart';
-import 'package:louvor_app/features/suggestions/data/suggestion_repository.dart';
 import 'package:louvor_app/features/team/data/team_repository.dart';
 import 'package:louvor_app/features/team/domain/team_models.dart';
 import 'package:louvor_app/features/team/presentation/team_hub_screen.dart';
@@ -37,9 +36,9 @@ void main() {
     await _pumpHub(tester, role: 'MEMBER', members: members);
 
     expect(find.text('Repertório'), findsOneWidget);
-    expect(find.text('Sugestões'), findsOneWidget);
+    expect(find.text('Sugestões de músicas'), findsOneWidget);
     expect(find.text('Integrantes'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
+    expect(find.text('2'), findsNothing);
 
     for (final texto in [
       'Relatórios do repertório',
@@ -118,7 +117,6 @@ Future<void> _pumpHub(
           ),
         ),
         membersProvider.overrideWith((ref, _) async => members),
-        openSuggestionCountProvider.overrideWith((ref, _) async => 0),
       ],
       child: MaterialApp(
         theme: AppTheme.light,

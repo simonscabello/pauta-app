@@ -28,7 +28,6 @@ abstract final class BiometricTexts {
 
   // Perfil.
   static const profileTitle = 'Entrar com biometria';
-  static const profileSubtitle = 'Segurança deste aparelho';
   static const profileNotConfirmed =
       'Biometria não confirmada. Tente novamente.';
   static const profileLockedOut =

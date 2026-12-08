@@ -51,7 +51,15 @@ class ProfileScreen extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: AppContentWidth.reading(
-          child: ListView(
+          // Linhas sem texto de apoio, como na aba Equipe: o título sozinho
+          // diz aonde leva, num ponto maior que o das linhas comuns.
+          child: Theme(
+            data: theme.copyWith(
+              textTheme: theme.textTheme.copyWith(
+                titleSmall: theme.textTheme.titleMedium,
+              ),
+            ),
+            child: ListView(
             padding: const EdgeInsets.fromLTRB(
               0,
               0,
@@ -113,16 +121,23 @@ class ProfileScreen extends ConsumerWidget {
                         AppGroupRow(
                           icon: AppIcons.calendarX,
                           title: 'Minha disponibilidade',
-                          subtitle: 'Os dias em que você não pode ser escalado',
                           onTap: () => context.push('/disponibilidade'),
                         ),
+                        _TeamRow(teams: auth.teams),
+                      ],
+                    ),
+
+                    const SizedBox(height: AppSpacing.xxl),
+                    // O metrônomo é ferramenta, não participação: morava ao
+                    // lado da disponibilidade sem ter nada a ver com ela.
+                    AppGroup(
+                      title: 'Ferramentas',
+                      children: [
                         AppGroupRow(
                           icon: AppIcons.timer,
                           title: 'Metrônomo',
-                          subtitle: 'Para estudar, com compasso e acentos',
                           onTap: () => context.push('/perfil/metronomo'),
                         ),
-                        _TeamRow(teams: auth.teams),
                       ],
                     ),
 
@@ -133,10 +148,6 @@ class ProfileScreen extends ConsumerWidget {
                         AppGroupRow(
                           icon: AppIcons.identificationBadge,
                           title: 'Meus dados',
-                          // A foto se troca tocando no avatar aqui em cima, que já
-                          // tem o selo de câmera. Repeti-la dentro de "Meus dados"
-                          // daria dois caminhos para o mesmo gesto.
-                          subtitle: 'Nome, e-mail e data de nascimento',
                           onTap: () => context.push('/perfil/dados'),
                         ),
                         // Condicional aqui, e nao so dentro da linha: o grupo
@@ -162,7 +173,6 @@ class ProfileScreen extends ConsumerWidget {
                         AppGroupRow(
                           icon: AppIcons.lock,
                           title: 'Alterar senha',
-                          subtitle: 'Você precisa da senha atual',
                           onTap: () => context.push('/perfil/senha'),
                         ),
                         if (ref
@@ -175,7 +185,6 @@ class ProfileScreen extends ConsumerWidget {
                         AppGroupRow(
                           icon: AppIcons.robot,
                           title: 'Assistentes de IA',
-                          subtitle: 'Claude e outros, só para consulta',
                           onTap: () => context.push('/perfil/assistentes'),
                         ),
                       ],
@@ -184,7 +193,6 @@ class ProfileScreen extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.xxl),
                     const SectionHeader(
                       title: 'Aparência',
-                      subtitle: 'Vale só neste aparelho.',
                       padding: EdgeInsets.only(bottom: AppSpacing.md),
                     ),
                     const _ThemeModeCard(),
@@ -202,7 +210,6 @@ class ProfileScreen extends ConsumerWidget {
                         AppGroupRow(
                           icon: AppIcons.question,
                           title: 'Ajuda',
-                          subtitle: 'Conhecer o Pauta e perguntas frequentes',
                           onTap: () => context.push('/perfil/ajuda'),
                         ),
                         const _OfflineAvailabilityRow(),
@@ -224,6 +231,7 @@ class ProfileScreen extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),
@@ -307,14 +315,14 @@ class _BiometricRowState extends ConsumerState<_BiometricRow> {
   @override
   Widget build(BuildContext context) {
     if (!_available) return const SizedBox.shrink();
-    // Material próprio: o fundo do `AppGroup` cobria o efeito do toque, e o
-    // Flutter acusa isso (o primeiro teste que tocou na linha achou).
-    return Material(
-      type: MaterialType.transparency,
-      child: SwitchListTile.adaptive(
-        secondary: const Icon(AppIcons.fingerprint),
-        title: const Text(BiometricTexts.profileTitle),
-        subtitle: const Text(BiometricTexts.profileSubtitle),
+    // A mesma linha do grupo, com o interruptor no fim: o `SwitchListTile`
+    // tinha outra fonte e outro recuo de ícone que as linhas vizinhas.
+    return AppGroupRow(
+      icon: AppIcons.fingerprint,
+      title: BiometricTexts.profileTitle,
+      showChevron: false,
+      onTap: _busy ? null : () => _toggle(!_enabled),
+      trailing: Switch(
         value: _enabled,
         onChanged: _busy ? null : _toggle,
       ),
@@ -415,7 +423,7 @@ class _PushNotificationsRowState extends ConsumerState<_PushNotificationsRow> {
               '(o cadeado ao lado do endereço).',
         (true, true) => 'Ligue para receber a escala e os lembretes aqui.',
         (true, false) => 'Bloqueado nos ajustes do Android',
-        _ => 'Escala publicada, trocas e repertório',
+        _ => null,
       },
       showChevron: false,
       trailing: Switch(
@@ -513,8 +521,7 @@ class _TeamRow extends ConsumerWidget {
     return AppGroupRow(
       icon: AppIcons.usersThree,
       title: team.name,
-      subtitle:
-          canSwitch ? 'Sua equipe ativa · toque para trocar' : 'Sua equipe',
+      subtitle: canSwitch ? 'Toque para trocar' : null,
       showChevron: false,
       trailing: AppBadge(
         label: roleLabel(team.role),

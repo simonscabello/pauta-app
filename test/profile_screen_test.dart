@@ -38,7 +38,6 @@ void main() {
     await _pumpPerfil(tester);
 
     expect(find.text('Assistentes de IA'), findsOneWidget);
-    expect(find.text('Claude e outros, só para consulta'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Alterar senha')).dy,
       lessThan(tester.getTopLeft(find.text('Assistentes de IA')).dy),
@@ -54,10 +53,6 @@ void main() {
       scrollable: find.byType(Scrollable),
     );
     expect(find.text('Ajuda'), findsOneWidget);
-    expect(
-      find.text('Conhecer o Pauta e perguntas frequentes'),
-      findsOneWidget,
-    );
   });
 
   testWidgets('mostra quantas escalas e músicas estão disponíveis sem internet',

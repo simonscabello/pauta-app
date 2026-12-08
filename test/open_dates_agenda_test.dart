@@ -40,7 +40,7 @@ void main() {
     await _pump(tester);
 
     await _abrirDatas(tester);
-    expect(find.text('Datas sem escala'), findsOneWidget);
+    expect(find.text('Próximas 4 semanas'), findsOneWidget);
     expect(find.text('Criar os rascunhos destas 8 datas'), findsOneWidget);
     // E some o beco sem saída que estava ali antes.
     expect(find.text('Nenhuma escala marcada'), findsNothing);
@@ -56,7 +56,7 @@ void main() {
       await _pump(tester, size: Size(width, 900));
       expect(tester.takeException(), isNull);
       await _abrirDatas(tester);
-      expect(find.text('Datas sem escala'), findsOneWidget);
+      expect(find.text('Próximas 4 semanas'), findsOneWidget);
 
       final futura = DateTime.now().toUtc().add(const Duration(days: 200));
       await _pump(
@@ -66,7 +66,7 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       await _abrirDatas(tester);
-      expect(find.text('Datas sem escala'), findsOneWidget);
+      expect(find.text('Próximas 4 semanas'), findsOneWidget);
     });
   }
 
@@ -82,7 +82,7 @@ void main() {
     await _pump(tester, templates: const []);
 
     expect(find.textContaining('datas sem escala'), findsNothing);
-    expect(find.text('Nada marcado para este dia.'), findsOneWidget);
+    expect(find.text('Criar escala'), findsOneWidget);
   });
 
   testWidgets('as datas convivem com as escalas que já existem',
@@ -94,7 +94,7 @@ void main() {
 
     expect(find.text('Agenda'), findsOneWidget);
     await _abrirDatas(tester);
-    expect(find.text('Datas sem escala'), findsOneWidget);
+    expect(find.text('Próximas 4 semanas'), findsOneWidget);
     expect(find.text('Criar os rascunhos destas 8 datas'), findsOneWidget);
     expect(harness.dataPedida, isNull);
   });
@@ -342,8 +342,8 @@ class _FakeAuthController extends AuthController {
   }
 }
 
-/// As datas em aberto moram recolhidas numa linha-resumo logo abaixo do dia
-/// ("8 datas sem escala"); a lista abre ao tocar nela.
+/// As datas em aberto moram numa linha-resumo logo abaixo do dia
+/// ("8 datas sem escala"); a lista abre numa folha ao tocar nela.
 Future<void> _abrirDatas(WidgetTester tester) async {
   final resumo = find.textContaining('datas sem escala');
   await tester.scrollUntilVisible(
@@ -351,17 +351,8 @@ Future<void> _abrirDatas(WidgetTester tester) async {
     250,
     scrollable: find.byType(Scrollable).first,
   );
-  // A legenda do calendário quebra em duas linhas no celular; o resumo pode
-  // ficar rente à borda de baixo, embaixo do botão flutuante.
   await tester.ensureVisible(resumo);
   await tester.pumpAndSettle();
-  if (find.text('Datas sem escala').evaluate().isEmpty) {
-    await tester.tap(resumo);
-    await tester.pumpAndSettle();
-  }
-  await tester.scrollUntilVisible(
-    find.text('Datas sem escala'),
-    250,
-    scrollable: find.byType(Scrollable).first,
-  );
+  await tester.tap(resumo);
+  await tester.pumpAndSettle();
 }

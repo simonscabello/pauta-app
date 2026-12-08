@@ -93,7 +93,6 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
   /// As datas sem escala abertas embaixo do resumo. Começam recolhidas: são
   /// planejamento, e a lista inteira empurrava "Próximos compromissos" para
   /// longe.
-  bool _openDatesExpanded = false;
 
   /// No celular, o calendário pode mostrar só a semana. O mês inteiro ocupa
   /// quase uma tela, e a primeira escala da lista aparecia depois de uma tela
@@ -473,63 +472,47 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
             ),
           );
 
+    // Por culto, cada linha é um culto, e não um dia.
+    final openDatesTitle = team.schedulesPerService
+        ? (planningDates.length == 1
+            ? '1 culto sem escala'
+            : '${planningDates.length} cultos sem escala')
+        : (planningDates.length == 1
+            ? '1 data sem escala'
+            : '${planningDates.length} datas sem escala');
+
     // Planejamento (datas da grade sem escala) e a lista de próximos
     // compromissos, como blocos: no celular vêm um embaixo do outro; no
     // monitor cada um vai para a sua coluna.
     List<Widget> planningBlock({required bool wide}) => [
-        // **Planejamento perto do topo, e recolhido.** As datas da
-        // grade sem escala moravam no fim da tela, depois de todos
-        // os próximos compromissos — justamente a informação que
-        // pede providência de quem lidera. Aqui ela é uma linha
-        // que conta, e a lista abre ao tocar.
+        // **Planejamento perto do topo.** As datas da grade sem escala
+        // pedem providência de quem lidera: uma linha que conta e abre a
+        // lista numa folha, ao lado do copiloto que monta o mês.
         if (planningDates.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.lg),
           AppGroup(
             children: [
               AppGroupRow(
                 icon: AppIcons.repeat,
-                // Por culto, cada linha é um culto, e não um dia.
-                title: team.schedulesPerService
-                    ? (planningDates.length == 1
-                        ? '1 culto sem escala'
-                        : '${planningDates.length} cultos sem escala')
-                    : (planningDates.length == 1
-                        ? '1 data sem escala'
-                        : '${planningDates.length} datas sem escala'),
-                subtitle:
-                    'Pela grade de cultos, nas próximas '
-                    '$openDatesWeeks semanas',
-                trailing: Icon(
-                  _openDatesExpanded
-                      ? AppIcons.caretUp
-                      : AppIcons.caretDown,
-                  color: scheme.onSurfaceVariant,
-                ),
-                onTap: () => setState(
-                  () => _openDatesExpanded =
-                      !_openDatesExpanded,
+                title: openDatesTitle,
+                onTap: () => showOpenDatesSheet(
+                  context,
+                  teamId: teamId,
+                  title: openDatesTitle,
+                  dates: planningDates,
+                  wide: wide,
                 ),
               ),
               if (openMonth != null)
                 AppGroupRow(
                   icon: AppIcons.sparkle,
-                  title: 'Montar $openMonthName de uma vez',
-                  subtitle: 'O copiloto distribui a equipe pelas datas '
-                      'em aberto, como rascunho, para você revisar',
+                  title: 'Montar $openMonthName com o copiloto',
                   onTap: () => context.push(
                     '/agenda/copiloto?mes=$openMonth&gerar=1',
                   ),
                 ),
             ],
           ),
-          if (_openDatesExpanded) ...[
-            const SizedBox(height: AppSpacing.lg),
-            AgendaOpenDates(
-              teamId: teamId,
-              dates: planningDates,
-              wide: wide,
-            ),
-          ],
         ],
         ];
 
@@ -832,7 +815,7 @@ Future<void> _openCreateMenu(
                 subtitle: escalaEmOutroDia
                     ? 'No próximo dia de culto: '
                         '${_dayLabel(scheduleDay, today)}'
-                    : 'Culto com equipe escalada e repertório',
+                    : null,
                 onTap: () => Navigator.pop(sheetContext, _NewKind.schedule),
               ),
               Divider(
@@ -844,7 +827,6 @@ Future<void> _openCreateMenu(
               _CreateOption(
                 icon: AppIcons.calendarBlank,
                 title: 'Novo evento',
-                subtitle: 'Reunião, ensaio extra, confraternização',
                 onTap: () => Navigator.pop(sheetContext, _NewKind.event),
               ),
               if (copilotMonth != null) ...[
@@ -856,10 +838,9 @@ Future<void> _openCreateMenu(
                 ),
                 _CreateOption(
                   icon: AppIcons.sparkle,
-                  title: 'Montar o mês com o copiloto',
-                  subtitle: 'Todas as escalas de '
-                      "${DateFormat("MMMM 'de' y", 'pt_BR').format(copilotMonth)} "
-                      'de uma vez, como rascunho',
+                  title: 'Montar '
+                      '${DateFormat('MMMM', 'pt_BR').format(copilotMonth)} '
+                      'com o copiloto',
                   onTap: () => Navigator.pop(sheetContext, _NewKind.month),
                 ),
               ],
@@ -895,13 +876,13 @@ class _CreateOption extends StatelessWidget {
   const _CreateOption({
     required this.icon,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     required this.onTap,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final VoidCallback onTap;
 
   @override
@@ -925,12 +906,14 @@ class _CreateOption extends StatelessWidget {
         child: Icon(icon, size: 20, color: scheme.onPrimaryContainer),
       ),
       title: Text(title, style: theme.textTheme.titleSmall),
-      subtitle: Text(
-        subtitle,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: scheme.onSurfaceVariant,
-        ),
-      ),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
     );
   }
 }
@@ -1001,7 +984,6 @@ Widget _emptyDayRow({
   return AppGroupRow(
     icon: AppIcons.plus,
     title: 'Criar escala',
-    subtitle: 'Nada marcado para este dia.',
     onTap: onCreate,
   );
 }

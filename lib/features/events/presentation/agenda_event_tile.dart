@@ -212,10 +212,18 @@ class CompactScheduleTile extends StatelessWidget {
 /// nas escalas que realmente travaram. O que a linha promete é o toque, e quem
 /// diz isso é o "+" à direita, no lugar onde as escalas existentes têm a seta.
 class OpenDateTile extends StatelessWidget {
-  const OpenDateTile({super.key, required this.date, required this.wide});
+  const OpenDateTile({
+    super.key,
+    required this.date,
+    required this.wide,
+    this.onTap,
+  });
 
   final OpenDate date;
   final bool wide;
+
+  /// No lugar de abrir o formulário direto (a folha precisa fechar antes).
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -253,7 +261,7 @@ class OpenDateTile extends StatelessWidget {
     );
 
     return AppPressable(
-      onTap: () => context.push(date.newScheduleRoute),
+      onTap: onTap ?? () => context.push(date.newScheduleRoute),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,

@@ -79,16 +79,23 @@ void main() {
     await tester.tap(find.text('Colcheias'));
     await tester.pump();
     expect(lastSet()['subdivision'], 2);
+    // Contagem, timbre e compasso abrem a lista numa folha.
+    await tester.tap(find.text('Contagem'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('2 compassos'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(lastSet()['countIn'], 2);
+    await tester.tap(find.text('Timbre'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Cowbell'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(lastSet()['sound'], 2);
 
     // Outro compasso: tempos e acentos voltam ao padrão dele.
+    await tester.tap(find.text('Compasso'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('7/8'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(lastSet()['beats'], 7);
     expect(lastSet()['accents'], [1, 0, 0, 0, 0, 0, 0]);
 
@@ -105,13 +112,17 @@ void main() {
     await tester.tap(find.text('Pausar'));
     await tester.pumpAndSettle();
     expect(calls.last.method, 'pause');
-    await tester.tap(find.text('Parar'));
+    // O Parar só aparece quando há o que parar.
+    await tester.tap(find.byTooltip('Parar'));
     await tester.pumpAndSettle();
     expect(calls.last.method, 'stop');
+    expect(find.byTooltip('Parar'), findsNothing);
   });
 
   testWidgets('a saída de áudio escolhida fica guardada', (tester) async {
     await pump(tester, const MetronomePanel());
+    await tester.tap(find.text('Saída de áudio'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Saída de fone (P2)'));
     await tester.pumpAndSettle();
     expect(calls.last.method, 'setOutput');

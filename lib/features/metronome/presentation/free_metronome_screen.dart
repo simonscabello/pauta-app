@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/metronome/metronome.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../shared/widgets/app_content_width.dart';
 import '../../songs/presentation/lyrics_reader.dart' show KeepScreenOn;
 import 'metronome_panel.dart';
 
@@ -54,15 +53,8 @@ class _FreeMetronomeScreenState extends ConsumerState<FreeMetronomeScreen> {
                   ),
                 ),
               )
-            : const SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.screenPadding,
-                  AppSpacing.lg,
-                  AppSpacing.screenPadding,
-                  AppSpacing.xxl,
-                ),
-                child: AppContentWidth(child: MetronomePanel()),
-              ),
+            // Tocar preso ao rodapé: o resto rola por cima dele.
+            : const MetronomePanel(pinTransport: true),
       ),
     );
   }

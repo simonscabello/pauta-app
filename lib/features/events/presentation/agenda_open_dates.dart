@@ -1,17 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/responsive/adaptive_dialog.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_pressable.dart';
+import '../../../shared/widgets/section_header.dart';
 import '../data/agenda_provider.dart';
 import '../data/event_repository.dart';
 import '../domain/open_date.dart';
 import 'agenda_event_tile.dart';
+
+/// As datas da grade sem escala, numa folha por cima da agenda.
+///
+/// Era uma lista que se abria **embaixo** da linha, perto do fim da tela: no
+/// celular ela nascia fora da vista, e o toque parecia não fazer nada.
+Future<void> showOpenDatesSheet(
+  BuildContext context, {
+  required String teamId,
+  required String title,
+  required List<OpenDate> dates,
+  required bool wide,
+}) =>
+    showAdaptiveSheet<void>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            0,
+            AppSpacing.xl,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionHeader(
+                title: title,
+                subtitle: 'Próximas $openDatesWeeks semanas',
+              ),
+              AgendaOpenDates(teamId: teamId, dates: dates, wide: wide),
+            ],
+          ),
+        ),
+      ),
+    );
 
 class AgendaOpenDates extends ConsumerStatefulWidget {
   const AgendaOpenDates({
@@ -65,6 +103,8 @@ class _AgendaOpenDatesState extends ConsumerState<AgendaOpenDates> {
                 '${result.createdCount == 1 ? 'rascunho criado' : 'rascunhos criados'}.',
         tone: AppTone.success,
       );
+      // As datas viraram rascunho: a folha não tem mais o que mostrar.
+      Navigator.of(context).pop();
     } on ApiException catch (error) {
       if (mounted) {
         showAppSnackBar(context, error.message, tone: AppTone.danger);
@@ -77,13 +117,20 @@ class _AgendaOpenDatesState extends ConsumerState<AgendaOpenDates> {
   @override
   Widget build(BuildContext context) {
     return AppGroup(
-      title: 'Datas sem escala',
-      subtitle: 'Da grade de cultos da igreja, nas próximas '
-          '$openDatesWeeks semanas.',
       dividerIndent: AppGroup.textIndent,
       children: [
         for (final date in widget.dates)
-          OpenDateTile(date: date, wide: widget.wide),
+          OpenDateTile(
+            date: date,
+            wide: widget.wide,
+            // Fecha a folha antes de abrir o formulário: senão ele nasceria
+            // por baixo dela.
+            onTap: () {
+              final router = GoRouter.of(context);
+              Navigator.of(context).pop();
+              router.push(date.newScheduleRoute);
+            },
+          ),
         _CreateDraftsRow(
           count: widget.dates.length,
           saving: _saving,

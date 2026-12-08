@@ -71,13 +71,14 @@ const helpFaq = <FaqEntry>[
     answer: 'Na letra ou na cifra de uma música com BPM, o botão com o número, '
         'embaixo, liga e desliga o click. O ícone de ajustes, no alto, abre o '
         'metrônomo inteiro: **−** e **+** mudam o BPM (segure para pular de 5 '
-        'em 5), cada tempo alterna entre normal, acento e mudo, e dá para '
-        'escolher a subdivisão, a contagem de entrada, o timbre e os volumes '
-        '(no Android, também a saída de áudio).\n\n'
+        'em 5), cada tempo alterna entre normal, acento e mudo (o que soa '
+        'acende em verde-limão), a subdivisão se escolhe pela figura rítmica, e '
+        'em **Ritmo** e **Som** ficam a contagem de entrada, o timbre e os '
+        'volumes (no Android, também a saída de áudio).\n\n'
         'BPM e compasso são da música, para a equipe toda: quem lidera grava em '
         '**Editar música** ou em **Salvar … bpm na música**, depois de acertar '
         'no ensaio. O resto cada um escolhe no seu aparelho, e ele lembra por '
-        'música. Para estudar sem música, use **Perfil › Metrônomo**. O click '
+        'música. Para estudar sem música, use **Perfil › Ferramentas › Metrônomo**. O click '
         'para com a tela bloqueada ou o Pauta em segundo plano.',
   ),
   FaqEntry(
@@ -140,12 +141,12 @@ const helpFaq = <FaqEntry>[
   FaqEntry(
     question: 'Como sugiro uma música?',
     answer:
-        'Abra **Sugestões** (na aba **Equipe**, na barra lateral do computador '
+        'Abra **Sugestões de músicas** (na aba **Equipe**, na barra lateral do computador '
         'ou em **Início › Tudo no Pauta**) e toque em '
         '**Sugerir**. Procure a música, escolha se ela é para o repertório ou '
         'para uma data e conte por que ela faria bem à equipe — essa parte é '
         'obrigatória. Os links de letra, Spotify e YouTube são opcionais.\n\n'
-        'Os líderes respondem, e você acompanha em **Sugestões**, nas abas '
+        'Os líderes respondem, e você acompanha em **Sugestões de músicas**, nas abas '
         '**Abertas** e **Encerradas**. Também dá para sugerir pelo '
         '**Repertório**.',
   ),
@@ -258,13 +259,13 @@ const leaderHelpFaq = <FaqEntry>[
         'leva você para **Escalar equipe** e, dali, para as músicas. Ao '
         'escolher quem serve em cada função, os **Sugeridos** aparecem no '
         'topo, com o motivo, como há quantas semanas a pessoa não serve.\n\n'
-        'Para preparar o mês de uma vez, abra **Datas sem escala** na Agenda e '
-        'toque em **Criar os rascunhos destas datas**.',
+        'Para preparar o mês de uma vez, toque na linha **datas sem escala** da '
+        'Agenda e, na lista que abre, em **Criar os rascunhos destas datas**.',
   ),
   FaqEntry(
     question: 'O Pauta monta as escalas do mês para mim?',
-    answer: 'Monta. Na **Agenda**, embaixo de **Datas sem escala**, toque em '
-        '**Montar (o mês) de uma vez**: o copiloto distribui a equipe por '
+    answer: 'Monta. Na **Agenda**, embaixo da linha **datas sem escala**, toque em '
+        '**Montar (o mês) com o copiloto**: o copiloto distribui a equipe por '
         'todas as datas pelo cadastro de funções, por quem avisou que não '
         'pode e pelo rodízio. Revise, troque quem quiser e toque em **Salvar '
         'rascunhos**. A equipe só vê depois que você publicar.\n\n'

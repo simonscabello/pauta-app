@@ -151,7 +151,7 @@ List<TourStep> memberTourSteps(MemberTourContext context) {
       target: TourTargetIds.teamRepertoire,
       title: 'Repertório e sugestões',
       body: 'No Repertório estão todas as músicas da equipe, com letra, cifra '
-          'e vídeo. Em Sugestões, logo abaixo, você sugere uma música e conta '
+          'e vídeo. Em Sugestões de músicas, logo abaixo, você sugere uma música e conta '
           'por que ela faria bem à equipe.',
     ),
     if (context.pushSupported)

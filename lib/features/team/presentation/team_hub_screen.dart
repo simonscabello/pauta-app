@@ -15,7 +15,6 @@ import '../../../shared/widgets/greeting_header.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../onboarding/domain/member_tour.dart';
 import '../../onboarding/presentation/tour_target.dart';
-import '../../suggestions/data/suggestion_repository.dart';
 import '../data/team_repository.dart';
 import '../domain/team_models.dart';
 
@@ -51,8 +50,8 @@ class TeamHubScreen extends ConsumerWidget {
     final canManage = myTeam?.canManage ?? false;
     final wide = AppBreakpoints.of(context).isWide;
 
-    // A lista só dá a contagem e os aniversários: enquanto carrega, ou se
-    // falhar, as linhas aparecem sem eles — o menu não espera pela equipe.
+    // A lista só decide a linha de aniversários: enquanto carrega, ou se
+    // falhar, ela não aparece — o menu não espera pela equipe.
     final members = ref.watch(membersProvider(teamId)).valueOrNull;
     final birthdays =
         members == null ? null : _birthdayRow(context, members, canManage);
@@ -81,7 +80,16 @@ class TeamHubScreen extends ConsumerWidget {
                 child: RefreshIndicator(
                   onRefresh: () async =>
                       ref.refresh(membersProvider(teamId).future),
-                  child: ListView(
+                  // Sem texto de apoio, o título sozinho diz aonde a linha
+                  // leva; um ponto maior que o das linhas comuns.
+                  child: Theme(
+                    data: Theme.of(context).copyWith(
+                      textTheme: Theme.of(context).textTheme.copyWith(
+                            titleSmall:
+                                Theme.of(context).textTheme.titleMedium,
+                          ),
+                    ),
+                    child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(
                       AppSpacing.screenPadding,
@@ -100,8 +108,6 @@ class TeamHubScreen extends ConsumerWidget {
                             child: AppGroupRow(
                               icon: AppIcons.musicNotes,
                               title: 'Repertório',
-                              subtitle:
-                                  'As músicas da equipe, com letra, cifra e tom',
                               onTap: () => context.push('/equipe/musicas'),
                             ),
                           ),
@@ -110,11 +116,7 @@ class TeamHubScreen extends ConsumerWidget {
                           // aconteceu.
                           AppGroupRow(
                             icon: AppIcons.lightbulb,
-                            title: 'Sugestões',
-                            subtitle: 'Músicas que a equipe pediu, e por quê',
-                            trailing: canManage
-                                ? _SuggestionCountBadge(teamId: teamId)
-                                : null,
+                            title: 'Sugestões de músicas',
                             onTap: () => context.push('/equipe/sugestoes'),
                           ),
                           // Uso e Análise numa tela só, com duas abas.
@@ -122,8 +124,6 @@ class TeamHubScreen extends ConsumerWidget {
                             AppGroupRow(
                               icon: AppIcons.chartLineUp,
                               title: 'Relatórios do repertório',
-                              subtitle:
-                                  'O que se repete, o que sumiu, o que foi cantado',
                               onTap: () =>
                                   context.push('/equipe/musicas/saude'),
                             ),
@@ -136,16 +136,6 @@ class TeamHubScreen extends ConsumerWidget {
                           AppGroupRow(
                             icon: AppIcons.users,
                             title: 'Integrantes',
-                            subtitle:
-                                'Quem toca, canta e opera, e como falar com cada um',
-                            trailing: members == null || members.isEmpty
-                                ? null
-                                : _CountWithChevron(
-                                    label: '${members.length}',
-                                    semanticsLabel: members.length == 1
-                                        ? '1 integrante'
-                                        : '${members.length} integrantes',
-                                  ),
                             onTap: () => context.push('/equipe/integrantes'),
                           ),
                           if (birthdays != null) birthdays,
@@ -153,15 +143,12 @@ class TeamHubScreen extends ConsumerWidget {
                             AppGroupRow(
                               icon: AppIcons.musicNote,
                               title: 'Funções',
-                              subtitle: 'Vocal, instrumentos, multimídia e som',
                               onTap: () => context.push('/equipe/funcoes'),
                             ),
                           if (canManage)
                             AppGroupRow(
                               icon: AppIcons.link,
                               title: 'Convites',
-                              subtitle:
-                                  'Códigos para as pessoas entrarem na equipe',
                               onTap: () => context.push('/equipe/convites'),
                             ),
                         ],
@@ -178,34 +165,27 @@ class TeamHubScreen extends ConsumerWidget {
                             AppGroupRow(
                               icon: AppIcons.church,
                               title: 'Cultos da igreja',
-                              subtitle: 'Os horários que se repetem toda semana',
                               onTap: () => context.push('/equipe/cultos'),
                             ),
                             AppGroupRow(
                               icon: AppIcons.flag,
                               title: 'Momentos do culto',
-                              subtitle:
-                                  'Abertura, ofertas, Santa Ceia: os da sua igreja',
                               onTap: () => context.push('/equipe/momentos'),
                             ),
                             AppGroupRow(
                               icon: AppIcons.listChecks,
                               title: 'Regras da escala',
-                              subtitle:
-                                  'Quem vai junto, quem não, e limites no mês',
                               onTap: () => context.push('/equipe/regras'),
                             ),
                             AppGroupRow(
                               icon: AppIcons.calendarX,
                               title: 'Quem não pode',
-                              subtitle: 'O mês e quem mais avisou que não podia',
                               onTap: () =>
                                   context.push('/equipe/indisponibilidade'),
                             ),
                             AppGroupRow(
                               icon: AppIcons.scales,
                               title: 'Participação',
-                              subtitle: 'Quem mais serviu, e em que função',
                               onTap: () =>
                                   context.push('/equipe/participacao'),
                             ),
@@ -219,13 +199,13 @@ class TeamHubScreen extends ConsumerWidget {
                             AppGroupRow(
                               icon: AppIcons.slidersHorizontal,
                               title: 'Dados da equipe',
-                              subtitle: 'Nome e assistentes de IA',
                               onTap: () => context.push('/equipe/dados'),
                             ),
                           ],
                         ),
                       ],
                     ],
+                  ),
                   ),
                 ),
               ),
@@ -270,19 +250,13 @@ AppGroupRow? _birthdayRow(
     // uma cobrança impossível de atender.
     final alguemPodePreencher = members.any((m) => m.hasAccount);
     if (!canManage || comData.isNotEmpty || !alguemPodePreencher) return null;
-
-    return const AppGroupRow(
-      icon: AppIcons.cake,
-      title: 'Aniversários',
-      subtitle: 'Ninguém informou a data ainda. Cada pessoa preenche '
-          'a sua em Perfil → Meus dados.',
-    );
   }
 
+  // Só o título, como as outras linhas: quem faz aniversário (ou a
+  // explicação, se ninguém preencheu) fica na folha.
   return AppGroupRow(
     icon: AppIcons.cake,
     title: 'Aniversários',
-    subtitle: birthdaySummary(proximos),
     onTap: () => showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -290,51 +264,6 @@ AppGroupRow? _birthdayRow(
       builder: (_) => _BirthdaySheet(members: proximos),
     ),
   );
-}
-
-/// Um número antes da seta, no fim de uma linha do menu.
-///
-/// A seta vem junto: ocupando o lugar do `trailing`, o selo apagaria a seta da
-/// linha.
-class _CountWithChevron extends StatelessWidget {
-  const _CountWithChevron({required this.label, required this.semanticsLabel});
-
-  final String label;
-  final String semanticsLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AppBadge(label: label, semanticsLabel: semanticsLabel),
-        const SizedBox(width: AppSpacing.xs),
-        Icon(
-          AppIcons.caretRight,
-          size: 20,
-          color: Theme.of(context)
-              .colorScheme
-              .onSurfaceVariant
-              .withValues(alpha: 0.55),
-        ),
-      ],
-    );
-  }
-}
-
-/// "Ana hoje · João em 12 dias · +1": os dois mais próximos, e quantos faltam.
-String birthdaySummary(List<Member> proximos) {
-  String quando(int dias) => switch (dias) {
-        0 => 'hoje',
-        1 => 'amanhã',
-        _ => 'em $dias dias',
-      };
-  final partes = [
-    for (final member in proximos.take(2))
-      '${member.displayName} ${quando(member.daysToBirthday!)}',
-    if (proximos.length > 2) '+${proximos.length - 2}',
-  ];
-  return partes.join(' · ');
 }
 
 class _BirthdaySheet extends StatelessWidget {
@@ -368,6 +297,19 @@ class _BirthdaySheet extends StatelessWidget {
                 style: theme.textTheme.titleLarge,
               ),
             ),
+            if (members.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.xl,
+                ),
+                child: Text(
+                  'Ninguém informou a data ainda. Cada pessoa preenche '
+                  'a sua em Perfil → Meus dados.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             for (final member in members)
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(
@@ -429,53 +371,6 @@ class _CountdownLabel extends StatelessWidget {
       style: theme.textTheme.bodySmall?.copyWith(
         color: theme.colorScheme.onSurfaceVariant,
       ),
-    );
-  }
-}
-
-/// Quantas sugestões estão de pé, na linha do menu.
-///
-/// **Sem push no projeto, é por este número que o líder descobre que alguém
-/// sugeriu alguma coisa** — sugestão que ninguém vê é sugestão que ninguém faz
-/// duas vezes. Só para quem pode responder: para o integrante, uma contagem
-/// que ele não pode resolver seria enfeite.
-///
-/// Falha ou carregamento não desenham nada: a linha existe e funciona sem o
-/// selo, e um erro aqui não pode virar um "!" vermelho no menu da equipe.
-class _SuggestionCountBadge extends ConsumerWidget {
-  const _SuggestionCountBadge({required this.teamId});
-
-  final String teamId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final abertas = ref.watch(openSuggestionCountProvider(teamId));
-    final total = abertas.valueOrNull ?? 0;
-    final scheme = Theme.of(context).colorScheme;
-
-    // A seta vem junto: ocupando o lugar do `trailing`, o selo apagava a seta
-    // da linha — e sem sugestão aberta a linha ficava sem seta nenhuma, ao
-    // lado de "Repertório" com a sua.
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (total > 0) ...[
-          AppBadge(
-            label: '$total',
-            tone: AppTone.primary,
-            emphasis: BadgeEmphasis.solid,
-            semanticsLabel: total == 1
-                ? '1 sugestão aguardando resposta'
-                : '$total sugestões aguardando resposta',
-          ),
-          const SizedBox(width: AppSpacing.xs),
-        ],
-        Icon(
-          AppIcons.caretRight,
-          size: 20,
-          color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
-        ),
-      ],
     );
   }
 }
