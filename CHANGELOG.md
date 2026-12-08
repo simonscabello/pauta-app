@@ -7,6 +7,31 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.63.0 — 08/12/2026
+
+### Novidades
+- Quem lidera é lembrado de avaliar a escala depois do culto: no alto da
+  escala e nos Avisos do Início, por até 14 dias.
+- O metrônomo foi redesenhado, com a figura rítmica de cada compasso, e abre
+  pela linha Andamento da música.
+- No Repertório, as letras de A a Z separam a lista.
+
+### Melhorias
+- A página da música começa pela cifra, a letra e as gravações; tom,
+  andamento e duração ficam embaixo, em Detalhes, e os temas viram etiquetas.
+- Editar música ficou numa página só, com menos texto, e a duração se escolhe
+  em minutos e segundos.
+- O menu ⋮ mostra um ícone em cada ação. "Duplicar escala" saiu do menu.
+- Os botões de texto ganharam caixa: o toque vale no botão inteiro, não só na
+  palavra.
+- A escala ficou sem a linha de tons, e o ensaio é da escala: quem confirmou a
+  escala não responde o ensaio à parte.
+- Relatórios do repertório e Participação com menos texto; Quem não pode no
+  desenho da Agenda, com o motivo de cada um; Integrantes com busca e
+  agrupados por função.
+- Equipe e Perfil só com o menu, e as datas sem escala da Agenda numa folha.
+- "Servindo em harmonia" na abertura do app.
+
 ## 0.62.0 — 08/12/2026
 
 ### Novidades
