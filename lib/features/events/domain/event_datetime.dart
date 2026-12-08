@@ -140,6 +140,23 @@ String formatEventBadgeWeekday(DateTime utc, String timezone) {
   return formatEventShortWeekday(utc, timezone).toUpperCase();
 }
 
+/// "DEZ" — o mês, o andar de baixo do bloco de data.
+String formatEventBadgeMonth(DateTime utc, String timezone) {
+  final localTime = eventLocalTime(utc, timezone);
+  return DateFormat('MMM', 'pt_BR')
+      .format(localTime)
+      .replaceAll('.', '')
+      .toUpperCase();
+}
+
+/// "Domingo, 13 de dezembro" — o que o leitor de tela diz no bloco de data.
+String formatEventBadgeSemantics(DateTime utc, String timezone) {
+  final localTime = eventLocalTime(utc, timezone);
+  return capitalizeWeekday(
+    DateFormat("EEEE, d 'de' MMMM", 'pt_BR').format(localTime),
+  );
+}
+
 /// "13" — o número do dia, o andar de baixo do bloco de data.
 ///
 /// Sem zero à esquerda: "03" ocupa a mesma largura de "13" e lê como código.

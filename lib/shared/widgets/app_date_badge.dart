@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 
-/// O bloco de data que abre uma linha de agenda: dia da semana em cima,
-/// número embaixo.
+/// O bloco de data que abre uma linha de agenda: dia da semana, número e
+/// mês.
 ///
 /// **Existe para a lista ser varrida, não lida.** A data por extenso
 /// ("Domingo, 13 de setembro") continua sendo o título da linha e é o que
@@ -13,8 +14,11 @@ import '../../core/theme/app_typography.dart';
 /// bloco põe esse número numa coluna fixa, sempre no mesmo lugar — é a mesma
 /// razão de as folhinhas de parede existirem.
 ///
-/// **Duas linhas e nada mais.** Já teve o mês; ele repetia o cabeçalho do
-/// grupo logo acima ("Setembro 2026") em cada uma das linhas abaixo dele.
+/// **O mês voltou em 12/2026** ([month]). Ele tinha saído porque repetia o
+/// cabeçalho de um grupo por mês; sem esse cabeçalho, a linha da escala
+/// escrevia "Domingo, dezembro" ao lado do bloco para dizer o mês, e a frase
+/// não fazia sentido para quem lia. Com o mês no bloco, a data inteira fica
+/// num lugar só e a linha fica livre para o horário.
 ///
 /// O número é tabular: numa coluna, "1" e "20" precisam ocupar a mesma
 /// largura, senão a pilha de blocos desalinha e a coluna deixa de parecer uma
@@ -24,6 +28,7 @@ class AppDateBadge extends StatelessWidget {
     super.key,
     required this.weekday,
     required this.day,
+    this.month,
     this.tone = DateBadgeTone.normal,
     this.semanticsLabel,
   });
@@ -33,6 +38,9 @@ class AppDateBadge extends StatelessWidget {
 
   /// "13" — o número do dia.
   final String day;
+
+  /// "DEZ" — o mês, embaixo do número. Nulo: o bloco tem só duas linhas.
+  final String? month;
 
   final DateBadgeTone tone;
 
@@ -54,10 +62,12 @@ class AppDateBadge extends StatelessWidget {
           scheme.onSurfaceVariant,
           scheme.onSurface,
         ),
+      // Lima com tinta: o mesmo sinal do dia seu no calendário e da pílula
+      // "VOCÊ". Lima nunca vai como texto sobre o papel, só como fundo.
       DateBadgeTone.primary => (
-          scheme.primaryContainer,
-          scheme.onPrimaryContainer,
-          scheme.onPrimaryContainer,
+          AppColors.brandLime,
+          AppColors.brandInk,
+          AppColors.brandInk,
         ),
       // Data em aberto é uma proposta, não um compromisso: o bloco fica no
       // preenchimento discreto e o número perde o peso cheio, para a linha
@@ -86,7 +96,7 @@ class AppDateBadge extends StatelessWidget {
             weekday,
             maxLines: 1,
             overflow: TextOverflow.clip,
-            style: theme.textTheme.labelSmall?.copyWith(
+            style: theme.textTheme.labelMedium?.copyWith(
               color: foreground,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,
@@ -104,6 +114,17 @@ class AppDateBadge extends StatelessWidget {
               height: 1.1,
             ),
           ),
+          if (month case final m?)
+            Text(
+              m,
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: foreground,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
+              ),
+            ),
         ],
       ),
     );
@@ -121,7 +142,7 @@ enum DateBadgeTone {
   /// O padrão: escala marcada.
   normal,
 
-  /// Tingido de violeta — para o que já é sobre você.
+  /// Lima — a escala em que você está.
   primary,
 
   /// Apagado: proposta, data ainda sem escala.

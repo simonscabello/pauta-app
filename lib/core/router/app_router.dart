@@ -490,7 +490,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, state) => AgendaScreen(
               initialFilter: switch (state.uri.queryParameters['filtro']) {
                 'rascunhos' => AgendaFilter.drafts,
-                'minhas' => AgendaFilter.mine,
                 _ => null,
               },
             ),

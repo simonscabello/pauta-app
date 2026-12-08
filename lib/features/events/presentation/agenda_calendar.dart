@@ -26,10 +26,12 @@ import '../../../shared/widgets/app_month_grid.dart';
 /// selecionar um dia não pode apagar a informação que trouxe o dedo até ele.
 ///
 /// **O que o traço significa é de quem chama** ([legend]): a agenda inteira
-/// pinta os dias com algo marcado -- escala ou evento --, e o recorte pessoal
-/// pinta os dias que são seus.
-/// É o mesmo desenho dizendo duas coisas, e o rótulo embaixo é o que separa as
-/// duas — inclusive para quem ouve a tela.
+/// pinta os dias com algo marcado -- escala ou evento --, e "Rascunhos" pinta
+/// os dias com rascunho.
+///
+/// **O dia seu é lima** ([mineDays]): fundo lima e número em tinta, com a
+/// legenda "Você está escalado" ao lado e a leitura de tela dizendo o mesmo —
+/// cor sozinha não é sinal.
 class AgendaCalendar extends StatelessWidget {
   const AgendaCalendar({
     super.key,
@@ -37,6 +39,7 @@ class AgendaCalendar extends StatelessWidget {
     required this.selectedDay,
     required this.today,
     required this.markedDays,
+    this.mineDays = const {},
     required this.onSelected,
     required this.onMonthChanged,
     required this.onToday,
@@ -64,6 +67,9 @@ class AgendaCalendar extends StatelessWidget {
   /// dia se repete uma vez por compromisso, e a leitura de tela diz "2
   /// compromissos" em vez de só "com compromisso".
   final Map<String, int> markedDays;
+
+  /// Dias (`AAAA-MM-DD`) em que quem olha está escalado: vão em lima.
+  final Set<String> mineDays;
   final ValueChanged<DateTime> onSelected;
   final ValueChanged<DateTime> onMonthChanged;
   final VoidCallback onToday;
@@ -94,7 +100,6 @@ class AgendaCalendar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.sm),
@@ -149,15 +154,18 @@ class AgendaCalendar extends StatelessWidget {
             onlyWeekOf: collapsed ? _weekAnchor : null,
             describe: (day) {
               final count = markedDays[dateKey(day)] ?? 0;
+              final mine = count > 0 && mineDays.contains(dateKey(day));
               return AppMonthDay(
                 selected: selectedDay != null &&
                     dateKey(day) == dateKey(selectedDay!),
                 marks: count,
+                mine: mine,
                 detail: count == 0
                     ? null
-                    : count == 1
-                        ? '1 compromisso'
-                        : '$count compromissos',
+                    : [
+                        count == 1 ? '1 compromisso' : '$count compromissos',
+                        if (mine) 'você está escalado',
+                      ].join(', '),
               );
             },
           ),
@@ -165,13 +173,20 @@ class AgendaCalendar extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
             child: Row(
               children: [
-                const AppDayLegendChip(),
-                const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                  child: Text(
-                    legend,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  child: Wrap(
+                    spacing: AppSpacing.md,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      _LegendItem(
+                        chip: const AppDayLegendChip(),
+                        label: legend,
+                      ),
+                      const _LegendItem(
+                        chip: AppDayLegendChip(mine: true),
+                        label: 'Você está escalado',
+                      ),
+                    ],
                   ),
                 ),
                 TextButton(onPressed: onToday, child: const Text('Hoje')),
@@ -180,6 +195,34 @@ class AgendaCalendar extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _LegendItem extends StatelessWidget {
+  const _LegendItem({required this.chip, required this.label});
+
+  final Widget chip;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        chip,
+        const SizedBox(width: AppSpacing.xs),
+        // Flexível: com fonte grande em tela estreita o rótulo quebra em vez de
+        // estourar a linha.
+        Flexible(
+          child: Text(
+            label,
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ),
+      ],
     );
   }
 }

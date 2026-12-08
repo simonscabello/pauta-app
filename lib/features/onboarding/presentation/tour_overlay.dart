@@ -416,8 +416,9 @@ class _ScrimPainter extends CustomPainter {
       old.hole != hole || old.color != color || old.ring != ring;
 }
 
-/// Põe o cartão onde ele não cobre o alvo: embaixo se couber, em cima se não,
-/// e no pé da tela quando o alvo ocupa quase tudo. Sem alvo, no meio.
+/// Põe o cartão onde ele não cobre o alvo: embaixo se couber, em cima se não
+/// (limitado ao lado com mais espaço, rolando por dentro), e no pé da tela
+/// quando o alvo ocupa quase tudo. Sem alvo, no meio.
 class _CardLayout extends SingleChildLayoutDelegate {
   _CardLayout({required this.hole, required this.insets});
 
@@ -432,10 +433,36 @@ class _CardLayout extends SingleChildLayoutDelegate {
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
     final width = math.min(constraints.maxWidth, _maxWidth);
+    // Com fonte grande o cartão pode não caber nem embaixo nem em cima do
+    // alvo. Em vez de cair no pé da tela por cima dele, fica no lado com mais
+    // espaço e rola por dentro — a menos que o alvo ocupe quase a tela toda.
+    var maxHeight = constraints.maxHeight;
+    final room = _room(constraints.maxHeight);
+    if (room != null) {
+      final best = math.max(room.below, room.above);
+      if (best >= _minCard) maxHeight = math.min(maxHeight, best);
+    }
     return BoxConstraints(
       minWidth: width,
       maxWidth: width,
-      maxHeight: constraints.maxHeight,
+      maxHeight: maxHeight,
+    );
+  }
+
+  /// Abaixo disto o cartão rolando fica pequeno demais para ler: melhor
+  /// cobrir parte de um alvo enorme.
+  static const double _minCard = 160;
+
+  ({double below, double above, Rect local})? _room(double height) {
+    final hole = this.hole;
+    if (hole == null) return null;
+    final shift =
+        Offset(insets.left + AppSpacing.lg, insets.top + AppSpacing.lg);
+    final local = hole.shift(-shift);
+    return (
+      below: height - local.bottom - _gap,
+      above: local.top - _gap,
+      local: local,
     );
   }
 
@@ -450,12 +477,7 @@ class _CardLayout extends SingleChildLayoutDelegate {
     }
 
     // Do sistema da camada para o deste layout.
-    final shift =
-        Offset(insets.left + AppSpacing.lg, insets.top + AppSpacing.lg);
-    final local = hole.shift(-shift);
-
-    final below = size.height - local.bottom - _gap;
-    final above = local.top - _gap;
+    final (:below, :above, :local) = _room(size.height)!;
     final double top;
     if (child.height <= below) {
       top = local.bottom + _gap;
@@ -481,9 +503,13 @@ class _CardLayout extends SingleChildLayoutDelegate {
 
 /// A superfície dos três cartões do tour.
 class _TourCard extends StatelessWidget {
-  const _TourCard({required this.child});
+  const _TourCard({required this.child, this.scroll = true});
 
   final Widget child;
+
+  /// Rolar o cartão inteiro. A parada passa `false` e rola só o texto, para
+  /// "Próximo" continuar à vista quando o cartão fica curto (fonte grande).
+  final bool scroll;
 
   @override
   Widget build(BuildContext context) {
@@ -501,7 +527,7 @@ class _TourCard extends StatelessWidget {
         AppSpacing.xl,
         AppSpacing.lg,
       ),
-      child: SingleChildScrollView(child: child),
+      child: scroll ? SingleChildScrollView(child: child) : child,
     );
   }
 }
@@ -611,6 +637,7 @@ class _StepCard extends StatelessWidget {
       explicitChildNodes: true,
       label: '${step.title}. Passo ${index + 1} de $total',
       child: _TourCard(
+        scroll: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -632,12 +659,21 @@ class _StepCard extends StatelessWidget {
                 ),
               ],
             ),
-            Text(step.title, style: theme.textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              step.body,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(step.title, style: theme.textTheme.titleLarge),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      step.body,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),

@@ -70,18 +70,6 @@ void main() {
     });
   }
 
-  testWidgets('o recorte pessoal esconde as datas em aberto', (tester) async {
-    await _pump(tester);
-
-    await tester.tap(find.text('Minhas escalas'));
-    await tester.pumpAndSettle();
-
-    // Nenhuma data em aberto é "sua": não há ninguém escalado nela, e
-    // deixá-las ali faria o recorte pessoal mentir.
-    expect(find.textContaining('datas sem escala'), findsNothing);
-    expect(find.text('Nada seu por perto.'), findsOneWidget);
-  });
-
   testWidgets('quem não gerencia não vê datas em aberto', (tester) async {
     await _pump(tester, canManage: false);
 
@@ -363,6 +351,10 @@ Future<void> _abrirDatas(WidgetTester tester) async {
     250,
     scrollable: find.byType(Scrollable).first,
   );
+  // A legenda do calendário quebra em duas linhas no celular; o resumo pode
+  // ficar rente à borda de baixo, embaixo do botão flutuante.
+  await tester.ensureVisible(resumo);
+  await tester.pumpAndSettle();
   if (find.text('Datas sem escala').evaluate().isEmpty) {
     await tester.tap(resumo);
     await tester.pumpAndSettle();

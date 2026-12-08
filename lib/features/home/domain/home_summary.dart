@@ -131,6 +131,7 @@ class HomeSummary {
     this.mySameDay = const [],
     this.myMonthCount = 0,
     this.myPendingAnswers = 0,
+    this.myUpcoming = const [],
     this.draftCount = 0,
   });
 
@@ -141,6 +142,10 @@ class HomeSummary {
   /// Quantas escalas minhas ainda esperam "Confirmo" ou "Surgiu um imprevisto".
   /// É o selo do atalho: o número que pede ação.
   final int myPendingAnswers;
+
+  /// As próximas escalas em que eu entro, a manchete incluída. É a folha do
+  /// atalho "Minhas escalas".
+  final List<Event> myUpcoming;
 
   /// (liderança) Escalas em rascunho. Têm atalho próprio na Home, e por isso
   /// não entram em [notices].
@@ -235,6 +240,7 @@ class HomeSummary {
       myNextNeedsAnswer: myNext != null && aguardaResposta(myNext),
       myMonthCount: minhas.where(noMesmoMes).length,
       myPendingAnswers: minhas.where(aguardaResposta).length,
+      myUpcoming: minhas,
       draftCount: canManage ? events.where((e) => e.isDraft).length : 0,
       // A segunda em que eu entro, e não a segunda da equipe: a manchete abriu
       // o fio de "quando eu toco", e "e depois?" continua o mesmo fio.

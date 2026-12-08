@@ -127,56 +127,50 @@ Map<String, List<AgendaEntry>> groupAgendaRows(List<AgendaEntry> entries) {
   return groups;
 }
 
-/// O recorte da agenda: tudo, ou só onde eu entro.
+/// O recorte da agenda (só para quem lidera): tudo, ou só os rascunhos.
+///
+/// "Minhas escalas" foi um terceiro recorte até 12/2026. Ele trocava uma
+/// pergunta por outra: ver os próprios domingos escondia o resto da equipe, e
+/// o dia vazio precisava de uma frase própria para não esconder uma escala que
+/// existia. Agora a agenda é sempre a da equipe, e os dias e linhas em que a
+/// pessoa está escalada vêm em lima ([myScheduleDays]).
 enum AgendaFilter {
   /// A agenda da equipe inteira.
   all,
-
-  /// Só as escalas em que a pessoa tem alguma responsabilidade — mais os
-  /// eventos, que são de todo mundo.
-  mine,
 
   /// (liderança) Só os rascunhos: o que a equipe ainda não vê. É para onde o
   /// aviso "5 escalas em rascunho" da Home leva — antes ele abria a agenda
   /// inteira, e os rascunhos tinham de ser caçados no mês.
   drafts;
 
-  bool get isMine => this == AgendaFilter.mine;
   bool get isDrafts => this == AgendaFilter.drafts;
 }
 
-/// As entradas em que a pessoa tem **alguma responsabilidade**.
-///
-/// Responsabilidade é estar escalado em alguma função. O ministrante entra
-/// junto sem uma segunda conferência: o servidor recusa ministrante que não
-/// esteja entre os escalados (`assertMinisterIsAssigned`), então quem ministra
-/// já aparece em `assignments`. Se um dia isso deixar de valer, é aqui que a
-/// segunda fonte entra — e não em cada tela que pergunta "é minha?".
-///
-/// **O evento da equipe nunca sai do recorte.** Ele não tem escalados: um
-/// churrasco é de todo mundo, e escondê-lo em "Minhas escalas" faria a pessoa
-/// perder um compromisso que também é dela. O filtro tira o domingo em que
-/// você não toca, não o que a equipe inteira vai fazer junto.
 List<AgendaEntry> filterAgendaEntries(
   List<AgendaEntry> entries, {
   required AgendaFilter filter,
-  required String membershipId,
 }) {
   if (filter == AgendaFilter.all) return entries;
-  if (filter == AgendaFilter.drafts) {
-    // Evento da equipe não tem rascunho: ele existe assim que é criado.
-    return [
-      for (final entry in entries)
-        if (entry case ScheduleEntry(:final event) when event.isDraft) entry,
-    ];
-  }
+  // Evento da equipe não tem rascunho: ele existe assim que é criado.
   return [
     for (final entry in entries)
-      if (switch (entry) {
-        TeamEventEntry() => true,
-        ScheduleEntry(:final event) =>
-          event.positionsForMembership(membershipId).isNotEmpty,
-      })
-        entry,
+      if (entry case ScheduleEntry(:final event) when event.isDraft) entry,
   ];
 }
+
+/// Os dias (`AAAA-MM-DD`) em que a pessoa está escalada em alguma função.
+///
+/// O ministrante entra junto sem uma segunda conferência: o servidor recusa
+/// ministrante que não esteja entre os escalados (`assertMinisterIsAssigned`).
+/// Se um dia isso deixar de valer, é aqui que a segunda fonte entra. Evento da
+/// equipe não conta: ele não tem escalados.
+Set<String> myScheduleDays(
+  List<AgendaEntry> entries, {
+  required String membershipId,
+}) =>
+    {
+      for (final entry in entries)
+        if (entry case ScheduleEntry(:final event)
+            when event.positionsForMembership(membershipId).isNotEmpty)
+          dateKey(entry.day),
+    };

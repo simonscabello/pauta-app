@@ -52,6 +52,8 @@ class ScheduleFacts {
 
   static const _noRehearsal = 'Sem ensaio';
 
+  bool get hasRehearsal => rehearsal != _noRehearsal;
+
   static ScheduleFacts of(Event event, String timezone) {
     final services = event.displayServices;
 

@@ -119,6 +119,8 @@ void main() {
     testWidgets('a função traz quem sabe tocar e não tocou', (tester) async {
       await montar(tester);
 
+      await tester.ensureVisible(find.text('Violão').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Violão').first);
       await tester.pumpAndSettle();
 

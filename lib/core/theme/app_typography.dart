@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 /// A escala do Material é feita para servir a qualquer produto, e por isso não
 /// serve bem a nenhum: entrega tamanhos redondos com espacejamento neutro, e o
 /// resultado tem sempre o mesmo sotaque. Esta escala foi montada para **este**
-/// app, e três decisões a definem:
+/// app, e quatro decisões a definem:
 ///
 /// 1. **Espacejamento negativo cresce com o tamanho.** É o ajuste que mais
 ///    separa um título desenhado de um título só grande. A Nunito
@@ -20,6 +20,11 @@ import 'package:flutter/material.dart';
 ///    titula, 700 destaca. Sem 300 nem 800 no pacote, e não faltam: peso demais
 ///    numa escala é o que produz aquela hierarquia em que nada se destaca
 ///    porque tudo se destaca.
+/// 4. **Nada abaixo de 12.** A Nunito tem a letra minúscula baixa: um 13 dela
+///    parece um 12 de outras fontes, e o texto secundário ainda é cinza. Em
+///    12/2026 o piso subiu um ponto em toda a escala pequena (etiqueta 12,5,
+///    sobrancelha 12, texto secundário 14, corpo 15), antes que alguém
+///    precisasse aumentar a fonte do celular para ler uma etiqueta.
 class AppTypography {
   const AppTypography._();
 
@@ -74,17 +79,17 @@ class AppTypography {
       // --- Title: cabeçalho de cartão, de seção, de linha. ---
       titleLarge: style(19, FontWeight.w700, -0.35, 1.25),
       titleMedium: style(16, FontWeight.w600, -0.2, 1.3),
-      titleSmall: style(14.5, FontWeight.w600, -0.1, 1.35),
+      titleSmall: style(15, FontWeight.w600, -0.1, 1.35),
 
       // --- Body: texto que se lê, sem aperto. ---
       bodyLarge: style(15.5, FontWeight.w400, 0, 1.5),
-      bodyMedium: style(14, FontWeight.w400, 0, 1.5),
-      bodySmall: style(13, FontWeight.w400, 0, 1.45, color: muted),
+      bodyMedium: style(15, FontWeight.w400, 0, 1.5),
+      bodySmall: style(14, FontWeight.w400, 0, 1.45, color: muted),
 
       // --- Label: botão, aba, etiqueta. ---
-      labelLarge: style(14.5, FontWeight.w600, 0, 1.2),
-      labelMedium: style(12.5, FontWeight.w500, 0.1, 1.3, color: muted),
-      labelSmall: style(11.5, FontWeight.w600, 0.2, 1.3, color: muted),
+      labelLarge: style(15, FontWeight.w600, 0, 1.2),
+      labelMedium: style(13.5, FontWeight.w500, 0.1, 1.3, color: muted),
+      labelSmall: style(12.5, FontWeight.w600, 0.2, 1.3, color: muted),
     );
   }
 
@@ -98,7 +103,7 @@ class AppTypography {
     final theme = Theme.of(context);
     return TextStyle(
       fontFamily: fontFamily,
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: FontWeight.w700,
       letterSpacing: 0.9,
       height: 1.2,

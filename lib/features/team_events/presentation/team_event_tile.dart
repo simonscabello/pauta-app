@@ -50,6 +50,7 @@ class TeamEventTile extends StatelessWidget {
     final dateBadge = AppDateBadge(
       weekday: formatEventBadgeWeekday(event.startsAt, timezone),
       day: formatEventDayNumber(event.startsAt, timezone),
+      month: formatEventBadgeMonth(event.startsAt, timezone),
     );
 
     final title = Text(

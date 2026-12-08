@@ -46,12 +46,8 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Agenda'), findsOneWidget);
 
-      // O recorte pessoal tem outra lista e outra legenda; o que ele não pode
-      // ter é outra largura.
-      await tester.tap(find.text('Minhas escalas'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.text('Seus compromissos'), findsOneWidget);
+      // As duas legendas cabem, nem que quebrem em duas linhas.
+      expect(find.text('Você está escalado'), findsOneWidget);
     });
   }
 

@@ -142,7 +142,7 @@ List<TourStep> memberTourSteps(MemberTourContext context) {
       title: 'Agenda da equipe',
       body: 'Os dias pintados têm compromisso: escalas, com o horário do '
           'ensaio, e eventos, como reuniões. Toque num dia para ver o que está '
-          'marcado. Em Minhas escalas, só as suas.',
+          'marcado. Os dias em lima são os seus.',
     ),
     // Repertório e Sugestões numa parada só: as duas moram lado a lado na
     // aba Equipe, e eram duas paradas na mesma tela.

@@ -108,7 +108,7 @@ void main() {
       expect((linha as TeamEventEntry).event.title, 'churrasco');
     });
 
-    test('o recorte pessoal não esconde o evento da equipe', () {
+    test('o dia seu é o de uma escala em que você está, nunca um evento', () {
       final entries = agendaEntries(
         [
           event(
@@ -121,57 +121,19 @@ void main() {
         teamEvents: [teamEvent('churrasco', '2026-09-12T15:00:00Z')],
       );
 
-      final minhas = filterAgendaEntries(
-        entries,
-        filter: AgendaFilter.mine,
-        membershipId: 'm-eu',
-      );
-
-      // O domingo em que ela não toca sai; o churrasco fica. Um evento não
-      // tem escalados -- é de todo mundo, inclusive dela.
-      expect(minhas.map((e) => e.id), [
-        'escala/minha/minha',
-        'evento/churrasco',
-      ]);
+      expect(myScheduleDays(entries, membershipId: 'm-eu'), {'2026-09-10'});
+      // Sem membership não há dia seu: nada vem em lima.
+      expect(myScheduleDays(entries, membershipId: ''), isEmpty);
     });
   });
 
-  test('o recorte pessoal sai de estar escalado em alguma função', () {
+  test('o recorte de rascunhos deixa só as escalas em rascunho', () {
     final entries = agendaEntries([
-      event(
-        'minha',
-        '2026-09-10T22:30:00Z',
-        assignments: [grupo('Bateria', 'm-eu')],
-      ),
-      event('da-equipe', '2026-09-13T11:30:00Z'),
+      event('publicada', '2026-09-10T22:30:00Z'),
     ]);
 
-    expect(
-      filterAgendaEntries(
-        entries,
-        filter: AgendaFilter.all,
-        membershipId: 'm-eu',
-      ),
-      hasLength(2),
-    );
-    expect(
-      filterAgendaEntries(
-        entries,
-        filter: AgendaFilter.mine,
-        membershipId: 'm-eu',
-      ).map((e) => (e as ScheduleEntry).event.id),
-      ['minha'],
-    );
-    // Sem membership não há recorte pessoal possível: some tudo, em vez de
-    // devolver a agenda inteira como se fosse sua.
-    expect(
-      filterAgendaEntries(
-        entries,
-        filter: AgendaFilter.mine,
-        membershipId: '',
-      ),
-      isEmpty,
-    );
+    expect(filterAgendaEntries(entries, filter: AgendaFilter.all), hasLength(1));
+    expect(filterAgendaEntries(entries, filter: AgendaFilter.drafts), isEmpty);
   });
 }
 

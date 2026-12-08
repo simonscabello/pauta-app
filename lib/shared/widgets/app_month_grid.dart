@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/date/civil_date.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_status_colors.dart';
 
@@ -17,7 +18,13 @@ class AppMonthDay {
     this.inRange = false,
     this.detail,
     this.icon,
+    this.mine = false,
   });
+
+  /// O dia é seu (você está escalado nele): fundo lima com o número em tinta,
+  /// em vez do fundo claro da marca. Escolhido, o fundo é o cobalto de sempre
+  /// e, no tema claro, os traços ficam lima.
+  final bool mine;
 
   /// Fundo cheio da marca.
   final bool selected;
@@ -176,16 +183,27 @@ class AppMonthGrid extends StatelessWidget {
     final tinted = marked || state.inRange;
     final palette = AppStatusColors.of(context).resolve(state.markTone, scheme);
 
+    final mine = state.mine && marked;
     final background = state.selected
         ? scheme.primary
-        : tinted
-            ? palette.container
-            : Colors.transparent;
+        : mine
+            ? AppColors.brandLime
+            : tinted
+                ? palette.container
+                : Colors.transparent;
     final foreground = state.selected
         ? scheme.onPrimary
-        : tinted
-            ? palette.onContainer
-            : scheme.onSurface;
+        : mine
+            ? AppColors.brandInk
+            : tinted
+                ? palette.onContainer
+                : scheme.onSurface;
+    // Lima sobre o cobalto do claro (5,4:1); no escuro o escolhido é um
+    // cobalto claro, e a lima por cima some — ali fica o traço de sempre.
+    final markColor =
+        state.selected && mine && theme.brightness == Brightness.light
+            ? AppColors.brandLime
+            : foreground;
 
     final label = [
       _capitalize(
@@ -252,7 +270,7 @@ class AppMonthGrid extends StatelessWidget {
                             child: marked
                                 ? AppDayMarks(
                                     count: state.marks,
-                                    color: foreground,
+                                    color: markColor,
                                   )
                                 : null,
                           ),
@@ -347,9 +365,16 @@ class AppDayMarks extends StatelessWidget {
 
 /// O dia marcado em miniatura, para a legenda embaixo da grade.
 class AppDayLegendChip extends StatelessWidget {
-  const AppDayLegendChip({super.key, this.tone = AppTone.primary});
+  const AppDayLegendChip({
+    super.key,
+    this.tone = AppTone.primary,
+    this.mine = false,
+  });
 
   final AppTone tone;
+
+  /// O dia seu ([AppMonthDay.mine]): lima com o traço em tinta.
+  final bool mine;
 
   @override
   Widget build(BuildContext context) {
@@ -362,11 +387,14 @@ class AppDayLegendChip extends StatelessWidget {
       width: 18,
       height: 18,
       decoration: BoxDecoration(
-        color: palette.container,
+        color: mine ? AppColors.brandLime : palette.container,
         borderRadius: BorderRadius.circular(AppSpacing.radiusXs),
       ),
       alignment: Alignment.center,
-      child: AppDayMarks(count: 1, color: palette.onContainer),
+      child: AppDayMarks(
+        count: 1,
+        color: mine ? AppColors.brandInk : palette.onContainer,
+      ),
     );
   }
 }

@@ -23,8 +23,9 @@ const helpFaq = <FaqEntry>[
     answer: 'Em **Início**, o cartão em destaque mostra a sua próxima escala: '
         'o dia, o horário, a sua função e o ensaio. Toque nele para ver a '
         'escala completa.\n\n'
-        'Para ver todas as escalas da equipe, abra a **Agenda**. Em '
-        '**Minhas escalas**, aparecem só aquelas em que você está.',
+        'A lista de todas as suas vem no atalho **Minhas escalas**, logo '
+        'abaixo do cartão. Na **Agenda** fica o mês da equipe inteira, e '
+        'os dias e as escalas em que você está aparecem em lima.',
   ),
   FaqEntry(
     question: 'Onde encontro as músicas que preciso preparar?',

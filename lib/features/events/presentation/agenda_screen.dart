@@ -49,10 +49,11 @@ final agendaNowProvider = Provider<DateTime>((ref) => DateTime.now());
 /// escala divergindo no primeiro ajuste. O que a agenda tem de seu é o
 /// **calendário**; a escala, quando aparece escrita, se escreve de um jeito só.
 ///
-/// **Dois recortes, a mesma tela** ([AgendaFilter]): a agenda da equipe e a
-/// agenda de quem está olhando. O segundo governa também os pontos do
-/// calendário — "em que domingos eu toco?" é uma pergunta que se responde no
-/// mês, não numa lista.
+/// **A agenda é sempre a da equipe, e o que é seu vem em lima**: o dia no
+/// calendário, o bloco da data e a pílula "VOCÊ" da linha. "Em que domingos eu
+/// toco?" se responde no mês sem esconder o resto da equipe — até 12/2026 era
+/// um recorte "Minhas escalas", que trocava uma pergunta pela outra. Quem
+/// lidera ainda tem o recorte "Rascunhos" ([AgendaFilter]).
 ///
 /// **Escalas e eventos convivem na mesma lista.** O evento da equipe (reunião,
 /// churrasco) não é escala e tem entidade própria, mas para quem consulta o
@@ -62,8 +63,8 @@ final agendaNowProvider = Provider<DateTime>((ref) => DateTime.now());
 class AgendaScreen extends ConsumerStatefulWidget {
   const AgendaScreen({super.key, this.initialFilter});
 
-  /// O recorte pedido pela rota (`/agenda?filtro=rascunhos` ou `minhas`,
-  /// vindos dos atalhos da Home). Nulo: o de sempre.
+  /// O recorte pedido pela rota (`/agenda?filtro=rascunhos`, vindo do atalho
+  /// da Home). Nulo: o de sempre.
   final AgendaFilter? initialFilter;
 
   @override
@@ -147,8 +148,8 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       });
 
   /// Trocar o recorte devolve a lista ao tamanho inicial: ter tocado em "ver
-  /// mais" na agenda inteira não é um pedido para ver trinta e seis escalas
-  /// suas.
+  /// mais" na agenda inteira não é um pedido para ver trinta e seis
+  /// rascunhos.
   void _changeFilter(AgendaFilter filter) => setState(() {
         _filter = filter;
         _upcomingCount = 6;
@@ -232,16 +233,12 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     ];
 
     // A agenda inteira **e** o recorte escolhido. As duas listas existem por
-    // causa do dia vazio: ele precisa saber a diferença entre "a equipe não
-    // toca" e "a equipe toca, e você não" — dizer a primeira no lugar da
-    // segunda esconderia uma escala que existe, que é o pior defeito que um
-    // filtro pode ter.
+    // causa do dia vazio em "Rascunhos": ele precisa saber a diferença entre
+    // "nada neste dia" e "o que há já foi publicado".
     final allEntries = agendaEntries(events, teamEvents: teamEvents);
-    final entries = filterAgendaEntries(
-      allEntries,
-      filter: _filter,
-      membershipId: team.membershipId,
-    );
+    final entries = filterAgendaEntries(allEntries, filter: _filter);
+    final mineDays =
+        myScheduleDays(allEntries, membershipId: team.membershipId);
     final groups = groupAgendaRows(entries);
     // **Linhas, e não horários**: o calendário conta compromissos como a lista
     // os conta. Um domingo com culto de manhã e de noite é *uma* escala, e
@@ -301,9 +298,8 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       (entry) => entry.day.year == month.year && entry.day.month == month.month,
     );
 
-    // A grade de cultos só interessa a quem monta escala, e não no recorte
-    // pessoal: nenhuma data em aberto é "sua" — não há ninguém escalado nela.
-    final planning = team.canManage && !_filter.isMine;
+    // A grade de cultos só interessa a quem monta escala.
+    final planning = team.canManage;
     final templates = planning
         ? ref.watch(serviceTemplatesProvider(teamId)).valueOrNull
         : null;
@@ -376,6 +372,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                 selectedDay: hasDay ? selected : null,
                 today: today,
                 markedDays: markedDays,
+                mineDays: mineDays,
                 onSelected: _select,
                 onMonthChanged: (m) => _changeMonth(
                   m,
@@ -384,7 +381,6 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                 ),
                 onToday: () => _select(today),
                 legend: switch (_filter) {
-                  AgendaFilter.mine => 'Seus compromissos',
                   AgendaFilter.drafts => 'Com rascunho',
                   AgendaFilter.all => 'Com compromisso',
                 },
@@ -405,8 +401,8 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
           Padding(
             padding: const EdgeInsets.all(AppSpacing.sm),
             child: Text(
-              _filter.isMine
-                  ? 'Você não tem escala neste mês.'
+              _filter.isDrafts
+                  ? 'Nenhum rascunho neste mês.'
                   : 'Nenhuma escala neste mês.',
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: scheme.onSurfaceVariant),
@@ -566,8 +562,8 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
             children: [
               if (nextRows.isEmpty)
                 AppGroupRow(
-                  title: _filter.isMine
-                      ? 'Nada seu por perto.'
+                  title: _filter.isDrafts
+                      ? 'Nenhum rascunho por perto.'
                       : 'Nada mais marcado por perto.',
                   showChevron: false,
                 )
@@ -672,36 +668,32 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                             const SizedBox(height: AppSpacing.md),
                           ],
                           // O recorte fica **acima** do calendário porque manda nele
-                          // também: em "Minhas escalas" os pontos do mês passam a ser
-                          // os dias em que você toca, que é a pergunta que traz a
-                          // pessoa a esta tela.
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: wide ? 420 : double.infinity,
-                            ),
-                            child: AppChoiceBar<AgendaFilter>(
-                              value: _filter,
-                              onChanged: _changeFilter,
-                              options: [
-                                const AppChoice(
-                                  value: AgendaFilter.all,
-                                  label: 'Todas',
-                                ),
-                                const AppChoice(
-                                  value: AgendaFilter.mine,
-                                  label: 'Minhas escalas',
-                                  icon: AppIcons.starFill,
-                                ),
-                                if (team.canManage)
-                                  const AppChoice(
+                          // também: em "Rascunhos" os dias pintados são os que têm
+                          // rascunho. Só quem lidera tem recorte; para quem não
+                          // lidera a agenda é uma só.
+                          if (team.canManage) ...[
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: wide ? 420 : double.infinity,
+                              ),
+                              child: AppChoiceBar<AgendaFilter>(
+                                value: _filter,
+                                onChanged: _changeFilter,
+                                options: const [
+                                  AppChoice(
+                                    value: AgendaFilter.all,
+                                    label: 'Todas',
+                                  ),
+                                  AppChoice(
                                     value: AgendaFilter.drafts,
                                     label: 'Rascunhos',
                                     icon: AppIcons.notePencil,
                                   ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
+                            const SizedBox(height: AppSpacing.lg),
+                          ],
                           // **Lado a lado quando cabe**: o calendário à
                           // esquerda e, à direita, o dia e os próximos
                           // compromissos. Empilhados, a primeira escala da
@@ -973,10 +965,9 @@ Widget _agendaRow(
 
 /// O dia sem escala, dito pelo que de fato aconteceu.
 ///
-/// Em "Minhas escalas", um domingo cheio de escala da equipe **não** é um dia
-/// vazio: a frase separa "a equipe não toca" de "a equipe toca, e você não".
-/// Trocar uma pela outra esconderia uma escala que existe — e é exatamente o
-/// que um filtro mal escrito faz.
+/// Em "Rascunhos", um domingo com escala publicada **não** é um dia vazio: a
+/// frase separa "nada neste dia" de "o que há já foi publicado". Trocar uma
+/// pela outra esconderia uma escala que existe.
 Widget _emptyDayRow({
   required bool dayIncomplete,
   required bool dayHasAny,
@@ -997,13 +988,6 @@ Widget _emptyDayRow({
     return const AppGroupRow(
       title: 'Nenhum rascunho neste dia.',
       subtitle: 'O que há neste dia já foi publicado. Veja em "Todas".',
-      showChevron: false,
-    );
-  }
-  if (dayHasAny) {
-    return const AppGroupRow(
-      title: 'Você não está escalado neste dia.',
-      subtitle: 'A equipe tem escala neste dia. Veja em "Todas".',
       showChevron: false,
     );
   }

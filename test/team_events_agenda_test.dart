@@ -63,18 +63,6 @@ void main() {
       expect(find.byKey(const ValueKey('upcoming-escala/e1')), findsOneWidget);
     });
 
-    testWidgets('o recorte pessoal não esconde o evento', (tester) async {
-      await _pumpAgenda(tester);
-
-      await tester.tap(find.text('Minhas escalas'));
-      await tester.pumpAndSettle();
-
-      // A escala do dia 13 não é do Simon e sai; o churrasco fica, porque um
-      // evento é de todo mundo.
-      expect(find.byKey(const ValueKey('upcoming-escala/e1')), findsNothing);
-      expect(find.byKey(const ValueKey('upcoming-evento/ev1')), findsOneWidget);
-    });
-
     // Criar evento e criar escala passaram a sair do **mesmo** botão: eram
     // dois pontos de partida, em dois cantos da tela, para a mesma intenção de
     // "quero marcar alguma coisa".

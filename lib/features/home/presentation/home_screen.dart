@@ -23,6 +23,7 @@ import '../../../shared/widgets/cache_stamp_banner.dart';
 import '../../../shared/widgets/greeting_header.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../events/data/event_repository.dart';
+import '../../events/presentation/agenda_event_tile.dart';
 import '../../events/application/attendance_queue.dart';
 import '../../events/domain/event_datetime.dart';
 import '../../events/domain/event_models.dart';
@@ -294,6 +295,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   data: (cached) => _HomeBody(
                     teamId: teamId,
+                    membershipId: team.membershipId,
                     canManage: team.canManage,
                     now: ref.watch(homeClockProvider)(),
                     summary: HomeSummary.of(
@@ -353,6 +355,7 @@ String _greeting(String name) {
 class _HomeBody extends ConsumerWidget {
   const _HomeBody({
     required this.teamId,
+    required this.membershipId,
     required this.canManage,
     required this.summary,
     required this.fromCache,
@@ -362,6 +365,7 @@ class _HomeBody extends ConsumerWidget {
   });
 
   final String teamId;
+  final String membershipId;
   final bool canManage;
   final HomeSummary summary;
   final bool fromCache;
@@ -449,7 +453,15 @@ class _HomeBody extends ConsumerWidget {
           badgeSemantics: summary.myPendingAnswers == 1
               ? '1 escala para responder'
               : '${summary.myPendingAnswers} escalas para responder',
-          onTap: () => context.go('/agenda?filtro=minhas'),
+          onTap: () => showAdaptiveSheet<void>(
+            context: context,
+            useRootNavigator: true,
+            builder: (_) => _MySchedulesSheet(
+              events: summary.myUpcoming,
+              membershipId: membershipId,
+              canManage: canManage,
+            ),
+          ),
         ),
         TourTarget(
           id: TourTargetIds.homeAvailability,
@@ -641,6 +653,57 @@ class _NoticesSheet extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// As próximas escalas em que eu entro, abertas pelo atalho "Minhas escalas".
+///
+/// A mesma linha da agenda ([CompactScheduleTile]), com a data e a pílula em
+/// lima. A agenda mostra o mês da equipe; aqui ficam só as suas, sem procurar.
+class _MySchedulesSheet extends StatelessWidget {
+  const _MySchedulesSheet({
+    required this.events,
+    required this.membershipId,
+    required this.canManage,
+  });
+
+  final List<Event> events;
+  final String membershipId;
+  final bool canManage;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenPadding,
+          0,
+          AppSpacing.screenPadding,
+          AppSpacing.lg,
+        ),
+        child: events.isEmpty
+            ? const AppNotice(
+                message: 'Você não está em nenhuma escala por enquanto.',
+              )
+            : AppGroup(
+                title: 'Minhas escalas',
+                dividerIndent: AppGroup.textIndent,
+                children: [
+                  for (final event in events)
+                    CompactScheduleTile(
+                      event: event,
+                      canManage: canManage,
+                      membershipId: membershipId,
+                      onTap: () {
+                        final router = GoRouter.of(context);
+                        Navigator.of(context).pop();
+                        router.push('/agenda/${event.id}');
+                      },
+                    ),
+                ],
+              ),
       ),
     );
   }

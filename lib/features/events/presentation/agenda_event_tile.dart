@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -49,12 +48,16 @@ class CompactScheduleTile extends StatelessWidget {
     required this.canManage,
     required this.membershipId,
     this.wide = false,
+    this.onTap,
   });
 
   final Event event;
   final bool canManage;
   final String membershipId;
   final bool wide;
+
+  /// No lugar de abrir a escala direto: a folha da Home fecha antes.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -75,43 +78,42 @@ class CompactScheduleTile extends StatelessWidget {
     final dateBadge = AppDateBadge(
       weekday: formatEventBadgeWeekday(event.startsAt, timezone),
       day: formatEventDayNumber(event.startsAt, timezone),
-      // Violeta onde você entra. É o mesmo sinal da pílula "VOCÊ", antecipado
+      month: formatEventBadgeMonth(event.startsAt, timezone),
+      // A linha não escreve mais a data: o bloco é quem a diz a quem ouve.
+      semanticsLabel: formatEventBadgeSemantics(event.startsAt, timezone),
+      // Lima onde você entra. É o mesmo sinal da pílula "VOCÊ", antecipado
       // para a coluna que o olho percorre — quem rola a agenda procurando os
       // próprios domingos para nos blocos tingidos antes de ler qualquer linha.
       tone: youPositions.isEmpty ? DateBadgeTone.normal : DateBadgeTone.primary,
     );
 
-    final title = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // O bloco ao lado já diz "QUI 24"; repetir "24 de setembro" aqui era
-        // a mesma data duas vezes. A linha diz o dia da semana por extenso e
-        // o mês — o que o bloco não diz.
-        Text(
-          scheduleRowHeading(event.startsAt, timezone),
-          style: theme.textTheme.titleMedium,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        if (event.hasTitle)
-          Text(
-            event.title!,
-            style: theme.textTheme.labelLarge?.copyWith(color: scheme.primary),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-      ],
-    );
-
-    final timesText = Text(
-      facts.summary,
+    // **O bloco diz a data inteira (DOM 13 DEZ); a linha diz o resto.** O
+    // título é o nome da escala quando ela tem um ("Ceia", "Natal"), senão os
+    // horários, que é o que se procura depois do dia. Até 12/2026 o título
+    // era "Domingo, dezembro", o dia por extenso e o mês, e a frase não fazia
+    // sentido para quem lia.
+    final title = Text(
+      event.hasTitle ? event.title! : facts.times,
+      style: theme.textTheme.titleMedium?.copyWith(
+        fontFeatures: event.hasTitle ? null : AppTypography.tabular,
+      ),
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: theme.textTheme.bodySmall?.copyWith(
-        fontFeatures: AppTypography.tabular,
-      ),
     );
+
+    final detail = event.hasTitle
+        ? facts.summary
+        : (facts.hasRehearsal ? facts.rehearsal : null);
+    final Widget timesText = detail == null
+        ? const SizedBox.shrink()
+        : Text(
+            detail,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontFeatures: AppTypography.tabular,
+            ),
+          );
 
     final trailing = Padding(
       padding: const EdgeInsets.only(top: AppSpacing.sm, right: 4),
@@ -123,7 +125,7 @@ class CompactScheduleTile extends StatelessWidget {
     );
 
     return AppPressable(
-      onTap: () => context.push('/agenda/${event.id}'),
+      onTap: onTap ?? () => context.push('/agenda/${event.id}'),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,
@@ -172,8 +174,10 @@ class CompactScheduleTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         title,
-                        const SizedBox(height: 3),
-                        timesText,
+                        if (detail != null) ...[
+                          const SizedBox(height: 3),
+                          timesText,
+                        ],
                         if (youPositions.isNotEmpty) ...[
                           const SizedBox(height: AppSpacing.sm),
                           // Alinhado à esquerda e sem esticar: a pílula tem a
@@ -222,6 +226,7 @@ class OpenDateTile extends StatelessWidget {
     final dateBadge = AppDateBadge(
       weekday: formatEventBadgeWeekday(date.startsAt, timezone),
       day: formatEventDayNumber(date.startsAt, timezone),
+      month: formatEventBadgeMonth(date.startsAt, timezone),
       tone: DateBadgeTone.muted,
     );
 
@@ -452,16 +457,4 @@ class _StatusLine extends StatelessWidget {
       ],
     );
   }
-}
-
-/// "Quinta, setembro" — o título da linha de escala, ao lado do bloco "QUI 24".
-///
-/// O bloco já dá o número; a linha completa com o que ele não tem: o dia da
-/// semana por extenso (quem lê "QUI" de relance confunde com "QUA") e o mês,
-/// que separa o 4 de outubro do 4 de setembro numa lista que atravessa meses.
-@visibleForTesting
-String scheduleRowHeading(DateTime utc, String timezone) {
-  final local = eventLocalTime(utc, timezone);
-  final mes = DateFormat('MMMM', 'pt_BR').format(local);
-  return '${capitalizeWeekday(formatEventWeekdayName(utc, timezone))}, $mes';
 }

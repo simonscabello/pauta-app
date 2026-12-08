@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:louvor_app/features/events/domain/event_models.dart';
-import 'package:louvor_app/features/events/presentation/agenda_event_tile.dart';
+import 'package:louvor_app/features/events/domain/event_datetime.dart';
 import 'package:louvor_app/features/events/presentation/event_schedule_facts.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
@@ -27,13 +27,13 @@ void main() {
     await initializeDateFormatting('pt_BR');
   });
 
-  test('a linha não repete o número que o bloco "QUI 24" já mostra', () {
+  test('o bloco diz a data inteira: dia, número e mês', () {
+    final utc = DateTime.utc(2026, 9, 24, 12);
+    expect(formatEventBadgeWeekday(utc, 'America/Sao_Paulo'), 'QUI');
+    expect(formatEventBadgeMonth(utc, 'America/Sao_Paulo'), 'SET');
     expect(
-      scheduleRowHeading(
-        DateTime.utc(2026, 9, 24, 12),
-        'America/Sao_Paulo',
-      ),
-      'Quinta, setembro',
+      formatEventBadgeSemantics(utc, 'America/Sao_Paulo'),
+      'Quinta-feira, 24 de setembro',
     );
   });
 

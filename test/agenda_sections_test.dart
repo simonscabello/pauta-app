@@ -69,42 +69,26 @@ void main() {
     expect(find.text('Nada marcado para este dia.'), findsNothing);
   });
 
-  testWidgets('"Minhas escalas" recorta o mês, o dia e a lista',
+  testWidgets('o dia seu vem em lima, sem esconder a escala da equipe',
       (tester) async {
     await _pumpAgenda(tester, const Size(400, 1400));
 
-    // Um domingo da equipe em que Simon não entra.
-    await tester.tap(find.byKey(const ValueKey('agenda-day-2026-09-13')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('selected-escala/e2')), findsOneWidget);
+    // O dia 10 é do Simon; o 13 é da equipe, sem ele.
+    final dez = tester.getSemantics(
+      find.byKey(const ValueKey('agenda-day-2026-09-10')),
+    );
+    expect(dez.label, contains('você está escalado'));
+    final treze = tester.getSemantics(
+      find.byKey(const ValueKey('agenda-day-2026-09-13')),
+    );
+    expect(treze.label, contains('compromisso'));
+    expect(treze.label, isNot(contains('você está escalado')));
 
-    await tester.tap(find.text('Minhas escalas'));
-    await tester.pumpAndSettle();
-
-    // O dia sai da lista, mas a frase não diz que a equipe está livre --
-    // esconder uma escala que existe seria o pior defeito do filtro.
-    expect(find.byKey(const ValueKey('selected-escala/e2')), findsNothing);
-    expect(find.text('Você não está escalado neste dia.'), findsOneWidget);
-    expect(find.text('Nada marcado para este dia.'), findsNothing);
-
-    // Nas próximas sobra a única escala dele.
+    // As duas aparecem na lista: a agenda é sempre a da equipe.
     expect(find.byKey(const ValueKey('upcoming-escala/e1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('upcoming-escala/e3')), findsNothing);
-
-    // E o ponto do calendário passa a significar outra coisa.
-    expect(find.text('Seus compromissos'), findsOneWidget);
-    expect(find.text('Com compromisso'), findsNothing);
-  });
-
-  testWidgets('sem nenhuma escala sua, o recorte diz isso e não some a tela',
-      (tester) async {
-    await _pumpAgenda(tester, const Size(400, 1400), semEquipe: true);
-    await tester.tap(find.text('Minhas escalas'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Setembro 2026'), findsOneWidget);
-    expect(find.text('Você não tem escala neste mês.'), findsOneWidget);
-    expect(find.text('Nada seu por perto.'), findsOneWidget);
+    expect(find.text('Você está escalado'), findsOneWidget);
+    // Quem não lidera não tem recorte nenhum.
+    expect(find.text('Minhas escalas'), findsNothing);
   });
 
   testWidgets('anterior, seguinte e Hoje mantêm seleção no mês visível',

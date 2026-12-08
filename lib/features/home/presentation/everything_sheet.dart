@@ -53,7 +53,7 @@ List<({String title, List<EverythingItem> items})> everythingGroups({
           const EverythingItem(
             icon: AppIcons.calendarCheck,
             label: 'Minhas escalas',
-            route: '/agenda?filtro=minhas',
+            route: '/agenda',
             opensTab: true,
             keywords: 'agenda presença confirmar',
           ),
