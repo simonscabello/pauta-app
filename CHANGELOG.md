@@ -7,6 +7,23 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.61.0 — 08/12/2026
+
+### Novidades
+- Na Agenda, os dias e as escalas em que você está aparecem em lima, sem
+  precisar trocar para "Minhas escalas": o mês da equipe e o seu ficam na
+  mesma tela.
+- O atalho "Minhas escalas" da Início abre a lista das suas próximas escalas.
+
+### Melhorias
+- Quem faz mais de uma coisa na escala vê o ícone de cada função ao lado de
+  "VOCÊ" (por exemplo, microfone e baixo).
+- O bloco da data mostra também o mês (DOM 13 DEZ), e a linha da escala diz o
+  horário ou o nome da escala no lugar de "Domingo, dezembro".
+- Letras maiores nos textos pequenos do app inteiro, para ler melhor.
+- Com a fonte do celular grande, o "VOCÊ" quebra em duas linhas em vez de
+  cortar a função, e o tour deixa os botões sempre à vista.
+
 ## 0.60.0 — 07/12/2026
 
 ### Novidades
