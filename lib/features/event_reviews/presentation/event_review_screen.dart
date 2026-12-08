@@ -99,7 +99,9 @@ class _EventReviewScreenState extends ConsumerState<EventReviewScreen>
       );
       ref.invalidate(eventReviewsProvider(widget.eventId));
       ref.invalidate(memberReviewSummaryProvider);
-      ref.invalidate(pendingReviewsProvider);
+      ref
+        ..invalidate(pendingReviewsProvider)
+        ..invalidate(pendingReviewsInMonthProvider);
       if (!mounted) return;
       markSaved();
       context.pop();
@@ -131,7 +133,9 @@ class _EventReviewScreenState extends ConsumerState<EventReviewScreen>
       await ref.read(eventReviewRepositoryProvider).delete(widget.eventId);
       ref.invalidate(eventReviewsProvider(widget.eventId));
       ref.invalidate(memberReviewSummaryProvider);
-      ref.invalidate(pendingReviewsProvider);
+      ref
+        ..invalidate(pendingReviewsProvider)
+        ..invalidate(pendingReviewsInMonthProvider);
       if (!mounted) return;
       markSaved();
       context.pop();

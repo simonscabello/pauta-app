@@ -43,9 +43,20 @@ class EventReviewRepository {
         return EventReviews.fromJson(response.data!);
       });
 
-  Future<List<PendingReview>> pending(String teamId) => _guard(() async {
+  /// Sem [from]/[to], as das últimas duas semanas; com eles (AAAA-MM-DD),
+  /// todas as do recorte.
+  Future<List<PendingReview>> pending(
+    String teamId, {
+    String? from,
+    String? to,
+  }) =>
+      _guard(() async {
         final response = await _dio.get<Map<String, dynamic>>(
           '/teams/$teamId/event-reviews/pending',
+          queryParameters: {
+            if (from != null) 'from': from,
+            if (to != null) 'to': to,
+          },
         );
         return [
           for (final item in response.data!['items'] as List)
@@ -86,6 +97,14 @@ final eventReviewRepositoryProvider = Provider<EventReviewRepository>(
 final pendingReviewsProvider =
     FutureProvider.autoDispose.family<List<PendingReview>, String>(
   (ref, teamId) => ref.watch(eventReviewRepositoryProvider).pending(teamId),
+);
+
+/// As escalas de um mês que esperam a minha avaliação (tela Avaliar escalas).
+final pendingReviewsInMonthProvider = FutureProvider.autoDispose
+    .family<List<PendingReview>, ({String teamId, String from, String to})>(
+  (ref, key) => ref
+      .watch(eventReviewRepositoryProvider)
+      .pending(key.teamId, from: key.from, to: key.to),
 );
 
 final eventReviewsProvider =

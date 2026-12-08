@@ -10,6 +10,8 @@ import 'package:louvor_app/core/storage/shared_preferences_provider.dart';
 import 'package:louvor_app/core/theme/app_theme.dart';
 import 'package:louvor_app/features/auth/application/auth_controller.dart';
 import 'package:louvor_app/features/auth/domain/auth_models.dart';
+import 'package:louvor_app/features/event_reviews/data/event_review_repository.dart';
+import 'package:louvor_app/features/event_reviews/domain/event_review.dart';
 import 'package:louvor_app/features/events/data/event_repository.dart';
 import 'package:louvor_app/features/events/domain/event_models.dart';
 import 'package:louvor_app/features/home/domain/availability_shortcut.dart';
@@ -203,6 +205,28 @@ void main() {
     expect(find.text('tela das sugestões'), findsOneWidget);
   });
 
+  testWidgets('"Avaliar escalas" conta as recentes e abre no mês da última',
+      (tester) async {
+    await _pumpHome(
+      tester,
+      events: const [],
+      pendingReviews: [
+        // 01/09 às 01:00 UTC ainda é 31 de agosto em São Paulo.
+        PendingReview(eventId: 'r1', startsAt: DateTime.utc(2026, 9, 1, 1)),
+        PendingReview(eventId: 'r2', startsAt: DateTime.utc(2026, 8, 30, 12)),
+      ],
+    );
+
+    expect(find.text('Avaliar escalas'), findsOneWidget);
+    expect(find.text('2 para avaliar'), findsOneWidget);
+    // O aviso por escala saiu de Avisos: o atalho é o lugar.
+    expect(find.text('Nada pendente'), findsOneWidget);
+
+    await tester.tap(find.text('Avaliar escalas'));
+    await tester.pumpAndSettle();
+    expect(find.text('avaliações 2026-08'), findsOneWidget);
+  });
+
   testWidgets('"Tudo no Pauta" abre a folha com busca', (tester) async {
     await _pumpHome(tester, events: const [], role: 'MEMBER');
 
@@ -341,6 +365,7 @@ Future<void> _pumpHome(
   int openSuggestions = 0,
   List<MyLearningSong> learning = const [],
   AvailabilityMonth? availability,
+  List<PendingReview> pendingReviews = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -369,6 +394,12 @@ Future<void> _pumpHome(
         builder: (_, __) => const Scaffold(body: Text('detalhe da escala')),
       ),
       GoRoute(
+        path: '/equipe/avaliacoes',
+        builder: (_, state) => Scaffold(
+          body: Text('avaliações ${state.uri.queryParameters['mes']}'),
+        ),
+      ),
+      GoRoute(
         path: '/equipe/musicas/:songId',
         builder: (_, __) => const Scaffold(body: Text('detalhe da música')),
       ),
@@ -393,6 +424,9 @@ Future<void> _pumpHome(
           (ref, teamId) async => openSuggestions,
         ),
         myLearningSongsProvider.overrideWith((ref) async => learning),
+        pendingReviewsProvider.overrideWith(
+          (ref, teamId) async => pendingReviews,
+        ),
         myAvailabilityMonthProvider.overrideWith(
           (ref, teamId) => availability == null
               ? Completer<AvailabilityMonth>().future

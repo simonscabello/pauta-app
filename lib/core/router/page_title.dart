@@ -51,6 +51,7 @@ String pageTitleFor(String path) {
     ['equipe', 'dados'] => 'Dados da equipe',
     ['equipe', 'indisponibilidade'] => 'Quem não pode',
     ['equipe', 'participacao'] => 'Participação',
+    ['equipe', 'avaliacoes'] => 'Avaliar escalas',
     ['equipe', 'integrantes'] => 'Integrantes',
     ['equipe', 'integrantes', 'novo'] => 'Adicionar integrante',
     ['equipe', 'integrantes', 'editar'] => 'Editar integrante',

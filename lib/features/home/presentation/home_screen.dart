@@ -24,6 +24,7 @@ import '../../../shared/widgets/greeting_header.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../event_reviews/data/event_review_repository.dart';
 import '../../event_reviews/domain/event_review.dart';
+import '../../events/data/agenda_provider.dart';
 import '../../events/data/event_repository.dart';
 import '../../events/presentation/agenda_event_tile.dart';
 import '../../events/application/attendance_queue.dart';
@@ -408,26 +409,20 @@ class _HomeBody extends ConsumerWidget {
       ref.watch(myAvailabilityMonthProvider(teamId)).valueOrNull,
     );
 
-    // As escalas que esperam a minha avaliação entram por último nos avisos.
-    final timezone = ref.watch(teamProvider(teamId)).valueOrNull?.timezone;
-    final notices = [
-      ...summary.notices,
-      if (canManage)
-        for (final review
-            in ref.watch(pendingReviewsProvider(teamId)).valueOrNull ??
-                const <PendingReview>[])
-          HomeNotice(
-            kind: HomeNoticeKind.reviewPending,
-            review: review,
-            timezone: timezone,
-          ),
-    ];
+    // Só as das últimas duas semanas: o acúmulo antigo fica na tela, mês a
+    // mês, e não vira pendência.
+    final reviews = canManage
+        ? ref.watch(pendingReviewsProvider(teamId)).valueOrNull ??
+            const <PendingReview>[]
+        : const <PendingReview>[];
+    final reviewsTimezone =
+        ref.watch(teamProvider(teamId)).valueOrNull?.timezone ?? '';
 
     final leadership = canManage
         ? HomeShortcutGroup(
             title: 'Liderança',
             tiles: [
-              _noticesTile(context, notices),
+              _noticesTile(context, summary.notices),
               HomeShortcutTile(
                 icon: AppIcons.notePencil,
                 title: 'Rascunhos',
@@ -451,6 +446,20 @@ class _HomeBody extends ConsumerWidget {
                 badge: suggestions,
                 badgeSemantics: '$suggestions para responder',
                 onTap: () => context.push('/equipe/sugestoes'),
+              ),
+              HomeShortcutTile(
+                icon: AppIcons.thermometer,
+                title: 'Avaliar escalas',
+                subtitle: switch (reviews.length) {
+                  0 => 'Nada recente para avaliar',
+                  1 => '1 para avaliar',
+                  final n => '$n para avaliar',
+                },
+                badge: reviews.length,
+                badgeSemantics: '${reviews.length} para avaliar',
+                onTap: () => context.push(
+                  _reviewsRoute(reviews.firstOrNull, reviewsTimezone),
+                ),
               ),
             ],
           )
@@ -600,6 +609,13 @@ class _HomeBody extends ConsumerWidget {
     );
   }
 
+  /// Abre no mês da mais recente; sem nenhuma, no mês atual.
+  static String _reviewsRoute(PendingReview? latest, String timezone) {
+    if (latest == null) return '/equipe/avaliacoes';
+    final month = agendaMonthInTimezone(latest.startsAt, timezone);
+    return '/equipe/avaliacoes?mes=${DateFormat('yyyy-MM').format(month)}';
+  }
+
   /// "Avisos": o primeiro na linha, o total no selo. Com um aviso só, o toque
   /// vai direto aonde ele resolve; com mais, abre a lista.
   Widget _noticesTile(BuildContext context, List<HomeNotice> notices) {
@@ -610,7 +626,6 @@ class _HomeBody extends ConsumerWidget {
       icon: AppIcons.warningCircle,
       title: 'Avisos',
       tone: notices.isEmpty ? ShortcutTone.neutral : ShortcutTone.action,
-      wide: true,
       subtitle: switch (notices.length) {
         0 => 'Nada pendente',
         1 => firstTitle,
@@ -835,9 +850,7 @@ String _capitalize(String text) =>
 ({IconData icon, String title, String message}) noticeCopy(HomeNotice notice) {
   final event = notice.event;
   final timezone = event == null || event.timezone.isEmpty
-      ? (notice.timezone?.isNotEmpty ?? false
-          ? notice.timezone!
-          : 'America/Sao_Paulo')
+      ? 'America/Sao_Paulo'
       : event.timezone;
 
   // "dom 18/10" — e, na equipe que escala por culto, "dom 18/10 · Noite
@@ -877,12 +890,6 @@ String _capitalize(String text) =>
         title: 'Músicas a definir',
         message: '${quando(event!)} '
             'já foi publicada e a equipe espera o repertório para ensaiar.',
-      ),
-    HomeNoticeKind.reviewPending => (
-        icon: AppIcons.thermometer,
-        title: 'Avaliar a escala de '
-            '${formatEventShortDate(notice.review!.startsAt, timezone)}',
-        message: 'Como foi o culto? A nota pesa nos Sugeridos e no Copiloto.',
       ),
     HomeNoticeKind.unstaffedSchedule => (
         icon: AppIcons.userPlus,

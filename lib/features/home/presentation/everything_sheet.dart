@@ -148,6 +148,12 @@ List<({String title, List<EverythingItem> items})> everythingGroups({
               keywords: 'relatório quem mais serviu',
             ),
             EverythingItem(
+              icon: AppIcons.thermometer,
+              label: 'Avaliar escalas',
+              route: '/equipe/avaliacoes',
+              keywords: 'avaliação nota culto termômetro',
+            ),
+            EverythingItem(
               icon: AppIcons.musicNote,
               label: 'Funções',
               route: '/equipe/funcoes',

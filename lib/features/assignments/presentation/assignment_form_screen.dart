@@ -174,6 +174,27 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
   /// para o servidor recusar a gravação se outra pessoa mexeu no meio.
   DateTime? _expectedUpdatedAt;
 
+  String? _teamId;
+
+  /// As regras da escala que esta escalação quebra, pela conta do servidor (o
+  /// limite do mês precisa das outras escalas). Aviso, não bloqueio: a regra
+  /// guia o copiloto e os Sugeridos, e escalar à mão continua livre.
+  List<String> _ruleWarnings = const [];
+  int _ruleWarningsRequest = 0;
+
+  Future<void> _refreshRuleWarnings() async {
+    final teamId = _teamId;
+    if (teamId == null) return;
+    // A resposta de um pedido antigo não apaga a de um mais novo.
+    final request = ++_ruleWarningsRequest;
+    final warnings = await ref
+        .read(teamRepositoryProvider)
+        .scheduleRuleWarnings(teamId, widget.eventId, assigned: _selected)
+        .catchError((Object _) => const <String>[]);
+    if (!mounted || request != _ruleWarningsRequest) return;
+    setState(() => _ruleWarnings = warnings);
+  }
+
   void _seedFromEvent(Event event) {
     if (_seeded) return;
     _seeded = true;
@@ -191,6 +212,8 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
     }
     _ministerId = event.minister?.membershipId;
     _salvo = _assinatura();
+    _teamId = event.teamId;
+    _refreshRuleWarnings();
   }
 
   /// A escalação como foi aberta (ou salva por último), para a guarda de
@@ -224,6 +247,7 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
       _notes.removeWhere((key, _) => key.$2 == membershipId);
       if (_ministerId == membershipId) _ministerId = null;
     });
+    _refreshRuleWarnings();
   }
 
   /// "Falta escolher: quem ministra, Vocal e Violão." — o que a pessoa que
@@ -289,6 +313,7 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
       }
       _ministerId = origem.minister?.membershipId;
     });
+    _refreshRuleWarnings();
     if (mounted) {
       showAppSnackBar(
         context,
@@ -364,6 +389,24 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
                 label: const Text('Tirar de todas as funções'),
               )
             : null,
+      ),
+    );
+  }
+
+  /// As regras da escala que a escalação quebra, no topo, antes de salvar.
+  Widget? _regrasNotice() {
+    if (_ruleWarnings.isEmpty) return null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      child: AppNotice(
+        tone: AppTone.warning,
+        icon: AppIcons.listChecks,
+        title:
+            _ruleWarnings.length == 1 ? 'Regra da escala' : 'Regras da escala',
+        message: _ruleWarnings.length == 1
+            ? _ruleWarnings.single
+            : _ruleWarnings.map((warning) => '• $warning').join('\n'),
+        liveRegion: true,
       ),
     );
   }
@@ -584,6 +627,8 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
         }),
       ),
     );
+    // Um pedido por folha, e não por toque: a conta é do servidor.
+    if (mounted) _refreshRuleWarnings();
   }
 
   Future<void> _editNote({
@@ -776,6 +821,7 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
                   const SizedBox(height: AppSpacing.lg),
                   if (_copiarDeOutroCulto(event) case final copiar?) copiar,
                   if (_substituirNotice(event) case final aviso?) aviso,
+                  if (_regrasNotice() case final regras?) regras,
                   Expanded(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -852,6 +898,7 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
             const SizedBox(height: AppSpacing.lg),
             if (_copiarDeOutroCulto(event) case final copiar?) copiar,
             if (_substituirNotice(event) case final aviso?) aviso,
+            if (_regrasNotice() case final regras?) regras,
             if (_error != null) FormErrorBanner(message: _error!),
             AppCard(
               child: Column(

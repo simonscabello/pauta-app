@@ -19,6 +19,7 @@ import '../../features/events/presentation/agenda_screen.dart';
 import '../../features/copilots/presentation/schedule_copilot_screen.dart';
 import '../../features/events/presentation/event_detail_screen.dart';
 import '../../features/event_reviews/presentation/event_review_screen.dart';
+import '../../features/event_reviews/presentation/event_reviews_month_screen.dart';
 import '../../features/events/presentation/event_history_screen.dart';
 import '../../features/events/presentation/event_form_screen.dart';
 import '../../features/events/presentation/main_shell.dart';
@@ -385,6 +386,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, __) => _withActiveTeam(
               ref,
               (id) => WorkloadReportScreen(teamId: id),
+            ),
+          ),
+          GoRoute(
+            path: '/equipe/avaliacoes',
+            builder: (_, state) => _withActiveTeam(
+              ref,
+              (id) => EventReviewsMonthScreen(
+                teamId: id,
+                initialMonth: state.uri.queryParameters['mes'],
+              ),
             ),
           ),
           // Ao lado do repertório e **sem filtro de papel**: quem sugeriu

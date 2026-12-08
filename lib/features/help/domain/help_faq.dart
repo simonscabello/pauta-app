@@ -274,7 +274,8 @@ const leaderHelpFaq = <FaqEntry>[
         'pessoas que nunca ficam na mesma escala, duas que vão juntas e '
         'quantas escalas no mês alguém pode ter, no máximo. O copiloto e os '
         '**Sugeridos** seguem as regras; escalar à mão continua livre, e a '
-        'proposta avisa quando uma troca quebra uma delas.',
+        'proposta e a tela de escalar avisam quando a escolha quebra uma '
+        'delas.',
   ),
   FaqEntry(
     question: 'Quando a equipe vê a escala?',
@@ -310,8 +311,9 @@ const leaderHelpFaq = <FaqEntry>[
   FaqEntry(
     question: 'Como avalio como foi o culto?',
     answer: 'Depois que o culto começa, a escala abre com **Como foi a '
-        'escala?** e o botão **Avaliar escala**, e a tela inicial lembra em '
-        '**Avisos** por até 14 dias. Dê de 1 a 5 em cada pergunta, escreva o que '
+        'escala?** e o botão **Avaliar escala**. No Início, o atalho **Avaliar '
+        'escalas** conta as das últimas duas semanas e mostra, mês a mês, as '
+        'que você ainda não avaliou. Dê de 1 a 5 em cada pergunta, escreva o que '
         'deu certo e o que melhorar e, se quiser, avalie cada pessoa que '
         'serviu. Tudo é opcional.\n\n'
         'Só quem lidera a equipe naquele momento lê a avaliação. Quem entrar '

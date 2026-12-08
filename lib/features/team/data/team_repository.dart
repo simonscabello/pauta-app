@@ -465,16 +465,40 @@ class TeamRepository {
         '/teams/$teamId/events/$eventId/assignment-suggestions',
         queryParameters: {
           'positionId': positionId,
-          if (assigned != null)
-            'assigned': [
-              for (final entry in assigned.entries)
-                for (final memberId in entry.value) '$memberId:${entry.key}',
-            ].join(','),
+          if (assigned != null) 'assigned': _assignedParam(assigned),
         },
       );
       return AssignmentSuggestion.forPosition(response.data!, positionId);
     });
   }
+
+  /// As regras da escala que a escalação do formulário ([assigned], ainda sem
+  /// salvar) quebra, em frases prontas. Aviso, não bloqueio.
+  Future<List<String>> scheduleRuleWarnings(
+    String teamId,
+    String eventId, {
+    required Map<String, Set<String>> assigned,
+  }) async {
+    return _guard(() async {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/teams/$teamId/schedule-rules/warnings',
+        queryParameters: {
+          'eventId': eventId,
+          'assigned': _assignedParam(assigned),
+        },
+      );
+      return [
+        for (final warning in response.data!['warnings'] as List<dynamic>)
+          warning as String,
+      ];
+    });
+  }
+
+  /// `membershipId:positionId` separados por vírgula; vazio é "ninguém".
+  static String _assignedParam(Map<String, Set<String>> assigned) => [
+        for (final entry in assigned.entries)
+          for (final memberId in entry.value) '$memberId:${entry.key}',
+      ].join(',');
 
   Future<T> _guard<T>(Future<T> Function() request) async {
     try {
