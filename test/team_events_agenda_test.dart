@@ -333,6 +333,10 @@ Future<void> _pump(
             fromCache: false,
           ),
         ),
+        teamEventsMonthProvider.overrideWith(
+          (ref, query) async =>
+              const CachedValue(data: <TeamEvent>[], fromCache: false),
+        ),
         teamEventsProvider.overrideWith(
           (ref, query) async => CachedValue(
             data: query.$2 == 'upcoming' ? teamEvents : <TeamEvent>[],

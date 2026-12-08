@@ -7,6 +7,22 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.62.0 — 08/12/2026
+
+### Novidades
+- O cadastro pede a sua autorização para os dados sensíveis numa caixa
+  própria: estar numa equipe de louvor revela a sua fé, e o motivo de uma
+  ausência pode falar da sua saúde.
+
+### Melhorias
+- Os ícones crescem junto com o tamanho de fonte do celular, como o texto.
+- A Agenda busca só os eventos da equipe do mês que você está vendo, e não a
+  lista inteira dos que já passaram.
+
+### Correções
+- Depois de trocar a senha, outro aparelho que estava com a senha antiga sai
+  na hora.
+
 ## 0.61.0 — 08/12/2026
 
 ### Novidades

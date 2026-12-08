@@ -13,9 +13,19 @@ class AppTheme {
   static const String fontFamily = AppTypography.fontFamily;
 
   static ThemeData get light =>
-      _build(AppColors.lightScheme(), AppStatusColors.light);
+      _withScaledIcons(_build(AppColors.lightScheme(), AppStatusColors.light));
   static ThemeData get dark =>
-      _build(AppColors.darkScheme(), AppStatusColors.dark);
+      _withScaledIcons(_build(AppColors.darkScheme(), AppStatusColors.dark));
+
+  /// Ícone cresce com a fonte do sistema, como o texto ao lado dele: com a
+  /// letra em 160% e o ícone parado, a função ("microfone") e o atalho viravam
+  /// detalhe miúdo. Feito sobre o tema pronto para manter a cor que o
+  /// `ThemeData` já resolveu para cada brilho.
+  static ThemeData _withScaledIcons(ThemeData theme) => theme.copyWith(
+        iconTheme: theme.iconTheme.copyWith(applyTextScaling: true),
+        primaryIconTheme:
+            theme.primaryIconTheme.copyWith(applyTextScaling: true),
+      );
 
   static ThemeData _build(ColorScheme scheme, AppStatusColors status) {
     // A escala inteira vem de `AppTypography`, e não da do Material com

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/storage/read_cache.dart';
+import '../../events/data/agenda_provider.dart';
 import '../../events/data/event_repository.dart';
 import '../domain/team_event.dart';
 
@@ -19,16 +20,24 @@ class TeamEventRepository {
   final Dio _dio;
   final ReadCache _cache;
 
+  /// Com [from] e [to] (`AAAA-MM-DD`, inclusivos), o recorte de dias do mês
+  /// exibido na agenda, e o [scope] deixa de valer.
   Future<CachedValue<List<TeamEvent>>> list(
     String teamId, {
     String scope = 'upcoming',
+    String? from,
+    String? to,
     int limit = 50,
   }) async {
-    final cacheScope = 'team-events.$scope';
+    final ranged = from != null && to != null;
+    final cacheScope =
+        ranged ? 'team-events.range.$from.$to' : 'team-events.$scope';
     try {
       final response = await _dio.get<List<dynamic>>(
         '/teams/$teamId/team-events',
-        queryParameters: {'scope': scope, 'limit': limit},
+        queryParameters: ranged
+            ? {'from': from, 'to': to, 'limit': 100}
+            : {'scope': scope, 'limit': limit},
       );
       final maps = response.data!
           .map((e) => Map<String, dynamic>.from(e as Map))
@@ -135,6 +144,25 @@ final teamEventsProvider = FutureProvider.autoDispose
   final (teamId, scope) = query;
   return ref.watch(teamEventRepositoryProvider).list(teamId, scope: scope);
 });
+
+/// Os eventos do mês exibido na agenda, como `agendaMonthProvider` faz com as
+/// escalas: o mês antigo de reuniões não depende mais de baixar o passado
+/// inteiro.
+final teamEventsMonthProvider = FutureProvider.autoDispose
+    .family<CachedValue<List<TeamEvent>>, AgendaMonthQuery>((ref, query) {
+  final (teamId, month) = query;
+  final range = agendaMonthRange(month);
+  return ref
+      .watch(teamEventRepositoryProvider)
+      .list(teamId, from: range.from, to: range.to);
+});
+
+/// Depois de criar, editar ou apagar um evento: a lista dos próximos e todos
+/// os meses abertos.
+void invalidateTeamEventLists(WidgetRef ref, String teamId) {
+  ref.invalidate(teamEventsProvider((teamId, 'upcoming')));
+  ref.invalidate(teamEventsMonthProvider);
+}
 
 final teamEventProvider =
     FutureProvider.autoDispose.family<TeamEvent, String>((ref, id) {

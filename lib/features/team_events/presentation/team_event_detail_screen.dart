@@ -109,9 +109,7 @@ class TeamEventDetailScreen extends ConsumerWidget {
     try {
       await ref.read(teamEventRepositoryProvider).remove(event.id);
       if (teamId != null) {
-        for (final scope in ['upcoming', 'past']) {
-          ref.invalidate(teamEventsProvider((teamId, scope)));
-        }
+        invalidateTeamEventLists(ref, teamId);
       }
       if (!context.mounted) return;
       showAppSnackBar(context, 'Evento cancelado.');

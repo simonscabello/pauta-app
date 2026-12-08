@@ -119,6 +119,35 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ? 'A senha precisa ter ao menos 8 caracteres.'
                     : null,
               ),
+              const SizedBox(height: AppSpacing.md),
+              // Caixa, e não aviso: a LGPD (art. 11, I) pede consentimento
+              // específico e destacado para dado sensível. A API grava quando.
+              FormField<bool>(
+                initialValue: false,
+                validator: (v) =>
+                    v == true ? null : 'Marque para criar a conta.',
+                builder: (field) => CheckboxListTile(
+                  value: field.value,
+                  onChanged: _loading
+                      ? null
+                      : (v) => field.didChange(v ?? false),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text(
+                    'Autorizo o Pauta a tratar os meus dados sensíveis: estar '
+                    'numa equipe de louvor revela a minha fé, e o motivo de '
+                    'uma ausência pode falar da minha saúde.',
+                  ),
+                  subtitle: field.errorText == null
+                      ? null
+                      : Text(
+                          field.errorText!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                ),
+              ),
             ],
           ),
         ),
@@ -131,8 +160,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           onPressed: _submit,
         ),
         const SizedBox(height: AppSpacing.md),
-        // Aviso e não caixa de marcar: criar a conta já é o aceite, e uma
-        // caixa a mais é um passo a mais para quem chegou pelo convite.
+        // Termos e política continuam como aviso: o aceite deles é criar a
+        // conta. Só o dado sensível pede a caixa acima.
         Text(
           'Ao criar a conta, você concorda com os termos de uso e a política '
           'de privacidade do Pauta.',

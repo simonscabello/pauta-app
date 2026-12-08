@@ -229,9 +229,7 @@ class _TeamEventFormScreenState extends ConsumerState<TeamEventFormScreen>
   /// A agenda lê os eventos por escopo; um evento novo pode cair em qualquer
   /// um dos dois, e a data pode ter mudado na edição.
   void _recarregarAgenda(String teamId) {
-    for (final scope in ['upcoming', 'past']) {
-      ref.invalidate(teamEventsProvider((teamId, scope)));
-    }
+    invalidateTeamEventLists(ref, teamId);
     if (widget.eventId != null) {
       ref.invalidate(teamEventProvider(widget.eventId!));
     }

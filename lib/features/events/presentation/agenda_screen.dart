@@ -158,9 +158,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
   Future<void> _refresh(String teamId, DateTime month) async {
     ref.invalidate(agendaNowProvider);
     invalidateAgendaSchedules(ref, teamId);
-    for (final scope in ['upcoming', 'past']) {
-      ref.invalidate(teamEventsProvider((teamId, scope)));
-    }
+    invalidateTeamEventLists(ref, teamId);
     // Os erros são exibidos pela tela, inclusive durante atualização manual.
     await Future.wait([
       ref.read(eventsProvider((teamId, 'upcoming')).future).then<void>(
@@ -228,7 +226,10 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
               .valueOrNull
               ?.data ??
           <TeamEvent>[],
-      ...ref.watch(teamEventsProvider((teamId, 'past'))).valueOrNull?.data ??
+      ...ref
+              .watch(teamEventsMonthProvider((teamId, month)))
+              .valueOrNull
+              ?.data ??
           <TeamEvent>[],
     ];
 

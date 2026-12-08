@@ -37,6 +37,8 @@ class AuthRepository {
       'name': name,
       'email': email,
       'password': password,
+      // A tela só deixa criar a conta com a caixa marcada.
+      'acceptSensitiveData': true,
     });
   }
 

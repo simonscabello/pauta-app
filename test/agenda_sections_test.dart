@@ -454,6 +454,10 @@ Future<void> _pumpAgenda(
                   ),
                 ),
         ),
+        teamEventsMonthProvider.overrideWith(
+          (ref, query) async =>
+              const CachedValue(data: <TeamEvent>[], fromCache: false),
+        ),
         teamEventsProvider.overrideWith(
           (ref, query) async =>
               const CachedValue(data: <TeamEvent>[], fromCache: false),
@@ -534,6 +538,10 @@ Future<void> _pumpAgendaWithRepository(
         agendaNowProvider.overrideWithValue(now),
         offlineClockProvider.overrideWithValue(() => now),
         eventRepositoryProvider.overrideWithValue(repository),
+        teamEventsMonthProvider.overrideWith(
+          (ref, query) async =>
+              const CachedValue(data: <TeamEvent>[], fromCache: false),
+        ),
         teamEventsProvider.overrideWith(
           (ref, query) async =>
               const CachedValue(data: <TeamEvent>[], fromCache: false),
