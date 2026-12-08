@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:louvor_app/core/storage/shared_preferences_provider.dart';
+import 'package:louvor_app/core/theme/app_colors.dart';
 import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/features/songs/presentation/click_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -84,14 +85,13 @@ void main() {
     expect(calls.last.method, 'play');
     expect(find.byIcon(AppIcons.stop), findsOneWidget);
 
-    // O primeiro tempo acende na cor forte.
+    // O primeiro tempo acende em lima, como o pulso do metrônomo.
     await beat(tester, 0);
     expect(find.text('1'), findsOneWidget);
     final button = tester.widget<TextButton>(find.byType(TextButton));
-    final context = tester.element(find.byType(TextButton));
     expect(
       button.style?.backgroundColor?.resolve({}),
-      Theme.of(context).colorScheme.primary,
+      AppColors.brandLime,
     );
 
     await beat(tester, 1);

@@ -117,8 +117,18 @@ class AppNotice extends StatelessWidget {
                     data: TextButtonThemeData(
                       style: TextButton.styleFrom(
                         foregroundColor: palette.onContainer,
+                        // A caixa do botão de texto, no tom do aviso.
+                        backgroundColor:
+                            palette.onContainer.withValues(alpha: 0.08),
                         minimumSize:
                             const Size(0, AppSpacing.compactButtonHeight),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius:
+                              BorderRadius.circular(AppSpacing.radiusXs),
+                        ),
                       ),
                     ),
                     child: action!,

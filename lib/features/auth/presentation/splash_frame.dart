@@ -73,7 +73,7 @@ class SplashFrame extends StatefulWidget {
     this.subtitle = defaultSubtitle,
   });
 
-  static const defaultSubtitle = 'Sua equipe no mesmo ritmo.';
+  static const defaultSubtitle = 'Servindo em harmonia';
 
   /// O corpo do nome na abertura. O boot da Web desenha no mesmo corpo.
   static const double wordmarkSize = 56;

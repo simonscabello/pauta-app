@@ -11,6 +11,9 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_picker_field.dart';
+import '../../../shared/widgets/quarter_hour_picker.dart';
+import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/form_scaffold.dart';
@@ -31,18 +34,15 @@ import 'lyrics_reader.dart';
 import 'musical_key_picker.dart';
 import 'song_theme_picker.dart';
 
-/// Edição de uma música, em duas camadas.
+/// Edição de uma música, em quatro seções com título: **a música** (nome,
+/// créditos, tipo, hinários, temas, se é nova), **tom e andamento**, **cifra e
+/// letra** e **links**.
 ///
-/// Em cima, **o que a equipe decide** e nenhuma API responde: em que tom ELA
-/// canta, se é hino ou cântico, se é calma ou agitada. É o trabalho de toda
-/// semana e abre expandido.
-///
-/// Embaixo, recolhido, **o que veio de fora**: artista, compositor, os quatro
-/// links, o tom da gravação e a letra. Vêm do import e do enriquecimento, que
-/// acertam a maioria — deixá-los à vista faria a tela parecer um formulário de
-/// doze campos por preencher, quando o normal é não tocar em nenhum. Mas quando
-/// o enriquecimento erra ou não acha, este é o único caminho para corrigir sem
-/// mexer no banco.
+/// Até 12/2026 era em duas camadas, com o que veio de fora recolhido em
+/// "Dados da música", e cada campo trazia uma frase de ajuda embaixo; a
+/// duração era um texto "4:30" espremido ao lado do andamento. Agora as seções
+/// dizem onde está cada coisa, os campos dizem o nome e a duração usa o
+/// seletor de rodas, como a hora.
 class SongFormScreen extends ConsumerStatefulWidget {
   const SongFormScreen({
     super.key,
@@ -65,7 +65,6 @@ class SongFormScreen extends ConsumerStatefulWidget {
 class _SongFormScreenState extends ConsumerState<SongFormScreen>
     with UnsavedChangesTracker {
   final _title = TextEditingController();
-  final _duration = TextEditingController();
   final _tempo = TextEditingController();
   final _tap = TapTempo();
   final _artist = TextEditingController();
@@ -98,19 +97,15 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
   Set<String> _themes = {};
   List<HymnalRef> _hymnals = const [];
   bool _isNew = false;
+  int? _durationSeconds;
   bool _populated = false;
   bool _saving = false;
   String? _error;
-
-  /// Só abre quando alguém pede. Ver o grupo fechado é a informação de que
-  /// aquilo já está resolvido.
-  bool _showExternal = false;
 
   @override
   void dispose() {
     for (final controller in [
       _title,
-      _duration,
       _tempo,
       _artist,
       _composer,
@@ -133,9 +128,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
     _defaultKey = _keyOrNull(song.defaultKey);
     _kind = song.kind;
     _pace = song.pace;
-    if (song.durationSeconds case final seconds?) {
-      _duration.text = formatDuration(seconds);
-    }
+    _durationSeconds = song.durationSeconds;
     if (song.tempoBpm case final bpm?) _tempo.text = '$bpm';
     _timeSignature = song.timeSignature;
     _themes = {...song.themes};
@@ -157,7 +150,6 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
   String unsavedSignature() => [
         for (final c in [
           _title,
-          _duration,
           _tempo,
           _artist,
           _composer,
@@ -179,6 +171,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
         [for (final h in _hymnals) '${h.hymnalId}:${h.number}:${h.isPrimary}']
             .join(','),
         _isNew,
+        _durationSeconds,
       ].join('\n');
 
   /// A grafia da lista quando dá (`g` vira `G`); o texto como está quando não
@@ -202,20 +195,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
       return;
     }
 
-    final duration = _duration.text.trim();
-    int? durationSeconds;
-    if (duration.isNotEmpty) {
-      final match = RegExp(r'^(\d{1,2}):([0-5]\d)$').firstMatch(duration);
-      if (match == null) {
-        setState(() => _error = 'Informe a duração em m:ss, por exemplo 4:30.');
-        return;
-      }
-      durationSeconds = int.parse(match[1]!) * 60 + int.parse(match[2]!);
-      if (durationSeconds < 10 || durationSeconds > 3600) {
-        setState(() => _error = 'Informe uma duração entre 0:10 e 60:00.');
-        return;
-      }
-    }
+    final durationSeconds = _durationSeconds;
 
     final tempoText = _tempo.text.trim();
     final tempoBpm = int.tryParse(tempoText);
@@ -237,7 +217,6 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
     if (chords != null &&
         (missingKey || chords.runes.length > maxChordSheetLength)) {
       setState(() {
-        _showExternal = true;
         _error = missingKey
             ? 'Escolha o tom em que a cifra foi escrita.'
             : 'A cifra pode ter até 30 mil caracteres depois da conversão.';
@@ -247,7 +226,6 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
     final newChords = chords != null && chords != savedChords;
     if (newChords && (_rightsBasis == null || !_rightsAuthorized)) {
       setState(() {
-        _showExternal = true;
         _error =
             'Diga de onde vem a cifra e confirme que a equipe pode guardá-la.';
       });
@@ -462,7 +440,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
       // abaixo, e repeti-lo em título grande empurrava o formulário para
       // baixo com a mesma palavra duas vezes.
       appBar: AppBar(title: const Text('Editar música')),
-      // Preso embaixo: com "Dados da música" aberto (quatro links e a letra),
+      // Preso embaixo: com a cifra, a letra e os quatro links na página,
       // o botão ficava duas telas abaixo de onde a pessoa mexeu.
       bottomAction: Column(
         mainAxisSize: MainAxisSize.min,
@@ -484,13 +462,58 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
           decoration: const InputDecoration(labelText: 'Nome da música'),
         ),
         const SizedBox(height: AppSpacing.lg),
+        TextField(
+          controller: _artist,
+          enabled: !_saving,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(labelText: 'Artista'),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        TextField(
+          controller: _composer,
+          enabled: !_saving,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(labelText: 'Compositor'),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        _ChipField(
+          label: 'Tipo',
+          value: _kind,
+          options: const {'HYMN': 'Hino', 'SONG': 'Cântico'},
+          onChanged: _saving ? null : (v) => setState(() => _kind = v),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        // O número do hino é como a igreja chama a música; a seção some
+        // sozinha quando não há referência — é um botão, não um campo vazio.
+        HymnalRefsField(
+          refs: _hymnals,
+          enabled: !_saving,
+          onChanged: (refs) => setState(() => _hymnals = refs),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        _ThemeField(
+          themes: _themes,
+          enabled: !_saving,
+          onChanged: (themes) => setState(() => _themes = themes),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        // Liga no cadastro, desliga aqui quando a equipe já domina: nenhuma
+        // conta do app sabe esse momento.
+        SwitchListTile(
+          value: _isNew,
+          onChanged: _saving ? null : (v) => setState(() => _isNew = v),
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Música nova'),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        const SectionHeader(
+          title: 'Tom e andamento',
+          padding: EdgeInsets.only(bottom: AppSpacing.sm),
+        ),
         MusicalKeyField(
           label: 'Nosso tom',
           value: _defaultKey,
           enabled: !_saving,
-          helperText: song.originalKey != null
-              ? 'A gravação está em ${song.originalKey}'
-              : null,
           onChanged: (key) => setState(() => _defaultKey = key),
         ),
         // Só oferece o que a lista aceita: copiar uma anotação livre do tom da
@@ -501,54 +524,33 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
             alignment: Alignment.centerLeft,
             child: ActionChip(
               avatar: const Icon(AppIcons.copy, size: 16),
-              label: Text('Usar $recordingKey'),
+              label: Text('Usar $recordingKey, o da gravação'),
               onPressed: _saving
                   ? null
                   : () => setState(() => _defaultKey = recordingKey),
             ),
           ),
         ],
+        const SizedBox(height: AppSpacing.lg),
+        MusicalKeyField(
+          label: 'Tom da gravação',
+          value: _originalKey,
+          enabled: !_saving,
+          onChanged: (key) => setState(() => _originalKey = key),
+        ),
         const SizedBox(height: AppSpacing.xl),
         _ChipField(
-          label: 'Tipo',
-          value: _kind,
-          options: const {'HYMN': 'Hino', 'SONG': 'Cântico'},
-          onChanged: _saving ? null : (v) => setState(() => _kind = v),
+          label: 'Andamento',
+          value: _pace,
+          options: const {
+            'CALM': 'Calma',
+            'MODERATE': 'Moderada',
+            'UPBEAT': 'Agitada',
+          },
+          onChanged: _saving ? null : (v) => setState(() => _pace = v),
         ),
         const SizedBox(height: AppSpacing.lg),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 2,
-              child: _ChipField(
-                label: 'Andamento',
-                value: _pace,
-                options: const {
-                  'CALM': 'Calma',
-                  'MODERATE': 'Moderada',
-                  'UPBEAT': 'Agitada',
-                },
-                onChanged: _saving ? null : (v) => setState(() => _pace = v),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: TextField(
-                controller: _duration,
-                enabled: !_saving,
-                keyboardType: TextInputType.datetime,
-                decoration: const InputDecoration(
-                  labelText: 'Duração',
-                  hintText: '4:30',
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        // O andamento do click no leitor. "Andamento" já é o calma/agitada
-        // acima, então este é o BPM; o da gravação fica só de dica, como o tom.
+        // O BPM do click no leitor; o da gravação fica de dica, como o tom.
         TextField(
           controller: _tempo,
           enabled: !_saving,
@@ -560,9 +562,8 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
           decoration: InputDecoration(
             labelText: 'BPM',
             hintText: '72',
-            helperText: song.bpm != null
-                ? 'A gravação tem ${song.bpm} bpm'
-                : 'Toque no botão no ritmo da música',
+            helperText:
+                song.bpm != null ? 'A gravação tem ${song.bpm} bpm' : null,
             suffixIcon: IconButton(
               tooltip: 'Bater o tempo',
               icon: const Icon(AppIcons.handTap),
@@ -575,49 +576,38 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
           label: 'Compasso',
           value: _timeSignature,
           options: {for (final t in timeSignatures) t: t},
-          hint: 'Em 6/8 e 12/8 o BPM conta os tempos de 3 colcheias; em 7/8, cada colcheia',
+          // Só quando muda o que o BPM conta.
+          hint: switch (_timeSignature) {
+            '6/8' || '12/8' => 'O BPM conta os tempos de 3 colcheias.',
+            '7/8' => 'O BPM conta cada colcheia.',
+            _ => null,
+          },
           onChanged:
               _saving ? null : (v) => setState(() => _timeSignature = v),
         ),
         const SizedBox(height: AppSpacing.lg),
-        _ThemeField(
-          themes: _themes,
+        AppPickerField(
+          label: 'Duração',
+          icon: AppIcons.timer,
+          value: _durationSeconds == null
+              ? null
+              : formatDuration(_durationSeconds!),
           enabled: !_saving,
-          onChanged: (themes) => setState(() => _themes = themes),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        // Os hinários ficam nesta camada, e não no grupo recolhido: o número
-        // do hino é como a igreja chama a música, e a seção some sozinha
-        // quando não há nenhuma referência — é um botão, não um campo vazio.
-        HymnalRefsField(
-          refs: _hymnals,
-          enabled: !_saving,
-          onChanged: (refs) => setState(() => _hymnals = refs),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        // Onde a novidade termina.
-        //
-        // É este o interruptor que fecha o ciclo: liga no cadastro, desliga
-        // aqui quando a equipe domina e a igreja já canta junto. Nenhuma conta
-        // do app sabe esse momento — tocar uma vez não encerra nada, e o
-        // cadastro só diz quando a MÚSICA entrou no app, não quando a EQUIPE a
-        // aprendeu. Fica junto de tom, tipo e andamento porque é da mesma
-        // natureza: o que a equipe sabe e nenhuma API responde.
-        SwitchListTile(
-          value: _isNew,
-          onChanged: _saving ? null : (v) => setState(() => _isNew = v),
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Música nova'),
+          clearTooltip: 'Tirar a duração',
+          onClear: () => setState(() => _durationSeconds = null),
+          onTap: () async {
+            final seconds = await showDurationPicker(
+              context: context,
+              initialSeconds: _durationSeconds,
+            );
+            if (seconds != null && mounted) {
+              setState(() => _durationSeconds = seconds);
+            }
+          },
         ),
         const SizedBox(height: AppSpacing.xl),
-        _ExternalFields(
-          expanded: _showExternal,
+        _ChordsAndLinks(
           enabled: !_saving,
-          onToggle: () => setState(() => _showExternal = !_showExternal),
-          artist: _artist,
-          composer: _composer,
-          originalKey: _originalKey,
-          onOriginalKeyChanged: (key) => setState(() => _originalKey = key),
           chords: _chords,
           chordsKey: _chordsKey,
           // O tom que o próprio arquivo declara vem antes dos da música.
@@ -665,20 +655,11 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
   }
 }
 
-/// O grupo recolhido: o que o import e o enriquecimento preencheram.
-///
-/// Fechado, resume o que já está lá ("cifra, letra, YouTube") em vez de só
-/// dizer "mais campos": quem abre a tela para conferir um link descobre a
-/// resposta sem precisar abrir nada.
-class _ExternalFields extends StatelessWidget {
-  const _ExternalFields({
-    required this.expanded,
+/// As seções "Cifra e letra" e "Links": o que o import e o enriquecimento
+/// costumam preencher, e onde se corrige quando erram.
+class _ChordsAndLinks extends StatelessWidget {
+  const _ChordsAndLinks({
     required this.enabled,
-    required this.onToggle,
-    required this.artist,
-    required this.composer,
-    required this.originalKey,
-    required this.onOriginalKeyChanged,
     required this.chords,
     required this.chordsKey,
     required this.suggestedKey,
@@ -695,13 +676,7 @@ class _ExternalFields extends StatelessWidget {
     required this.spotifyUrl,
   });
 
-  final bool expanded;
   final bool enabled;
-  final VoidCallback onToggle;
-  final TextEditingController artist;
-  final TextEditingController composer;
-  final String? originalKey;
-  final ValueChanged<String?> onOriginalKeyChanged;
   final TextEditingController chords;
   final String? chordsKey;
   final String? suggestedKey;
@@ -719,85 +694,15 @@ class _ExternalFields extends StatelessWidget {
   final TextEditingController youtubeUrl;
   final TextEditingController spotifyUrl;
 
-  String get _resumo {
-    final tem = [
-      if (chords.text.trim().isNotEmpty) 'cifra no Pauta',
-      if (chordsUrl.text.trim().isNotEmpty) 'link da cifra',
-      if (lyricsUrl.text.trim().isNotEmpty || lyrics.text.trim().isNotEmpty)
-        'letra',
-      if (youtubeUrl.text.trim().isNotEmpty) 'YouTube',
-      if (spotifyUrl.text.trim().isNotEmpty) 'Spotify',
-    ];
-    if (tem.isEmpty) return 'Nada preenchido ainda';
-    return 'Tem ${tem.join(', ')}';
-  }
-
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Divider(color: scheme.outlineVariant, height: 1),
-        InkWell(
-          onTap: onToggle,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Dados da música',
-                        style: theme.textTheme.titleSmall,
-                      ),
-                      Text(
-                        expanded ? 'Créditos, letra, cifra e links' : _resumo,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  expanded
-                      ? AppIcons.caretUp
-                      : AppIcons.caretDown,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ],
-            ),
+          const SectionHeader(
+            title: 'Cifra e letra',
+            padding: EdgeInsets.only(bottom: AppSpacing.sm),
           ),
-        ),
-        if (expanded) ...[
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            controller: artist,
-            enabled: enabled,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Artista'),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          TextField(
-            controller: composer,
-            enabled: enabled,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Compositor'),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          MusicalKeyField(
-            label: 'Tom da gravação',
-            value: originalKey,
-            enabled: enabled,
-            helperText: 'O tom da versão original',
-            onChanged: onOriginalKeyChanged,
-          ),
-          const SizedBox(height: AppSpacing.lg),
           TextField(
             controller: chords,
             enabled: enabled,
@@ -808,9 +713,7 @@ class _ExternalFields extends StatelessWidget {
             decoration: const InputDecoration(
               labelText: 'Cifra',
               alignLabelWithHint: true,
-              helperText:
-                  'Cole a cifra com os acordes em cima da letra, ou em ChordPro.',
-              helperMaxLines: 2,
+              hintText: 'Acordes em cima da letra, ou ChordPro',
             ),
           ),
           // "Abrir no site" acompanha o link da cifra, que fica mais abaixo.
@@ -818,8 +721,11 @@ class _ExternalFields extends StatelessWidget {
             valueListenable: chordsUrl,
             builder: (context, link, _) {
               final site = link.text.trim();
-              return Wrap(
+              return Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Wrap(
                 spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
                 children: [
                   if (site.isNotEmpty)
                     TextButton.icon(
@@ -851,6 +757,7 @@ class _ExternalFields extends StatelessWidget {
                       label: const Text('Ver como fica'),
                     ),
                 ],
+                ),
               );
             },
           ),
@@ -859,15 +766,17 @@ class _ExternalFields extends StatelessWidget {
             label: 'Tom da cifra',
             value: chordsKey,
             enabled: enabled,
-            helperText: 'O tom em que os acordes foram escritos',
             onChanged: onChordsKeyChanged,
           ),
           if (chordsKey == null && suggestedKey != null) ...[
             const SizedBox(height: AppSpacing.sm),
-            ActionChip(
-              label: Text('Usar $suggestedKey na cifra'),
-              onPressed:
-                  enabled ? () => onChordsKeyChanged(suggestedKey) : null,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ActionChip(
+                label: Text('Usar $suggestedKey na cifra'),
+                onPressed:
+                    enabled ? () => onChordsKeyChanged(suggestedKey) : null,
+              ),
             ),
           ],
           if (chordsFooter != null) ...[
@@ -875,6 +784,21 @@ class _ExternalFields extends StatelessWidget {
             chordsFooter!,
           ],
           const SizedBox(height: AppSpacing.lg),
+          TextField(
+            controller: lyrics,
+            enabled: enabled,
+            maxLines: 12,
+            minLines: 4,
+            decoration: const InputDecoration(
+              labelText: 'Letra',
+              alignLabelWithHint: true,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          const SectionHeader(
+            title: 'Links',
+            padding: EdgeInsets.only(bottom: AppSpacing.sm),
+          ),
           _LinkField(
             controller: chordsUrl,
             enabled: enabled,
@@ -902,18 +826,6 @@ class _ExternalFields extends StatelessWidget {
             label: 'Link do Spotify',
             icon: AppIcons.headphones,
           ),
-          const SizedBox(height: AppSpacing.lg),
-          TextField(
-            controller: lyrics,
-            enabled: enabled,
-            maxLines: 12,
-            minLines: 4,
-            decoration: const InputDecoration(
-              labelText: 'Letra',
-              alignLabelWithHint: true,
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -956,7 +868,6 @@ class _ChordsDeclaration extends StatelessWidget {
           maxLength: 300,
           decoration: const InputDecoration(
             labelText: 'Detalhes (opcional)',
-            helperText: 'De onde veio, quem autorizou',
           ),
         ),
         CheckboxListTile(
@@ -1114,18 +1025,11 @@ class _ThemeField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Temas', style: theme.textTheme.titleSmall),
-        Text(
-          'Ajudam a encontrar a música na hora de montar o culto.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
         const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: AppSpacing.sm,

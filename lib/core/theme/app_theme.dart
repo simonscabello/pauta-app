@@ -154,11 +154,21 @@ class AppTheme {
           ),
         ),
       ),
+      // **Todo botão de texto tem caixa** (12/2026): só o texto azul, sem
+      // fundo, parecia link e só respondia em cima da palavra ("Descartar
+      // alterações" no diálogo). O fundo é o mesmo neutro da trilha do
+      // `AppChoiceBar`; a cor do texto continua dizendo o tom (cobalto,
+      // vermelho para o destrutivo). A hierarquia continua: cheio para a
+      // ação principal, este para as outras.
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(0, AppSpacing.touchTarget),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          backgroundColor: scheme.surfaceContainerHigh,
+          disabledBackgroundColor:
+              scheme.surfaceContainerHigh.withValues(alpha: 0.5),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           ),
           textStyle: textTheme.labelLarge,
         ).copyWith(side: _focusRing(scheme.primary)),

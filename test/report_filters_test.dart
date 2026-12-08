@@ -113,7 +113,7 @@ void main() {
       expect(_alturaDe(tester, 'Gerson'), lessThan(_alturaDe(tester, 'Josy')));
       expect(_alturaDe(tester, 'Josy'), lessThan(_alturaDe(tester, 'Simon')));
       // O motivo do número baixo vem na linha.
-      expect(find.textContaining('não pôde em 6'), findsOneWidget);
+      expect(find.textContaining('não pôde 6'), findsOneWidget);
     });
 
     testWidgets('a função traz quem sabe tocar e não tocou', (tester) async {
@@ -127,11 +127,9 @@ void main() {
       expect(find.text('Gerson'), findsOneWidget);
       expect(find.text('Simon'), findsOneWidget);
       expect(find.text('Josy'), findsNothing);
+      // O zero e a barra vazia já dizem que não tocou: sem texto a mais.
       expect(find.text('0 escalas'), findsOneWidget);
-      expect(
-        find.textContaining('não apareceu em Violão no período'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('não apareceu'), findsNothing);
     });
 
     testWidgets('o período e o dia da semana vão na consulta', (tester) async {

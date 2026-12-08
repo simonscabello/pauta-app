@@ -12,6 +12,7 @@ import '../../../shared/widgets/app_fact_list.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_states.dart';
+import '../../../shared/widgets/app_menu_item.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../events/domain/event_datetime.dart';
 import '../../team/data/team_repository.dart';
@@ -57,10 +58,12 @@ class TeamEventDetailScreen extends ConsumerWidget {
             PopupMenuButton<String>(
               tooltip: 'Mais opções deste evento',
               onSelected: (_) => _cancelar(context, ref, loaded, teamId),
-              itemBuilder: (_) => const [
-                PopupMenuItem(
+              itemBuilder: (_) => [
+                appMenuItem(
                   value: 'cancelar',
-                  child: Text('Cancelar evento'),
+                  icon: AppIcons.calendarX,
+                  label: 'Cancelar evento',
+                  destructive: true,
                 ),
               ],
             ),

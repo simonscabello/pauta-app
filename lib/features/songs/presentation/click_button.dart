@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/metronome/metronome.dart';
 import '../../../core/metronome/metronome_prefs.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../shared/widgets/app_feedback.dart';
 
@@ -91,10 +92,12 @@ class _ClickButtonState extends ConsumerState<ClickButton> {
                   ? null
                   : TextButton.styleFrom(
                       animationDuration: Duration.zero,
-                      backgroundColor:
-                          first ? scheme.primary : scheme.primaryContainer,
+                      // O primeiro tempo em lima, como o pulso do metrônomo.
+                      backgroundColor: first
+                          ? AppColors.brandLime
+                          : scheme.primaryContainer,
                       foregroundColor:
-                          first ? scheme.onPrimary : scheme.onPrimaryContainer,
+                          first ? AppColors.brandInk : scheme.onPrimaryContainer,
                     ),
               onPressed: _toggle,
               icon: Icon(

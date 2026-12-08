@@ -22,6 +22,8 @@ import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/cache_stamp_banner.dart';
 import '../../../shared/widgets/greeting_header.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../event_reviews/data/event_review_repository.dart';
+import '../../event_reviews/domain/event_review.dart';
 import '../../events/data/event_repository.dart';
 import '../../events/presentation/agenda_event_tile.dart';
 import '../../events/application/attendance_queue.dart';
@@ -321,6 +323,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       }
                       ref.invalidate(myLearningSongsProvider);
                       ref.invalidate(myAvailabilityMonthProvider(teamId));
+                      ref.invalidate(pendingReviewsProvider(teamId));
                       return ref.refresh(
                         eventsProvider((teamId, 'upcoming')).future,
                       );
@@ -405,11 +408,26 @@ class _HomeBody extends ConsumerWidget {
       ref.watch(myAvailabilityMonthProvider(teamId)).valueOrNull,
     );
 
+    // As escalas que esperam a minha avaliação entram por último nos avisos.
+    final timezone = ref.watch(teamProvider(teamId)).valueOrNull?.timezone;
+    final notices = [
+      ...summary.notices,
+      if (canManage)
+        for (final review
+            in ref.watch(pendingReviewsProvider(teamId)).valueOrNull ??
+                const <PendingReview>[])
+          HomeNotice(
+            kind: HomeNoticeKind.reviewPending,
+            review: review,
+            timezone: timezone,
+          ),
+    ];
+
     final leadership = canManage
         ? HomeShortcutGroup(
             title: 'Liderança',
             tiles: [
-              _noticesTile(context),
+              _noticesTile(context, notices),
               HomeShortcutTile(
                 icon: AppIcons.notePencil,
                 title: 'Rascunhos',
@@ -584,8 +602,7 @@ class _HomeBody extends ConsumerWidget {
 
   /// "Avisos": o primeiro na linha, o total no selo. Com um aviso só, o toque
   /// vai direto aonde ele resolve; com mais, abre a lista.
-  Widget _noticesTile(BuildContext context) {
-    final notices = summary.notices;
+  Widget _noticesTile(BuildContext context, List<HomeNotice> notices) {
     final first = notices.firstOrNull;
     final firstTitle = first == null ? null : noticeCopy(first).title;
 
@@ -818,7 +835,9 @@ String _capitalize(String text) =>
 ({IconData icon, String title, String message}) noticeCopy(HomeNotice notice) {
   final event = notice.event;
   final timezone = event == null || event.timezone.isEmpty
-      ? 'America/Sao_Paulo'
+      ? (notice.timezone?.isNotEmpty ?? false
+          ? notice.timezone!
+          : 'America/Sao_Paulo')
       : event.timezone;
 
   // "dom 18/10" — e, na equipe que escala por culto, "dom 18/10 · Noite
@@ -858,6 +877,12 @@ String _capitalize(String text) =>
         title: 'Músicas a definir',
         message: '${quando(event!)} '
             'já foi publicada e a equipe espera o repertório para ensaiar.',
+      ),
+    HomeNoticeKind.reviewPending => (
+        icon: AppIcons.thermometer,
+        title: 'Avaliar a escala de '
+            '${formatEventShortDate(notice.review!.startsAt, timezone)}',
+        message: 'Como foi o culto? A nota pesa nos Sugeridos e no Copiloto.',
       ),
     HomeNoticeKind.unstaffedSchedule => (
         icon: AppIcons.userPlus,

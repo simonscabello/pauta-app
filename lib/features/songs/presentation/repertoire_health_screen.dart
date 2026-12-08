@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_skeleton.dart';
@@ -41,142 +41,141 @@ class RepertoireHealthView extends ConsumerWidget {
       error: (error, _) => AppErrorState(
         message: error is ApiException
             ? error.message
-            : 'Não foi possível carregar a análise do repertório.',
+            : 'Não foi possível carregar a análise.',
         onRetry: () => ref.invalidate(repertoireHealthProvider(teamId)),
       ),
-      data: (value) => RefreshIndicator(
+      data: (value) => _HealthBody(
+        health: value,
+        now: DateTime.now(),
         onRefresh: () => ref.refresh(repertoireHealthProvider(teamId).future),
-        child: _HealthBody(health: value, now: DateTime.now()),
       ),
     );
   }
 }
 
 class _HealthBody extends StatelessWidget {
-  const _HealthBody({required this.health, required this.now});
+  const _HealthBody({
+    required this.health,
+    required this.now,
+    required this.onRefresh,
+  });
 
   final RepertoireHealth health;
   final DateTime now;
+  final Future<void> Function() onRefresh;
 
   String? _when(RepertoireHealthSong song) => lastPlayedPhrase(song.lastPlayedAt, now);
-
-  @override
-  Widget build(BuildContext context) {
-    final sections = <Widget>[
-      if (health.frequent.isNotEmpty)
-        _HealthSection(
-          title: 'Cantadas com muita frequência',
-          subtitle: '${health.frequentMinLast3Months} vezes ou mais nos '
-              'últimos 3 meses',
-          songs: health.frequent,
-          details: (song) => [
-            '${song.last3Months} vezes em 3 meses',
-            if (_when(song) case final quando?) quando,
-          ].join(' · '),
-        ),
-      if (health.idle.isNotEmpty)
-        _HealthSection(
-          title: 'Há muito tempo sem cantar',
-          subtitle: 'Já cantadas, mas não nos últimos ${health.idleMonths} '
-              'meses',
-          songs: health.idle,
-          details: _when,
-        ),
-      if (health.learning.isNotEmpty)
-        _HealthSection(
-          title: 'Músicas novas',
-          subtitle: 'As marcadas como novas no repertório',
-          songs: health.learning,
-          details: (song) => [
-            _when(song) ?? 'Ainda não entrou em escala',
-            if (recentCountPhrase(song.last6Months) case final vezes?) vezes,
-          ].join(' · '),
-        ),
-      if (health.missingKey.isNotEmpty)
-        _HealthSection(
-          title: 'Sem tom definido',
-          subtitle: 'As mais cantadas primeiro',
-          songs: health.missingKey,
-          details: (song) => _when(song) ?? 'Ainda não cantada',
-        ),
-      if (health.missingReference.isNotEmpty)
-        _HealthSection(
-          title: 'Sem cifra nem gravação',
-          subtitle: 'Sem link de cifra, YouTube ou Spotify, e fora de '
-              'hinário. As mais cantadas primeiro',
-          songs: health.missingReference,
-          details: (song) => _when(song) ?? 'Ainda não cantada',
-        ),
-    ];
-
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenPadding,
-        AppSpacing.md,
-        AppSpacing.screenPadding,
-        AppSpacing.xxl,
-      ),
-      children: [
-        _Summary(health: health),
-        for (final section in sections) ...[
-          const SizedBox(height: AppSpacing.xl),
-          section,
-        ],
-      ],
-    );
-  }
-}
-
-/// O retrato em poucas linhas: quantas músicas, quantas em aprendizado, e
-/// quanto do repertório a equipe de fato canta.
-class _Summary extends StatelessWidget {
-  const _Summary({required this.health});
-
-  final RepertoireHealth health;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    final apoio = [
+    if (health.activeCount == 0) {
+      return RefreshableMessage(
+        onRefresh: onRefresh,
+        child: const AppEmptyState(
+          icon: AppIcons.musicNotes,
+          title: 'Nenhuma música no repertório',
+          message: 'A análise aparece quando o repertório tiver músicas.',
+        ),
+      );
+    }
+
+    final summary = [
+      health.activeCount == 1 ? '1 música' : '${health.activeCount} músicas',
       if (health.learningCount > 0)
-        health.learningCount == 1
-            ? '1 em aprendizado'
-            : '${health.learningCount} em aprendizado',
+        health.learningCount == 1 ? '1 nova' : '${health.learningCount} novas',
       if (health.neverPlayedCount > 0)
         health.neverPlayedCount == 1
-            ? '1 ainda não entrou em escala'
-            : '${health.neverPlayedCount} ainda não entraram em escala',
+            ? '1 nunca cantada'
+            : '${health.neverPlayedCount} nunca cantadas',
     ].join(' · ');
 
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final sections = <Widget>[
+      if (health.frequent.isNotEmpty)
+        _HealthSection(
+          title: 'Muito repetidas',
+          songs: health.frequent,
+          details: (song) => [
+            '${song.last3Months}× em 3 meses',
+            if (_when(song) case final quando?) quando,
+          ].join(' · '),
+        ),
+      if (health.idle.isNotEmpty)
+        _HealthSection(
+          title: 'Há muito tempo sem cantar',
+          songs: health.idle,
+          details: _when,
+        ),
+      if (health.learning.isNotEmpty)
+        _HealthSection(
+          title: 'Músicas novas',
+          songs: health.learning,
+          details: (song) => [
+            _when(song) ?? 'Nunca cantada',
+            if (song.last6Months >= 2) '${song.last6Months}× em 6 meses',
+          ].join(' · '),
+        ),
+      if (health.missingKey.isNotEmpty)
+        _HealthSection(
+          title: 'Sem tom',
+          songs: health.missingKey,
+          details: (song) => _when(song) ?? 'Nunca cantada',
+        ),
+      if (health.missingReference.isNotEmpty)
+        _HealthSection(
+          title: 'Sem cifra nem gravação',
+          songs: health.missingReference,
+          details: (song) => _when(song) ?? 'Nunca cantada',
+        ),
+    ];
+
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenPadding,
+          AppSpacing.lg,
+          AppSpacing.screenPadding,
+          AppSpacing.xxl,
+        ),
         children: [
           Text(
-            health.activeCount == 1
-                ? '1 música no repertório'
-                : '${health.activeCount} músicas no repertório',
-            style: theme.textTheme.titleMedium,
-          ),
-          if (apoio.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(apoio, style: theme.textTheme.bodySmall),
-          ],
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            'Músicas cantadas',
-            style: theme.textTheme.labelMedium?.copyWith(
+            summary,
+            style: theme.textTheme.labelLarge?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          // Três colunas com fio entre elas, como os fatos da tela da música:
-          // os números ficam comparáveis de relance.
-          Row(
+          const SizedBox(height: AppSpacing.lg),
+          _PlayedStats(health: health),
+          for (final section in sections) ...[
+            const SizedBox(height: AppSpacing.xl),
+            section,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Quantas músicas distintas do repertório foram cantadas em cada janela.
+class _PlayedStats extends StatelessWidget {
+  const _PlayedStats({required this.health});
+
+  final RepertoireHealth health;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return AppGroup(
+      title: 'Cantadas',
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+          child: Row(
             children: [
               Expanded(
                 child: _Stat(
@@ -200,8 +199,8 @@ class _Summary extends StatelessWidget {
               ),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -217,7 +216,9 @@ class _Stat extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Semantics(
-      label: '$value músicas cantadas $label',
+      label: value == 1
+          ? '1 música cantada $label'
+          : '$value músicas cantadas $label',
       excludeSemantics: true,
       child: Column(
         children: [
@@ -238,18 +239,16 @@ class _Stat extends StatelessWidget {
 /// Uma lista da saúde: as primeiras linhas e, havendo mais, "Ver todas".
 ///
 /// "Ver todas" abre a lista inteira numa tela própria, com rolagem preguiçosa:
-/// "Sem tom definido" pode ter centenas de hinos, e desenhá-los todos dentro
-/// desta tela travaria a rolagem de quem só queria as cinco primeiras.
+/// "Sem tom" pode ter centenas de hinos, e desenhá-los todos dentro desta tela
+/// travaria a rolagem de quem só queria as cinco primeiras.
 class _HealthSection extends StatelessWidget {
   const _HealthSection({
     required this.title,
-    required this.subtitle,
     required this.songs,
     required this.details,
   });
 
   final String title;
-  final String subtitle;
   final List<RepertoireHealthSong> songs;
   final String? Function(RepertoireHealthSong song) details;
 
@@ -257,7 +256,6 @@ class _HealthSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppGroup(
       title: title,
-      subtitle: subtitle,
       dividerIndent: AppGroup.textIndent,
       children: [
         for (final song in songs.take(_preview))

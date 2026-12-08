@@ -133,8 +133,6 @@ void main() {
   testWidgets('colar cifra exige tom, aceita a sugestão e envia ChordPro',
       (tester) async {
     final repo = await _abrir(tester, defaultKey: 'D', originalKey: 'G');
-    await tester.ensureVisible(find.text('Dados da música'));
-    await tester.tap(find.text('Dados da música'));
     await tester.pumpAndSettle();
     final cifra = find.widgetWithText(TextField, 'Cifra');
     await tester.ensureVisible(cifra);
@@ -176,8 +174,6 @@ void main() {
   testWidgets('ChordPro colado sugere o tom do arquivo e mostra a prévia',
       (tester) async {
     await _abrir(tester, defaultKey: 'D');
-    await tester.ensureVisible(find.text('Dados da música'));
-    await tester.tap(find.text('Dados da música'));
     await tester.pumpAndSettle();
     final cifra = find.widgetWithText(TextField, 'Cifra');
     await tester.ensureVisible(cifra);
@@ -216,8 +212,6 @@ void main() {
         'importedByName': 'Samuel',
       },
     );
-    await tester.ensureVisible(find.text('Dados da música'));
-    await tester.tap(find.text('Dados da música'));
     await tester.pumpAndSettle();
     expect(
       find.text('Trazida de exemplo.com em 20/11/2026 por Samuel · '
@@ -231,8 +225,6 @@ void main() {
 
   testWidgets('apagar a cifra limpa também o tom escrito', (tester) async {
     final repo = await _abrir(tester, chords: '[D]Canto', chordsKey: 'D');
-    await tester.ensureVisible(find.text('Dados da música'));
-    await tester.tap(find.text('Dados da música'));
     await tester.pumpAndSettle();
     final cifra = find.widgetWithText(TextField, 'Cifra');
     await tester.ensureVisible(cifra);
@@ -257,6 +249,7 @@ void main() {
   testWidgets('escolher um tom menor na folha e salvar', (tester) async {
     final repositorio = await _abrir(tester, defaultKey: 'G');
 
+    await tester.ensureVisible(_campo('Nosso tom'));
     await tester.tap(_campo('Nosso tom'));
     await tester.pumpAndSettle();
 
@@ -297,6 +290,7 @@ void main() {
       (tester) async {
     final repositorio = await _abrir(tester, defaultKey: 'G (capo 2)');
 
+    await tester.ensureVisible(_campo('Nosso tom'));
     await tester.tap(_campo('Nosso tom'));
     await tester.pumpAndSettle();
     // Nada na grade corresponde à anotação.
@@ -317,6 +311,7 @@ void main() {
       (tester) async {
     final repositorio = await _abrir(tester, defaultKey: 'A');
 
+    await tester.ensureVisible(_campo('Nosso tom'));
     await tester.tap(_campo('Nosso tom'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Limpar'));
@@ -329,9 +324,10 @@ void main() {
   testWidgets('"Usar F#" copia o tom da gravação', (tester) async {
     final repositorio = await _abrir(tester, originalKey: 'F#');
 
-    await tester.tap(find.text('Usar F#'));
+    await tester.ensureVisible(find.text('Usar F#, o da gravação'));
+    await tester.tap(find.text('Usar F#, o da gravação'));
     await tester.pumpAndSettle();
-    expect(find.text('Usar F#'), findsNothing);
+    expect(find.text('Usar F#, o da gravação'), findsNothing);
 
     await _salvar(tester);
     expect(repositorio.enviado!['defaultKey'], 'F#');
@@ -355,8 +351,6 @@ void main() {
     const link = 'https://www.cifraclub.com.br/banda/cristo-venceu/';
 
     Future<void> abrirDados(WidgetTester tester) async {
-      await tester.ensureVisible(find.text('Dados da música'));
-      await tester.tap(find.text('Dados da música'));
       await tester.pumpAndSettle();
     }
 
@@ -487,8 +481,6 @@ void main() {
     }
 
     Future<void> abrirDados(WidgetTester tester) async {
-      await tester.ensureVisible(find.text('Dados da música'));
-      await tester.tap(find.text('Dados da música'));
       await tester.pumpAndSettle();
     }
 

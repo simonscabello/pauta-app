@@ -43,6 +43,16 @@ class EventReviewRepository {
         return EventReviews.fromJson(response.data!);
       });
 
+  Future<List<PendingReview>> pending(String teamId) => _guard(() async {
+        final response = await _dio.get<Map<String, dynamic>>(
+          '/teams/$teamId/event-reviews/pending',
+        );
+        return [
+          for (final item in response.data!['items'] as List)
+            PendingReview.fromJson(item as Map<String, dynamic>),
+        ];
+      });
+
   Future<void> delete(String eventId) => _guard(
         () => _dio.delete<void>('/events/$eventId/reviews/mine'),
       );
@@ -69,6 +79,13 @@ class EventReviewRepository {
 
 final eventReviewRepositoryProvider = Provider<EventReviewRepository>(
   (ref) => EventReviewRepository(ref.watch(dioProvider)),
+);
+
+/// As escalas que esperam a minha avaliação. Só quem lidera pede: a rota
+/// responde 403 a quem não lidera.
+final pendingReviewsProvider =
+    FutureProvider.autoDispose.family<List<PendingReview>, String>(
+  (ref, teamId) => ref.watch(eventReviewRepositoryProvider).pending(teamId),
 );
 
 final eventReviewsProvider =

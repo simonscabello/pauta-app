@@ -1,4 +1,5 @@
 import '../../events/domain/event_datetime.dart';
+import '../../event_reviews/domain/event_review.dart';
 import '../../events/domain/event_models.dart';
 import '../../unavailability/domain/unavailability_models.dart';
 
@@ -64,6 +65,11 @@ enum HomeNoticeKind {
   /// repertório para ouvir e ensaiar. Só repertório planejado -- o "definido
   /// na hora" não tem o que cobrar.
   setlistMissing,
+
+  /// (liderança) escala que já passou e espera a minha avaliação. Por último:
+  /// é o único aviso que não atrasa ninguém. Vem da rota de pendências, e não
+  /// da lista de escalas (12/2026).
+  reviewPending,
 }
 
 /// Quantos dias à frente o aviso de músicas em aberto olha: a semana, que é
@@ -80,7 +86,15 @@ class HomeNotice {
     this.event,
     this.count = 0,
     this.person,
+    this.review,
+    this.timezone,
   });
+
+  /// A escala por avaliar, no aviso de [HomeNoticeKind.reviewPending].
+  final PendingReview? review;
+
+  /// O fuso da equipe, quando o aviso não traz a escala inteira.
+  final String? timezone;
 
   final HomeNoticeKind kind;
 
@@ -104,6 +118,7 @@ class HomeNotice {
         HomeNoticeKind.presenceDeclined => '/agenda/${event!.id}',
         HomeNoticeKind.unstaffedSchedule => '/agenda/${event!.id}/escalar',
         HomeNoticeKind.setlistMissing => '/agenda/${event!.id}/repertorio',
+        HomeNoticeKind.reviewPending => '/agenda/${review!.eventId}/avaliacao',
       };
 }
 

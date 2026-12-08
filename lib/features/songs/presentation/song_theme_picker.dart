@@ -391,18 +391,55 @@ class SongThemeChips extends StatelessWidget {
   Widget build(BuildContext context) {
     if (themes.isEmpty) return const SizedBox.shrink();
 
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    // Só leitura: etiquetas pequenas e cheias, com o ícone de tema na frente.
+    // O chip contornado (12/2026 e antes) tinha a altura de um botão e, com
+    // quatro temas, ocupava duas faixas inteiras logo abaixo do nome.
+    if (onTap == null) {
+      return Semantics(
+        label: 'Temas: ${themes.map(songThemeLabel).join(', ')}',
+        excludeSemantics: true,
+        child: Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 2),
+              child: Icon(AppIcons.tag, size: 16, color: scheme.onSurfaceVariant),
+            ),
+            for (final tema in themes)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
+                  child: Text(
+                    songThemeLabel(tema),
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
     return Wrap(
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.sm,
       children: [
         for (final tema in themes)
-          onTap == null
-              ? Chip(
-                  label: Text(songThemeLabel(tema)),
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.compact,
-                )
-              : ActionChip(
+          ActionChip(
                   label: Text(songThemeLabel(tema)),
                   onPressed: onTap,
                 ),

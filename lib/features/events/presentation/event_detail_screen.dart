@@ -17,6 +17,9 @@ import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_detail_header.dart';
 import '../../../shared/widgets/app_fact_list.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_group.dart';
+import '../../event_reviews/data/event_review_repository.dart';
+import '../../../shared/widgets/app_menu_item.dart';
 import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/app_options_sheet.dart';
 import '../../../shared/widgets/app_states.dart';
@@ -29,7 +32,6 @@ import '../../../shared/widgets/share_action.dart';
 import '../../../shared/widgets/unavailable_badge.dart';
 import '../../../shared/widgets/you_highlight.dart';
 import '../../auth/application/auth_controller.dart';
-import '../../songs/domain/chord_sheet.dart';
 import '../../songs/presentation/lyrics_reader.dart';
 import '../application/attendance_queue.dart';
 import '../application/played_songs.dart';
@@ -131,35 +133,35 @@ class EventDetailScreen extends ConsumerWidget {
                   // lugar onde a falta é percebida, e repeti-la aqui era a
                   // mesma porta em dois cantos.
                   itemBuilder: (menuContext) => [
-                    const PopupMenuItem(
+                    appMenuItem(
                       value: 'edit',
-                      child: Text('Editar dia e horários'),
+                      icon: AppIcons.pencilSimple,
+                      label: 'Editar dia e horários',
                     ),
                     if (FeatureFlags.duplicateSchedule)
-                      const PopupMenuItem(
+                      appMenuItem(
                         value: 'duplicate',
-                        child: Text('Duplicar escala'),
+                        icon: AppIcons.copy,
+                        label: 'Duplicar escala',
                       ),
                     if (!event.isDraft)
-                      const PopupMenuItem(
+                      appMenuItem(
                         value: 'public-link',
-                        child: Text('Link público'),
+                        icon: AppIcons.link,
+                        label: 'Link público',
                       ),
                     if (!event.isDraft)
-                      const PopupMenuItem(
+                      appMenuItem(
                         value: 'unpublish',
-                        child: Text('Voltar a rascunho'),
+                        icon: AppIcons.notePencil,
+                        label: 'Voltar a rascunho',
                       ),
-                    // Em vermelho: é a única opção destrutiva do menu e estava
-                    // com o mesmo peso visual das outras.
-                    PopupMenuItem(
+                    // Em vermelho: é a única opção destrutiva do menu.
+                    appMenuItem(
                       value: 'delete',
-                      child: Text(
-                        'Excluir escala',
-                        style: TextStyle(
-                          color: Theme.of(menuContext).colorScheme.error,
-                        ),
-                      ),
+                      icon: AppIcons.trash,
+                      label: 'Excluir escala',
+                      destructive: true,
                     ),
                   ],
                 ),
@@ -500,12 +502,6 @@ class _EventDetailBody extends ConsumerWidget {
           AttendanceKind.service,
           event.confirmations[myMembershipId],
         );
-    final rehearsalGoing = event.acceptsRehearsalAnswer &&
-        youPositions.isNotEmpty &&
-        settledYes(
-          AttendanceKind.rehearsal,
-          event.rehearsalAttendance[myMembershipId],
-        );
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -532,9 +528,12 @@ class _EventDetailBody extends ConsumerWidget {
                 timezone: timezone,
                 youPositions: youPositions,
                 serviceConfirmed: serviceConfirmed,
-                rehearsalGoing: rehearsalGoing,
               ),
               const SizedBox(height: AppSpacing.xl),
+              // Depois do culto, para quem lidera e ainda não avaliou: logo
+              // abaixo do cabeçalho, porque é o que resta fazer nesta escala.
+              if (canManage && !event.isDraft && !event.acceptsConfirmation)
+                _ReviewBand(event: event),
               // **Conflito antes de tudo.** A faixa ficava abaixo das músicas,
               // no meio da página, e mandava procurar "Editar" na equipe; agora
               // é a primeira coisa depois do cabeçalho, com a ação na própria
@@ -559,16 +558,6 @@ class _EventDetailBody extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.xl),
               ],
-              if (event.acceptsRehearsalAnswer &&
-                  youPositions.isNotEmpty &&
-                  !rehearsalGoing) ...[
-                _RehearsalBand(
-                  event: event,
-                  timezone: timezone,
-                  answer: event.rehearsalAttendance[myMembershipId],
-                ),
-                const SizedBox(height: AppSpacing.xl),
-              ],
               if (event.acceptsConfirmation)
                 for (final p in event.declined)
                   // Quem lidera decide a troca; quem está fora da escala pode
@@ -584,7 +573,7 @@ class _EventDetailBody extends ConsumerWidget {
                     _DeclinedBand(event: event, person: p, canManage: canManage),
                     const SizedBox(height: AppSpacing.xl),
                   ],
-              _EventNotes(event: event, myMembershipId: myMembershipId),
+              _EventNotes(event: event),
               // **O repertório vem antes da equipe.** É o que traz o músico a
               // esta tela — a cifra, o tom, a ordem —, e atrás da manchete e
               // da lista de nomes ele começava fora da tela. "Onde eu entro"
@@ -600,21 +589,29 @@ class _EventDetailBody extends ConsumerWidget {
                 myMembershipId: myMembershipId,
               ),
               const SizedBox(height: AppSpacing.xl),
-              // Só a liderança, e só depois do culto: a avaliação é de quem
-              // lidera (docs/produto/avaliacoes.md).
-              if (canManage && !event.isDraft && !event.acceptsConfirmation)
-                _FooterLink(
-                  onPressed: () =>
-                      context.push('/agenda/${event.id}/avaliacao'),
-                  icon: AppIcons.thermometer,
-                  label: 'Avaliar escala',
-                ),
-              // Para a equipe inteira, e não dentro do menu de quem lidera:
-              // "quem me tirou da escala?" é pergunta de quem foi tirado.
-              _FooterLink(
-                onPressed: () => context.push('/agenda/${event.id}/historico'),
-                icon: AppIcons.clockCounterClockwise,
-                label: 'Histórico de alterações',
+              // As portas do fim, numa lista como as do resto do app (até
+              // 12/2026 eram dois textos soltos, que só respondiam em cima da
+              // palavra).
+              AppGroup(
+                children: [
+                  // Só a liderança, e só depois do culto: a avaliação é de quem
+                  // lidera (docs/produto/avaliacoes.md).
+                  if (canManage && !event.isDraft && !event.acceptsConfirmation)
+                    AppGroupRow(
+                      icon: AppIcons.thermometer,
+                      title: 'Avaliação da escala',
+                      onTap: () =>
+                          context.push('/agenda/${event.id}/avaliacao'),
+                    ),
+                  // Para a equipe inteira, e não dentro do menu de quem lidera:
+                  // "quem me tirou da escala?" é pergunta de quem foi tirado.
+                  AppGroupRow(
+                    icon: AppIcons.clockCounterClockwise,
+                    title: 'Histórico de alterações',
+                    onTap: () =>
+                        context.push('/agenda/${event.id}/historico'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -624,30 +621,32 @@ class _EventDetailBody extends ConsumerWidget {
   }
 }
 
-/// Porta discreta no fim da tela (histórico, avaliação): ela não compete
-/// com a escala em si, que é o que se abre para ver.
-class _FooterLink extends StatelessWidget {
-  const _FooterLink({
-    required this.onPressed,
-    required this.icon,
-    required this.label,
-  });
+/// "Como foi a escala?": aparece enquanto a escala está entre as que esperam
+/// a minha avaliação (publicada, dos últimos 14 dias). Some sozinha depois de
+/// avaliar; a avaliação continua no fim da tela.
+class _ReviewBand extends ConsumerWidget {
+  const _ReviewBand({required this.event});
 
-  final VoidCallback onPressed;
-  final IconData icon;
-  final String label;
+  final Event event;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(
-        onPressed: onPressed,
-        icon: Icon(icon, size: 18),
-        label: Text(label),
-        style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pending = ref.watch(pendingReviewsProvider(event.teamId)).valueOrNull;
+    if (pending == null || !pending.any((p) => p.eventId == event.id)) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      child: AppNotice(
+        tone: AppTone.primary,
+        icon: AppIcons.thermometer,
+        title: 'Como foi a escala?',
+        message: 'A sua nota pesa nos Sugeridos e no Copiloto de Escalas.',
+        action: FilledButton(
+          style: AppButtonStyles.compact,
+          onPressed: () => context.push('/agenda/${event.id}/avaliacao'),
+          child: const Text('Avaliar escala'),
+        ),
       ),
     );
   }
@@ -670,7 +669,6 @@ class _EventHeader extends ConsumerWidget {
     required this.timezone,
     required this.youPositions,
     this.serviceConfirmed = false,
-    this.rehearsalGoing = false,
   });
 
   final Event event;
@@ -679,9 +677,6 @@ class _EventHeader extends ConsumerWidget {
 
   /// Você confirmou o culto: selo na linha dos cultos, e tocar muda.
   final bool serviceConfirmed;
-
-  /// Você vai ao ensaio: selo na linha do ensaio, e tocar muda.
-  final bool rehearsalGoing;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -754,10 +749,6 @@ class _EventHeader extends ConsumerWidget {
               value: rehearsalAt == null
                   ? 'Sem ensaio'
                   : formatRehearsalTime(rehearsalAt, event.startsAt, timezone),
-              status: rehearsalGoing ? 'Você vai' : null,
-              onTap: rehearsalGoing
-                  ? () => changeRehearsalAnswer(context, ref, event, timezone)
-                  : null,
             ),
             if (youPositions.isNotEmpty)
               AppFact(
@@ -782,22 +773,16 @@ class _EventHeader extends ConsumerWidget {
 /// lado do texto deixava a linha ambígua -- podia ser tema visual da escala,
 /// e o que ela diz é como a equipe combinou de se vestir.
 class _EventNotes extends StatelessWidget {
-  const _EventNotes({required this.event, this.myMembershipId});
+  const _EventNotes({required this.event});
 
   final Event event;
-  final String? myMembershipId;
 
   @override
   Widget build(BuildContext context) {
     final hasPalette = event.colorPalette?.isNotEmpty ?? false;
     final hasNotes = event.notes?.isNotEmpty ?? false;
     final hasRehearsal = event.rehearsalNotes?.isNotEmpty ?? false;
-    // Só você respondeu: o selo "Você vai" no cartão de fatos já diz isso.
-    final attendance = event.rehearsalAttendance.keys
-            .every((id) => id == myMembershipId)
-        ? null
-        : event.rehearsalAttendanceSummary;
-    if (!hasPalette && !hasNotes && !hasRehearsal && attendance == null) {
+    if (!hasPalette && !hasNotes && !hasRehearsal) {
       return const SizedBox.shrink();
     }
 
@@ -829,14 +814,6 @@ class _EventNotes extends StatelessWidget {
                 icon: AppIcons.listChecks,
                 text: 'Pauta do ensaio: ${event.rehearsalNotes}',
                 maxLines: 12,
-              ),
-            if (attendance != null && (hasPalette || hasNotes || hasRehearsal))
-              const SizedBox(height: AppSpacing.sm),
-            if (attendance != null)
-              _MetaLine(
-                icon: AppIcons.usersThree,
-                text: attendance,
-                maxLines: 6,
               ),
           ],
         ),
@@ -932,23 +909,6 @@ Future<void> respondToService(
   }
 }
 
-Future<void> respondToRehearsal(
-  BuildContext context,
-  WidgetRef ref,
-  String eventId,
-  bool attending,
-) async {
-  try {
-    await ref
-        .read(attendanceQueueProvider.notifier)
-        .submit((eventId, AttendanceKind.rehearsal), attending);
-  } on ApiException catch (error) {
-    if (context.mounted) {
-      showAppSnackBar(context, error.message, tone: AppTone.danger);
-    }
-  }
-}
-
 /// A linha "Confirmado" do cartão de fatos: a folha deixa mudar de ideia.
 Future<void> changeServiceAnswer(
   BuildContext context,
@@ -970,31 +930,6 @@ Future<void> changeServiceAnswer(
   );
   if (choice == null || choice.value || !context.mounted) return;
   await respondToService(context, ref, event.id, false);
-}
-
-/// A linha "Você vai" do ensaio: a folha deixa mudar de ideia.
-Future<void> changeRehearsalAnswer(
-  BuildContext context,
-  WidgetRef ref,
-  Event event,
-  String timezone,
-) async {
-  final when = formatRehearsalTime(event.rehearsalAt!, event.startsAt, timezone);
-  final choice = await showAppOptionsSheet<bool>(
-    context: context,
-    title: 'Ensaio: $when',
-    selected: true,
-    options: const [
-      AppOption(value: true, label: 'Vou', icon: AppIcons.check),
-      AppOption(
-        value: false,
-        label: 'Não vou mais',
-        icon: AppIcons.calendarX,
-      ),
-    ],
-  );
-  if (choice == null || choice.value || !context.mounted) return;
-  await respondToRehearsal(context, ref, event.id, false);
 }
 
 /// A pergunta a quem está escalado: você vem?
@@ -1092,97 +1027,6 @@ class _PresenceBandState extends ConsumerState<_PresenceBand> {
             style: AppButtonStyles.compactText,
             onPressed: onTap == null ? null : () => onTap(true),
             child: const Text('Agora posso'),
-          ),
-        ),
-    };
-  }
-}
-
-/// "Você vai ao ensaio?", para quem está escalado, até o ensaio começar.
-/// Separada da presença no culto: quem confirma o domingo pode faltar ao
-/// ensaio, e é isso que quem lidera precisa saber antes.
-class _RehearsalBand extends ConsumerStatefulWidget {
-  const _RehearsalBand({
-    required this.event,
-    required this.timezone,
-    required this.answer,
-  });
-
-  final Event event;
-  final String timezone;
-
-  /// `true` vai, `false` não vai, nulo ainda não respondeu.
-  final bool? answer;
-
-  @override
-  ConsumerState<_RehearsalBand> createState() => _RehearsalBandState();
-}
-
-class _RehearsalBandState extends ConsumerState<_RehearsalBand> {
-  bool _sending = false;
-
-  Future<void> _answer(bool attending) async {
-    setState(() => _sending = true);
-    try {
-      await respondToRehearsal(context, ref, widget.event.id, attending);
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final event = widget.event;
-    final key = (event.id, AttendanceKind.rehearsal);
-    final entry =
-        ref.watch(attendanceQueueProvider.select((items) => items[key]));
-    if (entry?.answer case final answer?) {
-      return PendingAttendanceNotice(
-        attendanceKey: key,
-        entry: entry!,
-        onChange: _sending ? null : () => _answer(!answer),
-      );
-    }
-    final when = formatRehearsalTime(
-      event.rehearsalAt!,
-      event.startsAt,
-      widget.timezone,
-    );
-    VoidCallback? tap(bool attending) =>
-        _sending ? null : () => _answer(attending);
-
-    return switch (widget.answer) {
-      null => AppNotice(
-          tone: AppTone.primary,
-          icon: AppIcons.clock,
-          title: 'Você vai ao ensaio?',
-          message: 'Ensaio: $when.',
-          action: Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            children: [
-              FilledButton.tonal(
-                style: AppButtonStyles.compact,
-                onPressed: tap(true),
-                child: const Text('Vou'),
-              ),
-              TextButton(
-                style: AppButtonStyles.compactText,
-                onPressed: tap(false),
-                child: const Text('Não vou'),
-              ),
-            ],
-          ),
-        ),
-      final going => AppNotice(
-          tone: going ? AppTone.success : AppTone.warning,
-          icon: AppIcons.clock,
-          title: going ? 'Você vai ao ensaio' : 'Você não vai ao ensaio',
-          message: 'Ensaio: $when.',
-          action: TextButton(
-            style: AppButtonStyles.compactText,
-            onPressed: tap(!going),
-            child: Text(going ? 'Não vou mais' : 'Agora vou'),
           ),
         ),
     };
@@ -2178,27 +2022,6 @@ class _ServiceSongsSection extends StatelessWidget {
               );
             },
           ),
-        if (_keyMap(songs) case final map?)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xs),
-            child: Text.rich(
-              TextSpan(
-                text: 'Tons: ${map.keys.join(' → ')}',
-                children: [
-                  if (map.jumps.isNotEmpty)
-                    TextSpan(
-                      text: '\nSalto de tom: ${map.jumps.join(', ')}',
-                      style: TextStyle(
-                        color: AppStatusColors.of(context).warning.foreground,
-                      ),
-                    ),
-                ],
-              ),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
         if (setlistDurationLabel(songs) case final total?)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.xs),
@@ -2212,25 +2035,6 @@ class _ServiceSongsSection extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Os tons do culto na ordem em que se toca, e as passagens entre tons
-/// distantes (três quintas ou mais), que pedem uma ponte ou uma pausa. Nulo
-/// com menos de duas músicas com tom.
-({List<String> keys, List<String> jumps})? _keyMap(List<EventSong> songs) {
-  final keys = [
-    for (final song in songs)
-      if (song.key?.trim().isNotEmpty ?? false) song.key!.trim(),
-  ];
-  if (keys.length < 2) return null;
-  return (
-    keys: keys,
-    jumps: [
-      for (var i = 1; i < keys.length; i++)
-        if ((keyDistance(keys[i - 1], keys[i]) ?? 0) >= 3)
-          '${keys[i - 1]} → ${keys[i]}',
-    ],
-  );
 }
 
 /// A linha de apoio da música na escala: "314 CC · Dízimos e Ofertas".

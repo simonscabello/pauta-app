@@ -7,6 +7,7 @@ import '../../../core/responsive/app_breakpoints.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
+import '../../../core/text/text_search.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/report_content_sheet.dart';
 import '../../../shared/widgets/app_avatar.dart';
@@ -21,6 +22,7 @@ import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/contact_actions.dart';
 import '../../../shared/widgets/on_leave_badge.dart';
 import '../../../shared/widgets/position_icon.dart';
+import '../../../shared/widgets/app_menu_item.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../invites/presentation/invite_actions.dart';
 import '../data/team_repository.dart';
@@ -39,13 +41,30 @@ import '../../onboarding/presentation/tour_target.dart';
 ///
 /// Tocar numa pessoa abre WhatsApp e telefone para todo mundo; o ⋮ (editar,
 /// convidar, redefinir senha, remover) é só de quem lidera.
-class TeamMembersScreen extends ConsumerWidget {
+class TeamMembersScreen extends ConsumerStatefulWidget {
   const TeamMembersScreen({super.key, required this.teamId});
 
   final String teamId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TeamMembersScreen> createState() => _TeamMembersScreenState();
+}
+
+class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String value) => setState(() => _query = value);
+
+  @override
+  Widget build(BuildContext context) {
+    final teamId = widget.teamId;
     final members = ref.watch(membersProvider(teamId));
     final myTeam = ref
             .watch(authControllerProvider)
@@ -102,35 +121,37 @@ class TeamMembersScreen extends ConsumerWidget {
                   children: [
                     if (list.isEmpty)
                       _NoMembers(canManage: canManage)
-                    else if (constraints.maxWidth >= 860)
-                      // A largura da **lista**, e não a da janela: com a barra
-                      // lateral aberta um monitor de 1024px deixa ~700px aqui,
-                      // e as quatro colunas da tabela precisam de 860 para não
-                      // se espremerem. Abaixo disso a mesma equipe volta a ser
-                      // a lista do celular, que continua correta.
-                      _MembersTable(
-                        members: list,
-                        teamId: teamId,
+                    else ...[
+                      ListenableBuilder(
+                        listenable: _searchController,
+                        builder: (context, _) => TextField(
+                          controller: _searchController,
+                          onChanged: _onSearchChanged,
+                          textInputAction: TextInputAction.search,
+                          decoration: InputDecoration(
+                            hintText: 'Buscar por nome',
+                            prefixIcon: const Icon(AppIcons.magnifyingGlass),
+                            suffixIcon: _searchController.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Limpar busca',
+                                    icon: const Icon(AppIcons.x),
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      _onSearchChanged('');
+                                    },
+                                  ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      ..._buildGroups(
+                        _groupByPosition(list, _query),
+                        wide: constraints.maxWidth >= 860,
                         canManage: canManage,
                         actorIsOwner: actorIsOwner,
-                      )
-                    else
-                      // Uma superfície para a equipe inteira, e não um cartão
-                      // por pessoa. Doze integrantes viravam doze retângulos
-                      // com borda e margem própria: a tela parecia um mural de
-                      // fichas soltas, quando o que existe ali é **uma** lista.
-                      AppGroup(
-                        dividerIndent: AppSpacing.lg + 40 + AppSpacing.md,
-                        children: [
-                          for (final member in list)
-                            _MemberRow(
-                              member: member,
-                              teamId: teamId,
-                              canManage: canManage,
-                              actorIsOwner: actorIsOwner,
-                            ),
-                        ],
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -140,6 +161,101 @@ class TeamMembersScreen extends ConsumerWidget {
       ),
     );
   }
+
+  List<Widget> _buildGroups(
+    List<_PositionGroup> groups, {
+    required bool wide,
+    required bool canManage,
+    required bool actorIsOwner,
+  }) {
+    if (groups.isEmpty) {
+      return [
+        Text(
+          'Ninguém encontrado.',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        ),
+      ];
+    }
+    // A largura da **lista**, e não a da janela: com a barra lateral aberta um
+    // monitor de 1024px deixa ~700px aqui, e as quatro colunas da tabela
+    // precisam de 860 para não se espremerem.
+    if (wide) {
+      return [
+        _MembersTable(
+          groups: groups,
+          teamId: widget.teamId,
+          canManage: canManage,
+          actorIsOwner: actorIsOwner,
+        ),
+      ];
+    }
+    return [
+      for (final group in groups) ...[
+        // Uma superfície por função, e não um cartão por pessoa.
+        AppGroup(
+          title: group.title,
+          dividerIndent: AppSpacing.lg + 40 + AppSpacing.md,
+          children: [
+            for (final member in group.members)
+              _MemberRow(
+                member: member,
+                teamId: widget.teamId,
+                canManage: canManage,
+                actorIsOwner: actorIsOwner,
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.lg),
+      ],
+    ];
+  }
+}
+
+class _PositionGroup {
+  const _PositionGroup(this.title, this.members);
+
+  final String title;
+  final List<Member> members;
+}
+
+/// Um grupo por função, na ordem das funções da equipe; "Sem função" no fim.
+/// Quem tem duas funções aparece nos dois grupos. Dentro do grupo a ordem é a
+/// do nome, sem acento — líder e dono não sobem para o topo.
+List<_PositionGroup> _groupByPosition(List<Member> members, String query) {
+  final needle = normalizeForSearch(query);
+  final matching = needle.isEmpty
+      ? members
+      : members
+          .where((m) => normalizeForSearch(m.displayName).contains(needle))
+          .toList();
+  int byName(Member a, Member b) => normalizeForSearch(a.displayName)
+      .compareTo(normalizeForSearch(b.displayName));
+
+  final positions = <String, Position>{};
+  final byPosition = <String, List<Member>>{};
+  final unassigned = <Member>[];
+  for (final member in matching) {
+    if (member.positions.isEmpty) unassigned.add(member);
+    for (final position in member.positions) {
+      positions.putIfAbsent(position.id, () => position);
+      byPosition.putIfAbsent(position.id, () => []).add(member);
+    }
+  }
+  final ordered = positions.values.toList()
+    ..sort((a, b) {
+      final order = a.sortOrder.compareTo(b.sortOrder);
+      return order != 0
+          ? order
+          : normalizeForSearch(a.name).compareTo(normalizeForSearch(b.name));
+    });
+  return [
+    for (final position in ordered)
+      _PositionGroup(position.name, byPosition[position.id]!..sort(byName)),
+    if (unassigned.isNotEmpty)
+      _PositionGroup('Sem função', unassigned..sort(byName)),
+  ];
 }
 
 /// A equipe como tabela, onde há largura para isso.
@@ -152,13 +268,13 @@ class TeamMembersScreen extends ConsumerWidget {
 /// mesmos do cartão, postos lado a lado.
 class _MembersTable extends StatelessWidget {
   const _MembersTable({
-    required this.members,
+    required this.groups,
     required this.teamId,
     required this.canManage,
     required this.actorIsOwner,
   });
 
-  final List<Member> members;
+  final List<_PositionGroup> groups;
   final String teamId;
   final bool canManage;
   final bool actorIsOwner;
@@ -214,19 +330,32 @@ class _MembersTable extends StatelessWidget {
                   ],
                 ),
               ),
-              for (var i = 0; i < members.length; i++) ...[
-                if (i > 0)
+              for (final group in groups) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.sm,
+                  ),
+                  child: Text(
+                    group.title,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                  ),
+                ),
+                for (final member in group.members) ...[
                   Divider(
                     height: 1,
                     thickness: 1,
                     color: scheme.outlineVariant,
                   ),
-                _MemberTableRow(
-                  member: members[i],
-                  teamId: teamId,
-                  canManage: canManage,
-                  actorIsOwner: actorIsOwner,
-                ),
+                  _MemberTableRow(
+                    member: member,
+                    teamId: teamId,
+                    canManage: canManage,
+                    actorIsOwner: actorIsOwner,
+                  ),
+                ],
               ],
             ],
           ),
@@ -559,26 +688,31 @@ class _MemberMenu extends ConsumerWidget {
     // O contato saiu daqui e foi para a folha que abre ao tocar na pessoa. O
     // menu ficou com o que é de quem lidera — e some para quem não lidera.
     final itens = <PopupMenuEntry<String>>[
-      if (canManage) const PopupMenuItem(value: 'edit', child: Text('Editar')),
+      if (canManage)
+        appMenuItem(value: 'edit', icon: AppIcons.pencilSimple, label: 'Editar'),
       // Só para quem ainda não tem conta: é a linha em que o líder percebe
       // que falta convidar, e até aqui o caminho era sair desta lista e
       // procurar "Convites" nas configurações.
       if (canManage && !member.hasAccount)
-        const PopupMenuItem(value: 'invite', child: Text('Convidar')),
+        appMenuItem(
+          value: 'invite',
+          icon: AppIcons.paperPlaneRight,
+          label: 'Convidar',
+        ),
       // O "esqueci minha senha" deste app, enquanto não há e-mail de
       // recuperação. Só faz sentido para quem já tem conta.
       if (canManage && member.hasAccount && (!member.isOwner || actorIsOwner))
-        const PopupMenuItem(
+        appMenuItem(
           value: 'reset-password',
-          child: Text('Redefinir senha'),
+          icon: AppIcons.key,
+          label: 'Redefinir senha',
         ),
       if (canManage && !member.isOwner)
-        PopupMenuItem(
+        appMenuItem(
           value: 'remove',
-          child: Text(
-            'Remover da equipe',
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
+          icon: AppIcons.userMinus,
+          label: 'Remover da equipe',
+          destructive: true,
         ),
     ];
 

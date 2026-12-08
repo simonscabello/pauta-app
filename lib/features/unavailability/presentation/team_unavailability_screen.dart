@@ -9,13 +9,14 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_avatar.dart';
+import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
 import '../../../shared/widgets/app_content_width.dart';
+import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_month_grid.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../events/data/agenda_provider.dart';
-import '../../events/data/event_repository.dart';
 import '../../events/domain/event_datetime.dart';
 import '../../events/domain/event_models.dart';
 import '../../team/data/team_repository.dart';
@@ -52,6 +53,9 @@ class _TeamUnavailabilityScreenState
   late DateTime _month = _monthOf(DateTime.now());
   _View _view = _View.calendar;
 
+  /// O dia tocado na grade: fica marcado, e a lista rola até ele.
+  DateTime? _selected;
+
   /// Nulo = a equipe inteira. Com alguém escolhido, o calendário responde
   /// "quando o João não pode?", que é a pergunta de quem já sabe de quem
   /// precisa e procura o domingo em que ele está livre.
@@ -59,8 +63,11 @@ class _TeamUnavailabilityScreenState
 
   static DateTime _monthOf(DateTime date) => DateTime(date.year, date.month);
 
-  void _shiftMonth(int months) {
-    setState(() => _month = DateTime(_month.year, _month.month + months));
+  void _setMonth(DateTime month) {
+    setState(() {
+      _month = _monthOf(month);
+      _selected = null;
+    });
   }
 
   @override
@@ -146,11 +153,6 @@ class _TeamUnavailabilityScreenState
                   child: UnavailabilitySummaryView(teamId: widget.teamId),
                 )
               else ...[
-                _MonthHeader(
-                  month: _month,
-                  onPrevious: () => _shiftMonth(-1),
-                  onNext: () => _shiftMonth(1),
-                ),
                 Expanded(
                   child: unavailability.when(
                     loading: () => const AppLoading(),
@@ -172,6 +174,9 @@ class _TeamUnavailabilityScreenState
                       return _MonthBody(
                         teamId: widget.teamId,
                         month: _month,
+                        selected: _selected,
+                        onSelected: (day) => setState(() => _selected = day),
+                        onMonthChanged: _setMonth,
                         items: visible,
                         filteredName: _memberFilter == null
                             ? null
@@ -194,58 +199,17 @@ class _TeamUnavailabilityScreenState
   }
 }
 
-class _MonthHeader extends StatelessWidget {
-  const _MonthHeader({
-    required this.month,
-    required this.onPrevious,
-    required this.onNext,
-  });
-
-  final DateTime month;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final title = monthYearLabel(month);
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        AppSpacing.sm,
-        AppSpacing.sm,
-        0,
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Mês anterior',
-            onPressed: onPrevious,
-            icon: const Icon(AppIcons.caretLeft),
-          ),
-          Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-          ),
-          IconButton(
-            tooltip: 'Próximo mês',
-            onPressed: onNext,
-            icon: const Icon(AppIcons.caretRight),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MonthBody extends StatelessWidget {
+/// O mês no mesmo desenho da Agenda: a grade num cartão, com o cabeçalho e a
+/// legenda dentro, e embaixo um grupo por dia, com quem não pode e o motivo.
+/// Antes a grade e a lista ficavam soltas no fundo da tela, e cada dia era só
+/// uma linha de nomes separados por vírgula.
+class _MonthBody extends ConsumerStatefulWidget {
   const _MonthBody({
     required this.teamId,
     required this.month,
+    required this.selected,
+    required this.onSelected,
+    required this.onMonthChanged,
     required this.items,
     required this.filteredName,
     required this.onRefresh,
@@ -253,6 +217,9 @@ class _MonthBody extends StatelessWidget {
 
   final String teamId;
   final DateTime month;
+  final DateTime? selected;
+  final ValueChanged<DateTime> onSelected;
+  final ValueChanged<DateTime> onMonthChanged;
   final List<Unavailability> items;
 
   /// Nome de quem está filtrado, para o vazio dizer de quem ele fala.
@@ -260,63 +227,167 @@ class _MonthBody extends StatelessWidget {
   final Future<void> Function() onRefresh;
 
   @override
+  ConsumerState<_MonthBody> createState() => _MonthBodyState();
+}
+
+class _MonthBodyState extends ConsumerState<_MonthBody> {
+  final _dayKeys = <int, GlobalKey>{};
+
+  void _select(DateTime day, {required bool hasPeople}) {
+    widget.onSelected(day);
+    if (!hasPeople) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _dayKeys[day.day]?.currentContext;
+      if (target != null && target.mounted) {
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 250),
+          alignment: 0.05,
+        );
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final month = widget.month;
 
     final byDay = <int, List<Unavailability>>{};
-    for (final item in items) {
+    for (final item in widget.items) {
       if (item.date.year != month.year || item.date.month != month.month) {
         continue;
       }
       byDay.putIfAbsent(item.date.day, () => []).add(item);
     }
+    final days = byDay.keys.toList()..sort();
 
-    final today = DateTime.now();
+    // As escalas do mês, para o dia que já tem uma levar a ela.
+    final events = ref
+            .watch(agendaMonthProvider((widget.teamId, month)))
+            .valueOrNull
+            ?.data ??
+        const <Event>[];
+    List<Event> eventsOn(int day) => events.where((event) {
+          final local = eventLocalTime(
+            event.startsAt,
+            event.timezone.isEmpty ? 'America/Sao_Paulo' : event.timezone,
+          );
+          return local.year == month.year &&
+              local.month == month.month &&
+              local.day == day;
+        }).toList()
+          ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final selected = widget.selected;
 
     return RefreshIndicator(
-      onRefresh: onRefresh,
+      onRefresh: widget.onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenPadding,
+          AppSpacing.lg,
+          AppSpacing.screenPadding,
+          AppSpacing.xxl,
+        ),
         children: [
-          // A mesma grade da agenda: dia com alguém que não pode é o dia
-          // pintado, em âmbar, com um traço por pessoa. Era um círculo com o
-          // número embaixo — um terceiro desenho de calendário no app.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: AppMonthGrid(
-              month: month,
-              today: DateTime(today.year, today.month, today.day),
-              keyPrefix: 'quem-nao-pode-',
-              describe: (day) {
-                final count = (byDay[day.day] ?? const []).length;
-                return AppMonthDay(
-                  marks: day.month == month.month ? count : 0,
-                  markTone: AppTone.warning,
-                  detail: count == 0
-                      ? 'ninguém avisou que não pode'
-                      : count == 1
-                          ? '1 pessoa não pode'
-                          : '$count pessoas não podem',
-                );
-              },
-              onTap: (day) {
-                final people = byDay[day.day] ?? const <Unavailability>[];
-                if (people.isNotEmpty) _openDay(context, day, people);
-              },
+          AppCard(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Mês anterior',
+                      onPressed: () => widget.onMonthChanged(
+                        DateTime(month.year, month.month - 1),
+                      ),
+                      icon: const Icon(AppIcons.caretLeft),
+                    ),
+                    Expanded(
+                      child: Text(
+                        monthYearLabel(month),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Próximo mês',
+                      onPressed: () => widget.onMonthChanged(
+                        DateTime(month.year, month.month + 1),
+                      ),
+                      icon: const Icon(AppIcons.caretRight),
+                    ),
+                  ],
+                ),
+                AppMonthGrid(
+                  month: month,
+                  today: today,
+                  keyPrefix: 'quem-nao-pode-',
+                  describe: (day) {
+                    final count = day.month == month.month
+                        ? (byDay[day.day] ?? const []).length
+                        : 0;
+                    return AppMonthDay(
+                      selected: selected != null &&
+                          dateKey(day) == dateKey(selected),
+                      marks: count,
+                      markTone: AppTone.warning,
+                      detail: count == 0
+                          ? null
+                          : count == 1
+                              ? '1 pessoa não pode'
+                              : '$count pessoas não podem',
+                    );
+                  },
+                  onTap: (day) => _select(
+                    day,
+                    hasPeople: day.month == month.month &&
+                        byDay.containsKey(day.day),
+                  ),
+                ),
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                  child: Row(
+                    children: [
+                      const AppDayLegendChip(tone: AppTone.warning),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: Text(
+                          'Alguém não pode',
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          if (today.year != month.year ||
+                              today.month != month.month) {
+                            widget.onMonthChanged(today);
+                          }
+                          widget.onSelected(today);
+                        },
+                        child: const Text('Hoje'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          if (byDay.isEmpty)
+          if (days.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xl,
-              ),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Text(
-                filteredName == null
-                    ? 'Ninguém avisou indisponibilidade neste mês.'
-                    : '$filteredName não marcou nenhum dia neste mês.',
+                widget.filteredName == null
+                    ? 'Ninguém avisou que não pode neste mês.'
+                    : '${widget.filteredName} não marcou nenhum dia neste mês.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
@@ -324,171 +395,79 @@ class _MonthBody extends StatelessWidget {
               ),
             )
           else
-            // A lista abaixo do calendário não é repetição: a grade responde
-            // "quais domingos estão comprometidos?" de relance, e a lista
-            // responde "quem, e por quê?" sem exigir um toque por dia.
-            for (final day in byDay.keys.toList()..sort())
-              _DaySummary(
-                day: DateTime(month.year, month.month, day),
-                people: byDay[day]!,
-                onTap: () => _openDay(
-                  context,
-                  DateTime(month.year, month.month, day),
-                  byDay[day]!,
+            for (final day in days)
+              Padding(
+                key: _dayKeys.putIfAbsent(day, GlobalKey.new),
+                padding: const EdgeInsets.only(top: AppSpacing.lg),
+                child: AppGroup(
+                  title: capitalizeWeekday(
+                    DateFormat("EEEE, d 'de' MMMM", 'pt_BR')
+                        .format(DateTime(month.year, month.month, day)),
+                  ),
+                  dividerIndent: _PersonRow.indent,
+                  children: [
+                    for (final person in byDay[day]!)
+                      _PersonRow(person: person),
+                    // Já há escala no dia: a pergunta seguinte é quem está
+                    // nela. Criar escala a partir de uma ausência não entra.
+                    for (final event in eventsOn(day))
+                      AppGroupRow(
+                        icon: AppIcons.calendarDots,
+                        title: eventsOn(day).length == 1
+                            ? 'Ver escala'
+                            : 'Ver ${event.servicesSummary}',
+                        onTap: () => context.push('/agenda/${event.id}'),
+                      ),
+                  ],
                 ),
               ),
         ],
       ),
     );
   }
-
-  void _openDay(
-    BuildContext context,
-    DateTime day,
-    List<Unavailability> people,
-  ) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (_) => _DaySheet(teamId: teamId, day: day, people: people),
-    );
-  }
 }
 
-class _DaySummary extends StatelessWidget {
-  const _DaySummary({
-    required this.day,
-    required this.people,
-    required this.onTap,
-  });
+/// Quem não pode: a foto, o nome e, se deu, o motivo.
+class _PersonRow extends StatelessWidget {
+  const _PersonRow({required this.person});
 
-  final DateTime day;
-  final List<Unavailability> people;
-  final VoidCallback onTap;
+  final Unavailability person;
+
+  static const double _avatarRadius = 18;
+  static const double indent =
+      AppSpacing.lg + _avatarRadius * 2 + AppSpacing.md;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final name = person.displayName ?? 'Alguém';
+    final reason = person.reason;
 
-    return ListTile(
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xl,
-        vertical: AppSpacing.xs,
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
       ),
-      title: Text(
-        capitalizeWeekday(DateFormat("EEEE, d 'de' MMMM", 'pt_BR').format(day)),
-        style: theme.textTheme.titleSmall,
-      ),
-      subtitle: Text(
-        people.map((person) => person.displayName ?? 'Alguém').join(', '),
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: scheme.onSurfaceVariant,
-        ),
-      ),
-      trailing: const Icon(AppIcons.caretRight),
-    );
-  }
-}
-
-class _DaySheet extends ConsumerWidget {
-  const _DaySheet({
-    required this.teamId,
-    required this.day,
-    required this.people,
-  });
-
-  final String teamId;
-  final DateTime day;
-  final List<Unavailability> people;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    // A escala que já existe neste dia, se existe: o botão leva a ela em vez
-    // de propor criar outra. Usa o recorte do mês do dia escolhido (com
-    // fallback para `upcoming` enquanto o mês carrega).
-    final month = DateTime(day.year, day.month);
-    final escalas =
-        ref.watch(agendaMonthProvider((teamId, month))).valueOrNull?.data ??
-            ref
-                .watch(eventsProvider((teamId, 'upcoming')))
-                .valueOrNull
-                ?.data ??
-            const <Event>[];
-    // Todas as do dia: na equipe que escala por culto, o domingo tem várias.
-    final existentes = escalas.where((event) {
-      final local = eventLocalTime(
-        event.startsAt,
-        event.timezone.isEmpty ? 'America/Sao_Paulo' : event.timezone,
-      );
-      return local.year == day.year &&
-          local.month == day.month &&
-          local.day == day.day;
-    }).toList()
-      ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
-    final scheme = theme.colorScheme;
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.xl,
-          0,
-          AppSpacing.xl,
-          AppSpacing.xl,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              capitalizeWeekday(
-                DateFormat("EEEE, d 'de' MMMM", 'pt_BR').format(day),
-              ),
-              style: theme.textTheme.titleLarge,
+      child: Row(
+        children: [
+          AppAvatar(name: name, radius: _avatarRadius),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: theme.textTheme.titleSmall),
+                if (reason != null && reason.isNotEmpty)
+                  Text(
+                    reason,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              people.length == 1
-                  ? '1 pessoa avisou que não pode'
-                  : '${people.length} pessoas avisaram que não podem',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            for (final person in people)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: AppAvatar(
-                  name: person.displayName ?? '?',
-                  radius: 18,
-                ),
-                title: Text(person.displayName ?? 'Alguém'),
-                subtitle: person.reason == null ? null : Text(person.reason!),
-              ),
-            // A folha responde "quem não pode neste dia" e para aí. Propor
-            // criar escala a partir de uma ausência era estranho: quem abre o
-            // dia veio consultar, não montar. Se já existe escala, o atalho
-            // para ela fica — é a pergunta seguinte natural (quem está nela).
-            for (final existente in existentes) ...[
-              const SizedBox(height: AppSpacing.md),
-              FilledButton.tonalIcon(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  context.push('/agenda/${existente.id}');
-                },
-                icon: const Icon(AppIcons.calendarDots, size: 18),
-                label: Text(
-                  existentes.length == 1
-                      ? 'Ver escala'
-                      : 'Ver ${existente.servicesSummary}',
-                ),
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

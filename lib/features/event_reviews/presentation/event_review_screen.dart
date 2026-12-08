@@ -14,6 +14,7 @@ import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/form_scaffold.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/unsaved_changes_guard.dart';
+import '../../../shared/widgets/app_menu_item.dart';
 import '../../events/data/event_repository.dart';
 import '../data/event_review_repository.dart';
 import '../domain/event_review.dart';
@@ -98,6 +99,7 @@ class _EventReviewScreenState extends ConsumerState<EventReviewScreen>
       );
       ref.invalidate(eventReviewsProvider(widget.eventId));
       ref.invalidate(memberReviewSummaryProvider);
+      ref.invalidate(pendingReviewsProvider);
       if (!mounted) return;
       markSaved();
       context.pop();
@@ -129,6 +131,7 @@ class _EventReviewScreenState extends ConsumerState<EventReviewScreen>
       await ref.read(eventReviewRepositoryProvider).delete(widget.eventId);
       ref.invalidate(eventReviewsProvider(widget.eventId));
       ref.invalidate(memberReviewSummaryProvider);
+      ref.invalidate(pendingReviewsProvider);
       if (!mounted) return;
       markSaved();
       context.pop();
@@ -204,14 +207,11 @@ class _EventReviewScreenState extends ConsumerState<EventReviewScreen>
               tooltip: 'Mais opções',
               onSelected: (_) => _delete(),
               itemBuilder: (menuContext) => [
-                PopupMenuItem(
+                appMenuItem(
                   value: 'delete',
-                  child: Text(
-                    'Apagar minha avaliação',
-                    style: TextStyle(
-                      color: Theme.of(menuContext).colorScheme.error,
-                    ),
-                  ),
+                  icon: AppIcons.trash,
+                  label: 'Apagar minha avaliação',
+                  destructive: true,
                 ),
               ],
             ),

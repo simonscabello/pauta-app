@@ -7,20 +7,20 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_badge.dart';
-import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_detail_header.dart';
-import '../../../shared/widgets/app_fact_list.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/section_header.dart';
+import '../../../shared/widgets/app_menu_item.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../events/domain/setlist_duration.dart';
 import '../../suggestions/data/suggestion_repository.dart';
 import '../data/song_repository.dart';
 import '../domain/song_history.dart';
 import '../domain/song_models.dart';
+import '../../metronome/presentation/metronome_panel.dart';
 import 'song_resources.dart';
 import 'song_theme_picker.dart';
 import 'lyrics_reader.dart';
@@ -76,20 +76,18 @@ class SongDetailScreen extends ConsumerWidget {
                 _ => _toggleArchived(context, ref, song.value!),
               },
               itemBuilder: (menuContext) => [
-                PopupMenuItem(
+                appMenuItem(
                   value: 'archive',
-                  child: Text(
-                    song.value!.isArchived ? 'Restaurar' : 'Arquivar',
-                  ),
+                  icon: song.value!.isArchived
+                      ? AppIcons.arrowCounterClockwise
+                      : AppIcons.tray,
+                  label: song.value!.isArchived ? 'Restaurar' : 'Arquivar',
                 ),
-                PopupMenuItem(
+                appMenuItem(
                   value: 'delete',
-                  child: Text(
-                    'Excluir música',
-                    style: TextStyle(
-                      color: Theme.of(menuContext).colorScheme.error,
-                    ),
-                  ),
+                  icon: AppIcons.trash,
+                  label: 'Excluir música',
+                  destructive: true,
                 ),
               ],
             ),
@@ -264,10 +262,14 @@ class SongDetailScreen extends ConsumerWidget {
   }
 }
 
-/// A tela da música, na ordem em que o músico a usa: **o que é** (nome, tom,
-/// tipo, andamento, temas), **como ensaiar** (cifra, letra, YouTube, Spotify),
-/// a letra, e por último **quando foi cantada** — que é consulta de quem monta
-/// o culto, e não do músico que abriu a música para tirar o tom.
+/// A tela da música, na ordem em que o músico a usa: **o que é** (nome,
+/// artista, temas), **como ensaiar** (cifra, letra, YouTube, Spotify), os
+/// detalhes (tom, andamento, duração) e por último **quando foi cantada** —
+/// consulta de quem monta o culto.
+///
+/// Desde 12/2026 os detalhes saíram do topo, onde ocupavam o lugar mais
+/// nobre da tela com o que menos se procura aqui (o tom que vale é o da
+/// escala), e a prévia da letra saiu: a porta **Letra** já abre a letra.
 class _Body extends StatelessWidget {
   const _Body({
     required this.song,
@@ -297,12 +299,9 @@ class _Body extends StatelessWidget {
       ),
       children: [
         _Header(song: song),
-        const SizedBox(height: AppSpacing.lg),
-        _Facts(song: song),
-        // Logo abaixo dos fatos, e não no rodapé: é a resposta de "esta música
-        // serve para o culto que estou montando?", que vem antes de abrir a
-        // cifra. Sem tema nenhum, some calada — cobrar classificação de 1.210
-        // músicas numa tela de leitura seria alarme permanente.
+        // Logo abaixo do nome: é a resposta de "esta música serve para o
+        // culto que estou montando?". Sem tema nenhum, some calada — cobrar
+        // classificação de 1.210 músicas numa tela de leitura seria alarme.
         if (song.themes.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
           SongThemeChips(themes: song.themes),
@@ -313,16 +312,7 @@ class _Body extends StatelessWidget {
           cachedAt: cachedAt,
           manageTeamId: showHistory ? teamId : null,
         ),
-        if (song.hasLyrics) ...[
-          // Menos que entre os outros blocos: o cabeçalho da letra tem a altura
-          // do botão "Ver completa", e a folga dele já faz parte do respiro.
-          const SizedBox(height: AppSpacing.md),
-          _LyricsPreview(
-            song: song,
-            cachedAt: cachedAt,
-            manageTeamId: showHistory ? teamId : null,
-          ),
-        ],
+        _Details(song: song, teamId: teamId, canManage: showHistory),
         if (showHistory) _SongHistorySection(teamId: teamId, songId: song.id),
       ],
     );
@@ -377,7 +367,12 @@ class _Header extends StatelessWidget {
             semanticsLabel: 'Esta música está fora do repertório',
           ),
       ],
-      overline: song.subtitle,
+      // Sem artista nem compositor (quase todo hino), nada: "Sem artista" em
+      // caixa alta no topo da tela não dizia nada a ninguém.
+      overline: [song.artist, song.composer]
+              .any((part) => part != null && part.trim().isNotEmpty)
+          ? song.subtitle
+          : null,
       lines: [
         // Os hinários, todos: aqui é a tela da música, e a que está no Cantor
         // Cristão e no HCC precisa mostrar os dois números -- é justamente o
@@ -395,25 +390,33 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Tom, tipo e andamento, numa lista só ([AppFactList]) — **só os que
-/// existem**.
+/// Tom, andamento e duração — **só os que existem**, num grupo discreto
+/// depois da preparação. O tipo saiu em 12/2026: o hinário no cabeçalho já
+/// diz que é hino, e a aba do repertório já separou.
 ///
-/// O tom da equipe vem na cor da marca quando existe; sem ele, o da gravação
-/// entra com o próprio nome ("Tom da gravação"), em cinza — são coisas
-/// diferentes. A lista já mostrou "Tom — · Tipo — · Andamento —": três
-/// travessões no lugar mais nobre da tela, dizendo ao integrante o que a
-/// equipe ainda não cadastrou. O que falta preencher é cobrado na Análise do
-/// repertório, e não aqui.
-class _Facts extends StatelessWidget {
-  const _Facts({required this.song});
+/// **O andamento abre o metrônomo** com o BPM da música (o da equipe, senão o
+/// da gravação): antes o click só se achava dentro do leitor, e música sem
+/// letra nem cifra não chegava a ele. Quem lidera salva o BPM ali mesmo.
+///
+/// Sem o tom da equipe, o da gravação entra com o próprio nome ("Tom da
+/// gravação"): são coisas diferentes. O que falta preencher é cobrado na
+/// Análise do repertório, e não aqui.
+class _Details extends ConsumerWidget {
+  const _Details({
+    required this.song,
+    required this.teamId,
+    required this.canManage,
+  });
 
   final Song song;
+  final String teamId;
+  final bool canManage;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final hasKey = _filled(song.defaultKey);
     final hasRecording = _filled(song.originalKey);
-    final hasKind = song.kind == 'HYMN' || song.kind == 'SONG';
+    final clickBpm = song.tempoBpm ?? song.bpm;
     final hasPace = paceLabel(song.pace) != '—';
     // Calma · 72 bpm · 6/8. Sem nada da equipe, o BPM da gravação.
     final pace = [
@@ -425,38 +428,60 @@ class _Facts extends StatelessWidget {
     ];
     if (pace.isEmpty && song.bpm != null) pace.add('${song.bpm} bpm');
 
-    final facts = [
+    Widget value(String text) => Text(
+          text,
+          textAlign: TextAlign.end,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        );
+
+    final rows = [
       if (hasKey || hasRecording)
-        AppFact(
-          icon: AppIcons.pianoKeys,
-          label: hasKey ? 'Tom' : 'Tom da gravação',
-          value: hasKey ? song.defaultKey!.trim() : song.originalKey!.trim(),
-          // Anotação antiga ("G (capo 2)") quebra em duas linhas em vez de
-          // encolher até ninguém ler. Tom da lista sempre cabe.
-          highlight: hasKey,
-        ),
-      if (hasKind)
-        AppFact(
-          icon: AppIcons.musicNotes,
-          label: 'Tipo',
-          value: kindLabel(song.kind),
+        AppGroupRow(
+          title: hasKey ? 'Tom' : 'Tom da gravação',
+          // Anotação antiga ("G (capo 2)") quebra em vez de sumir.
+          trailing: value(
+            hasKey ? song.defaultKey!.trim() : song.originalKey!.trim(),
+          ),
+          showChevron: false,
         ),
       if (pace.isNotEmpty)
-        AppFact(
-          icon: AppIcons.gauge,
-          label: 'Andamento',
-          value: pace.join(' · '),
+        AppGroupRow(
+          title: 'Andamento',
+          trailing: value(pace.join(' · ')),
+          showChevron: clickBpm != null,
+          onTap: clickBpm == null
+              ? null
+              : () => showMetronomeSheet(
+                    context,
+                    songId: song.id,
+                    title: song.title,
+                    bpm: clickBpm,
+                    timeSignature: song.timeSignature,
+                    saveTeamId: canManage ? teamId : null,
+                    onBpmSaved: (_) => ref.invalidate(
+                      songProvider((teamId: teamId, songId: song.id)),
+                    ),
+                  ),
         ),
       if (song.durationSeconds case final seconds?)
-        AppFact(
-          icon: AppIcons.timer,
-          label: 'Duração',
-          value: formatDuration(seconds),
+        AppGroupRow(
+          title: 'Duração',
+          trailing: value(formatDuration(seconds)),
+          showChevron: false,
         ),
     ];
 
-    if (facts.isEmpty) return const SizedBox.shrink();
-    return AppFactList(facts: facts);
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xl),
+      child: AppGroup(
+        title: 'Detalhes',
+        dividerIndent: AppGroup.textIndent,
+        children: rows,
+      ),
+    );
   }
 }
 
@@ -513,116 +538,6 @@ class _Preparation extends StatelessWidget {
   }
 }
 
-/// A letra, em prévia quando é comprida.
-///
-/// Inteira, ela empurrava o resto da tela para baixo de três ou quatro telas
-/// de rolagem — e a letra não é o que se lê primeiro aqui. O corte é medido
-/// com a largura e a fonte de verdade: contar quebras de linha erraria nas
-/// estrofes de linha longa que o celular dobra.
-///
-/// Curta, aparece inteira e selecionável, sem "Ver completa" para abrir o
-/// mesmo texto.
-class _LyricsPreview extends StatelessWidget {
-  const _LyricsPreview({required this.song, this.cachedAt, this.manageTeamId});
-
-  final Song song;
-  final DateTime? cachedAt;
-  final String? manageTeamId;
-
-  static const _previewLines = 6;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final lyrics = song.lyrics!.trim();
-    // Na prévia as estrofes se juntam: a linha em branco entre elas gastaria
-    // um terço das seis linhas mostrando nada. A letra inteira mantém.
-    final preview = lyrics.replaceAll(RegExp(r'\n\s*\n'), '\n');
-    final style = theme.textTheme.bodyMedium?.copyWith(height: 1.6);
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final painter = TextPainter(
-          text: TextSpan(text: preview, style: style),
-          maxLines: _previewLines,
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-        )..layout(maxWidth: constraints.maxWidth - 2 * AppSpacing.lg);
-        final long = painter.didExceedMaxLines;
-        painter.dispose();
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Título e link na mesma linha, centrados um no outro. Não é o
-            // `SectionHeader`: lá a ação ao lado tem largura fixa, e a 320px com
-            // a fonte do sistema aumentada ela empurrava o título para fora. O
-            // título é uma palavra curta; o link fica com o resto da linha.
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-              child: Row(
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text('Letra', style: theme.textTheme.titleMedium),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: long
-                        ? Align(
-                            alignment: AlignmentDirectional.centerEnd,
-                            child: TextButton.icon(
-                              onPressed: () => _openLyrics(
-                                context,
-                                song,
-                                cachedAt: cachedAt,
-                                manageTeamId: manageTeamId,
-                              ),
-                              iconAlignment: IconAlignment.end,
-                              icon: const Icon(
-                                AppIcons.caretRight,
-                                size: 18,
-                              ),
-                              label: const Text(
-                                'Ver completa',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                        // A altura do botão mesmo sem ele: a prévia não pula
-                        // de lugar entre uma música e outra.
-                        : const SizedBox(height: AppSpacing.touchTarget),
-                  ),
-                ],
-              ),
-            ),
-            AppCard(
-              onTap: long
-                  ? () => _openLyrics(
-                        context,
-                        song,
-                        cachedAt: cachedAt,
-                        manageTeamId: manageTeamId,
-                      )
-                  : null,
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: long
-                  ? Text(
-                      preview,
-                      maxLines: _previewLines,
-                      overflow: TextOverflow.ellipsis,
-                      style: style,
-                    )
-                  : SelectableText(lyrics, style: style),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
 /// Quando a equipe cantou esta música e em que momentos do culto.
 ///
 /// Os momentos são **lidos das escalas**, e não cadastrados: é o que responde
@@ -649,19 +564,8 @@ class _SongHistorySection extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.xl),
       child: AppGroup(
-        title: 'Uso nas escalas',
-        trailing: Tooltip(
-          message: 'Só escalas publicadas que já aconteceram.',
-          triggerMode: TooltipTriggerMode.tap,
-          child: Padding(
-            padding: const EdgeInsets.all(2),
-            child: Icon(
-              AppIcons.info,
-              size: 18,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
+        // Só escalas publicadas que já aconteceram (o que a Ajuda explica).
+        title: 'Histórico',
         dividerIndent: AppGroup.textIndent,
         children: history == null
             ? const [

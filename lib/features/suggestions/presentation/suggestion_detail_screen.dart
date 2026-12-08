@@ -28,6 +28,7 @@ import '../../songs/data/song_repository.dart';
 import '../../songs/domain/song_models.dart';
 import '../../songs/presentation/add_song_screen.dart';
 import '../../../shared/widgets/open_link.dart';
+import '../../../shared/widgets/app_menu_item.dart';
 import '../../songs/presentation/song_resources.dart';
 import '../../songs/presentation/song_theme_picker.dart';
 import '../data/suggestion_repository.dart';
@@ -532,14 +533,11 @@ class _SuggestionDetailScreenState
               enabled: !_busy,
               onSelected: (_) => _remove(s),
               itemBuilder: (menuContext) => [
-                PopupMenuItem(
+                appMenuItem(
                   value: 'remove',
-                  child: Text(
-                    'Excluir sugestão',
-                    style: TextStyle(
-                      color: Theme.of(menuContext).colorScheme.error,
-                    ),
-                  ),
+                  icon: AppIcons.trash,
+                  label: 'Excluir sugestão',
+                  destructive: true,
                 ),
               ],
             ),

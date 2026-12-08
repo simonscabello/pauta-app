@@ -1,6 +1,6 @@
 # Pauta — App
 
-**Pauta** — sua equipe no mesmo ritmo. App Flutter para a equipe ver e o líder
+**Pauta** — servindo em harmonia. App Flutter para a equipe ver e o líder
 montar escalas. **Um projeto, duas plataformas**: o aplicativo Android e a
 versão Web para desktop saem do mesmo código, com as mesmas regras, os mesmos
 modelos e a mesma API.

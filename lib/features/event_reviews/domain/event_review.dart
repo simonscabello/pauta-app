@@ -137,3 +137,24 @@ class MemberReviewSummary {
   final int count;
   final List<MemberReviewEntry> entries;
 }
+
+/// Uma escala que já passou e ainda espera a avaliação de quem pede
+/// (`GET /teams/:id/event-reviews/pending`: publicada, dos últimos 14 dias,
+/// no máximo três). É o lembrete do Início e a faixa no topo da escala.
+class PendingReview {
+  const PendingReview({
+    required this.eventId,
+    required this.startsAt,
+    this.title,
+  });
+
+  factory PendingReview.fromJson(Map<String, dynamic> json) => PendingReview(
+        eventId: json['eventId'] as String,
+        startsAt: DateTime.parse(json['startsAt'] as String),
+        title: json['title'] as String?,
+      );
+
+  final String eventId;
+  final DateTime startsAt;
+  final String? title;
+}

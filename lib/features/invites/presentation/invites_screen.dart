@@ -17,6 +17,7 @@ import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/section_header.dart';
+import '../../../shared/widgets/app_menu_item.dart';
 import '../../events/domain/event_datetime.dart';
 import '../../team/data/team_repository.dart';
 import '../../team/domain/team_models.dart';
@@ -333,10 +334,12 @@ class _InviteRow extends ConsumerWidget {
             tooltip: 'Mais opções',
             icon: const Icon(AppIcons.dotsThreeVertical),
             onSelected: (_) => _revokeInvite(context, ref, teamId, invite),
-            itemBuilder: (_) => const [
-              PopupMenuItem(
+            itemBuilder: (_) => [
+              appMenuItem(
                 value: 'cancelar',
-                child: Text('Cancelar convite'),
+                icon: AppIcons.x,
+                label: 'Cancelar convite',
+                destructive: true,
               ),
             ],
           ),

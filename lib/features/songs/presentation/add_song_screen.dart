@@ -670,7 +670,13 @@ class _CatalogTile extends StatelessWidget {
                         .whereType<String>()
                         .join(' · '),
                   ),
-                  child: const Text('Denunciar'),
+                  child: Row(
+                    children: [
+                      Icon(AppIcons.flag, size: 20, color: scheme.onSurfaceVariant),
+                      const SizedBox(width: AppSpacing.md),
+                      const Text('Denunciar'),
+                    ],
+                  ),
                 ),
               ],
             ),

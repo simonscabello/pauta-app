@@ -66,21 +66,15 @@ void main() {
     expect(find.text('Meu Deus, meu Rei'), findsOneWidget);
   });
 
-  testWidgets('mapa de tons avisa o salto, e a música tocada fica marcada',
+  testWidgets('sem a linha de tons, e a música tocada fica marcada',
       (tester) async {
     await _pumpEscala(
       tester,
       _evento(nomes: ['Ana'], musicas: {'Um': 'G', 'Dois': 'Bb', 'Três': 'C'}),
     );
 
-    expect(
-      find.textContaining('Tons: G → Bb → C', findRichText: true),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining('Salto de tom: G → Bb', findRichText: true),
-      findsOneWidget,
-    );
+    // "Tons: G → Bb → C" saiu em 12/2026: o tom já está em cada música.
+    expect(find.textContaining('Tons:', findRichText: true), findsNothing);
 
     await tester.tap(find.byTooltip('Marcar como tocada').first);
     await tester.pumpAndSettle();
@@ -305,7 +299,7 @@ void main() {
       expect(find.text('Desistir'), findsOneWidget);
     });
 
-    testWidgets('com ensaio por vir, pergunta do ensaio e mostra quem vai',
+    testWidgets('com ensaio por vir, não pergunta do ensaio: ele vem com a escala',
         (tester) async {
       final json = _evento(nomes: ['Ana', 'Bruno'], quando: futuro);
       final evento = Event.fromJson({
@@ -348,9 +342,9 @@ void main() {
         ],
       });
       await _pumpEscala(tester, evento, souEu: 'm0', papel: 'MEMBER');
-      expect(find.text('Você vai ao ensaio?'), findsOneWidget);
-      expect(find.text('Vou'), findsOneWidget);
-      expect(find.text('Não vai: Bruno'), findsOneWidget);
+      expect(find.text('Você confirma presença?'), findsOneWidget);
+      expect(find.text('Você vai ao ensaio?'), findsNothing);
+      expect(find.text('Não vai: Bruno'), findsNothing);
     });
 
     testWidgets('escala que já passou não pergunta nada', (tester) async {

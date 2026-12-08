@@ -29,6 +29,7 @@ import '../../songs/domain/song_sections.dart';
 import '../../songs/domain/song_themes.dart';
 import '../../songs/presentation/add_song_screen.dart';
 import '../../songs/presentation/musical_key_picker.dart';
+import '../../songs/presentation/song_section_marker.dart';
 import '../../songs/presentation/song_theme_picker.dart';
 import '../../suggestions/presentation/event_suggestions_band.dart';
 import '../../team/data/team_repository.dart';
@@ -1267,52 +1268,6 @@ class _PickerResult {
   final MomentChoice? moment;
 }
 
-/// A letra ou a faixa de números que abre um trecho da lista.
-///
-/// Discreto de propósito: letra pequena em maiúscula, na cor do texto de apoio,
-/// e um fio que corre até a borda. Sem fundo tingido e sem barra — o marcador
-/// existe para o olho saber onde está enquanto rola, não para ser lido. Uma
-/// faixa colorida a cada dez linhas seria mais visível que as próprias músicas.
-class _SectionMarker extends StatelessWidget {
-  const _SectionMarker({required this.label, required this.first});
-
-  final String label;
-
-  /// O primeiro não leva folga acima: ele encosta na barra de filtros.
-  final bool first;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.screenPadding,
-        first ? AppSpacing.sm : AppSpacing.lg,
-        AppSpacing.screenPadding,
-        AppSpacing.xs,
-      ),
-      child: Row(
-        children: [
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.6,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Divider(height: 1, color: scheme.outlineVariant),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// O vazio do seletor, que agora depende também da aba.
 ///
 /// Dizer "o repertório está vazio" enquanto a pessoa está em "Hinos" com 581
@@ -1850,9 +1805,9 @@ class _SongPickerState extends ConsumerState<_SongPicker> {
                     final item = items[index];
                     return switch (item) {
                       _MarkerItem(:final label) =>
-                        _SectionMarker(label: label, first: index == 0),
+                        SongSectionMarker(label: label, first: index == 0),
                       SongSectionHeader(:final label) =>
-                        _SectionMarker(label: label, first: index == 0),
+                        SongSectionMarker(label: label, first: index == 0),
                       MomentSuggestion() => _tile(
                           item.song,
                           details: _reasonsLine(item, now),

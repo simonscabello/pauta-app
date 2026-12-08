@@ -109,15 +109,13 @@ class HymnalRefsField extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Hinários', style: theme.textTheme.titleSmall),
-        Text(
-          refs.length > 1
-              ? 'O número com que a igreja pede a música. A marcada com estrela '
-                  'aparece na escala.'
-              : 'O número com que a igreja pede a música.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
+        if (refs.length > 1)
+          Text(
+            'A marcada com estrela aparece na escala.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
-        ),
         const SizedBox(height: AppSpacing.sm),
         for (final item in refs)
           _RefRow(

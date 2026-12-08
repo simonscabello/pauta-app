@@ -188,12 +188,12 @@ Future<void> _abrirMenu(WidgetTester tester) async {
 double _topo(WidgetTester tester, Finder finder) =>
     tester.getTopLeft(finder).dy;
 
-/// O título de um bloco, e não o texto solto: "Preparação" e "Uso nas escalas"
+/// O título de um bloco, e não o texto solto: "Preparação" e "Histórico"
 /// têm cabeçalho próprio, e "Letra" é também o nome de uma das portas.
 Finder _secao(String titulo) => find.widgetWithText(SectionHeader, titulo);
 
 void main() {
-  testWidgets('a ordem da leitura: fatos, preparação, letra e uso',
+  testWidgets('a ordem da leitura: nome e temas, preparação, detalhes e uso',
       (tester) async {
     await _abrir(
       tester,
@@ -204,49 +204,41 @@ void main() {
     expect(find.text('Cristo Venceu'), findsOneWidget);
     expect(find.text('NOVO CANTO'), findsOneWidget);
     expect(find.text('Nova'), findsOneWidget);
-    expect(find.text('Cântico'), findsOneWidget);
     expect(find.text('Moderada'), findsOneWidget);
     expect(find.text('Cruz'), findsOneWidget);
 
     expect(
-      _topo(tester, find.text('Tom')),
+      _topo(tester, find.text('Cruz')),
       lessThan(_topo(tester, _secao('Preparação'))),
     );
     expect(
       _topo(tester, _secao('Preparação')),
-      lessThan(_topo(tester, find.text('Ver completa'))),
+      lessThan(_topo(tester, _secao('Detalhes'))),
     );
     expect(
-      _topo(tester, find.text('Ver completa')),
-      lessThan(_topo(tester, _secao('Uso nas escalas'))),
+      _topo(tester, find.text('Tom')),
+      lessThan(_topo(tester, _secao('Histórico'))),
     );
   });
 
-  testWidgets('as quatro portas aparecem sempre; a que falta fica apagada',
+  testWidgets('as quatro portas aparecem sempre, só com o nome',
       (tester) async {
+    final semantics = tester.ensureSemantics();
     await _abrir(tester, song: _musica(), size: const Size(390, 2000));
 
-    expect(find.text('Abrir cifra'), findsOneWidget);
-    expect(find.text('Ouvir no Spotify'), findsOneWidget);
-    // Sem letra e sem link de letra, sem YouTube: continuam no lugar.
-    expect(find.text('Letra'), findsOneWidget);
-    expect(find.text('YouTube'), findsOneWidget);
-    expect(find.text('Sem link'), findsNWidgets(2));
+    for (final porta in ['Cifra', 'Letra', 'YouTube', 'Spotify']) {
+      expect(find.text(porta), findsOneWidget);
+    }
+    // O "Abrir cifra" embaixo do nome saiu; o leitor de tela ainda ouve.
+    expect(find.text('Abrir cifra'), findsNothing);
+    expect(find.text('Sem link'), findsNothing);
+    expect(find.bySemanticsLabel('Cifra: Abrir cifra'), findsOneWidget);
+    expect(find.bySemanticsLabel('YouTube: Sem link'), findsOneWidget);
+    semantics.dispose();
   });
 
-  testWidgets('letra só em link: a porta abre o site', (tester) async {
-    await _abrir(
-      tester,
-      song: _musica(lyricsUrl: 'https://www.letras.mus.br/x/'),
-      size: const Size(390, 2000),
-    );
-
-    expect(find.text('Abrir no site'), findsOneWidget);
-    // Sem letra guardada não há bloco de letra.
-    expect(find.text('Ver completa'), findsNothing);
-  });
-
-  testWidgets('letra comprida vira prévia e abre inteira', (tester) async {
+  testWidgets('sem prévia da letra: a porta Letra abre a letra inteira',
+      (tester) async {
     await _abrir(
       tester,
       song: _musica(
@@ -256,10 +248,10 @@ void main() {
       size: const Size(390, 2000),
     );
 
-    expect(find.text('Ler no app'), findsOneWidget);
-    expect(find.text('Ver completa'), findsOneWidget);
+    expect(find.text('Ver completa'), findsNothing);
+    expect(find.textContaining('verso 1'), findsNothing);
 
-    await tester.tap(find.text('Ver completa'));
+    await tester.tap(find.text('Letra'));
     await tester.pumpAndSettle();
 
     expect(find.byType(SongLyricsScreen), findsOneWidget);
@@ -281,32 +273,6 @@ void main() {
     expect(find.text('B/D#'), findsOneWidget);
   });
 
-  testWidgets('a porta "Letra" abre a letra guardada', (tester) async {
-    await _abrir(
-      tester,
-      song: _musica(lyrics: _letraLonga),
-      size: const Size(390, 2000),
-    );
-
-    await tester.tap(find.text('Ler no app'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(SongLyricsScreen), findsOneWidget);
-    expect(find.byTooltip('Abrir no site'), findsNothing);
-  });
-
-  testWidgets('letra curta aparece inteira, sem "Ver completa"',
-      (tester) async {
-    await _abrir(
-      tester,
-      song: _musica(lyrics: 'Cristo venceu\nA morte e o pecado'),
-      size: const Size(390, 2000),
-    );
-
-    expect(find.text('Ver completa'), findsNothing);
-    expect(find.text('Cristo venceu\nA morte e o pecado'), findsOneWidget);
-  });
-
   testWidgets('uso nas escalas é de quem lidera', (tester) async {
     await _abrir(
       tester,
@@ -315,7 +281,7 @@ void main() {
       size: const Size(390, 2000),
     );
 
-    expect(find.text('Uso nas escalas'), findsNothing);
+    expect(find.text('Histórico'), findsNothing);
     expect(find.byTooltip('Editar'), findsNothing);
   });
 

@@ -170,6 +170,11 @@ class _FactRow extends StatelessWidget {
               ),
             ),
           ),
+          // Tocável sem selo (o selo já traz a sua seta): a seta diz que abre.
+          if (fact.onTap != null && fact.status == null) ...[
+            const SizedBox(width: AppSpacing.xs),
+            Icon(AppIcons.caretRight, size: 18, color: scheme.onSurfaceVariant),
+          ],
         ],
       ),
     );

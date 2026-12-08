@@ -11,6 +11,7 @@ import '../../../shared/widgets/form_scaffold.dart';
 import '../application/auth_controller.dart';
 import '../domain/auth_models.dart';
 import '../domain/biometric_texts.dart';
+import 'splash_frame.dart';
 
 /// Um aviso para a próxima abertura do login — hoje, só "sua sessão expirou",
 /// vindo da `UnlockScreen`. Quem o põe já foi desmontado quando o login abre,
@@ -136,7 +137,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return FormScaffold(
       showBrand: true,
       title: 'Que bom te ver por aqui!',
-      subtitle: 'Escala, agenda e repertório da sua equipe em um lugar só.',
+      subtitle: SplashFrame.defaultSubtitle,
       children: [
         AutofillGroup(
           child: Form(

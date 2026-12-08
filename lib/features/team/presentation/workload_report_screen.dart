@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/date/report_period.dart';
 import '../../../core/network/api_exception.dart';
@@ -197,11 +196,10 @@ class _ReportBody extends StatelessWidget {
     if (report.scheduleTotal == 0) {
       return RefreshableMessage(
         onRefresh: onRefresh,
-        child: AppEmptyState(
+        child: const AppEmptyState(
           icon: AppIcons.calendarX,
           title: 'Nenhuma escala no período',
-          message: 'Não há escala publicada $when. A participação conta as '
-              'escalas publicadas que já passaram.',
+          message: 'Só contam as escalas publicadas que já passaram.',
         ),
       );
     }
@@ -216,12 +214,8 @@ class _ReportBody extends StatelessWidget {
       (maximum, row) => row.count > maximum ? row.count : maximum,
     );
     final total = report.scheduleTotal;
-    final summary = position == null
-        ? '$total ${total == 1 ? 'escala publicada' : 'escalas publicadas'} '
-            '$when. Quem acumula duas funções no mesmo dia conta uma vez.'
-        : 'Quantas vezes cada um serviu em ${position!.name}, entre as $total '
-            '${total == 1 ? 'escala' : 'escalas'} $when. Entra também quem '
-            'tem a função no cadastro e não apareceu nela.';
+    // O período e a função já estão nos filtros; aqui só o total.
+    final summary = '$total ${total == 1 ? 'escala' : 'escalas'} $when';
 
     return RefreshIndicator(
       onRefresh: onRefresh,
@@ -236,15 +230,14 @@ class _ReportBody extends StatelessWidget {
         children: [
           Text(
             summary,
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: theme.textTheme.labelLarge?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.md),
           if (rows.isEmpty)
             Text(
-              'Ninguém tem ${position?.name ?? 'esta função'} no cadastro nem '
-              'serviu nela no período.',
+              'Ninguém em ${position?.name ?? 'esta função'} no período.',
               style: theme.textTheme.bodyMedium,
             )
           else
@@ -283,13 +276,6 @@ class _WorkloadRow extends StatelessWidget {
     final warning = AppStatusColors.of(context).warning;
     final member = row.member;
     final count = row.count;
-    final last = row.lastScheduledAt == null
-        ? position == null
-            ? 'não apareceu no período'
-            : 'não apareceu em ${position!.name} no período'
-        : 'última em ${DateFormat("d 'de' MMM", 'pt_BR').format(
-            row.lastScheduledAt!.toLocal(),
-          )}';
     // Sem filtro, as funções da pessoa; com filtro, a função já está no
     // título da tela, e repetir "Violão 3×" em toda linha seria eco.
     final positions = position != null
@@ -297,21 +283,18 @@ class _WorkloadRow extends StatelessWidget {
         : member.positions
             .map((position) => '${position.name} ${position.count}×')
             .join(' · ');
-    // O motivo de um número baixo: não pôde, ou pôde e ninguém chamou? A
-    // resposta inteira mora na aba "Por pessoa" do "Quem não pode"; aqui
-    // fica o que explica a linha.
+    // Só o que explica o número: as funções, e quando ele é baixo por
+    // ausência. O resto (data, quem não respondeu) mora no "Quem não pode".
     final detail = [
       if (positions.isNotEmpty) positions,
-      last,
-      if (member.unavailableCount > 0) 'não pôde em ${member.unavailableCount}',
+      if (member.unavailableCount > 0) 'não pôde ${member.unavailableCount}',
       if (member.declinedCount > 0) 'recusou ${member.declinedCount}',
-      if (member.unansweredCount > 0)
-        'não respondeu em ${member.unansweredCount}',
     ].join(' · ');
 
     return Semantics(
       label: '${member.displayName}, $count '
-          '${count == 1 ? 'escala' : 'escalas'}, $detail',
+          '${count == 1 ? 'escala' : 'escalas'}'
+          '${detail.isEmpty ? '' : ', $detail'}',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -374,13 +357,15 @@ class _WorkloadRow extends StatelessWidget {
                       ),
               ),
             ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              detail,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
+            if (detail.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                detail,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),

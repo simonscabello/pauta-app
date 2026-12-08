@@ -220,3 +220,135 @@ class _Wheel extends StatelessWidget {
     );
   }
 }
+
+/// Seletor de duração (minutos e segundos, de 5 em 5), com as mesmas rodas do
+/// horário. Devolve os segundos, ou nulo se a pessoa cancelou.
+///
+/// Antes a duração da música era um campo de texto "4:30" espremido ao lado do
+/// andamento, o único da tela que pedia formato digitado.
+Future<int?> showDurationPicker({
+  required BuildContext context,
+  int? initialSeconds,
+  String title = 'Duração',
+}) {
+  return showAdaptiveSheet<int>(
+    context: context,
+    maxWidth: 420,
+    builder: (_) => _DurationSheet(
+      initialSeconds: initialSeconds ?? 240,
+      title: title,
+    ),
+  );
+}
+
+class _DurationSheet extends StatefulWidget {
+  const _DurationSheet({required this.initialSeconds, required this.title});
+
+  final int initialSeconds;
+  final String title;
+
+  @override
+  State<_DurationSheet> createState() => _DurationSheetState();
+}
+
+class _DurationSheetState extends State<_DurationSheet> {
+  static const _maxMinutes = 30;
+
+  late int _minutes = (widget.initialSeconds ~/ 60).clamp(0, _maxMinutes);
+  late int _fives = ((widget.initialSeconds % 60) / 5).round().clamp(0, 11);
+
+  late final _minuteController = FixedExtentScrollController(initialItem: _minutes);
+  late final _secondController = FixedExtentScrollController(initialItem: _fives);
+
+  int get _seconds => _minutes * 60 + _fives * 5;
+  String get _label => '$_minutes:${(_fives * 5).toString().padLeft(2, '0')}';
+
+  @override
+  void dispose() {
+    _minuteController.dispose();
+    _secondController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          0,
+          AppSpacing.xl,
+          AppSpacing.lg,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.title, style: theme.textTheme.titleLarge),
+            const SizedBox(height: AppSpacing.lg),
+            Semantics(
+              liveRegion: true,
+              label: 'Duração escolhida: $_minutes minutos e ${_fives * 5} segundos',
+              child: SizedBox(
+                height: 180,
+                child: Stack(
+                  children: [
+                    Center(
+                      child: Container(
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer,
+                          borderRadius:
+                              BorderRadius.circular(AppSpacing.radiusMd),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _Wheel(
+                            controller: _minuteController,
+                            count: _maxMinutes + 1,
+                            selected: _minutes,
+                            labelAt: (i) => '$i min',
+                            onSelected: (i) => setState(() => _minutes = i),
+                          ),
+                        ),
+                        Expanded(
+                          child: _Wheel(
+                            controller: _secondController,
+                            count: 12,
+                            selected: _fives,
+                            labelAt: (i) =>
+                                '${(i * 5).toString().padLeft(2, '0')} s',
+                            onSelected: (i) => setState(() => _fives = i),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            FilledButton(
+              // A API aceita de 0:10 a 60:00.
+              onPressed: _seconds < 10
+                  ? null
+                  : () => Navigator.of(context).pop(_seconds),
+              child: Text('Usar $_label'),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancelar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

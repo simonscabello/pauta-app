@@ -46,7 +46,7 @@ const helpFaq = <FaqEntry>[
         'A cifra guardada abre no tom combinado para a escala (ou no tom da '
         'equipe, pelo Repertório). Os botões **−** e **+** sobem e descem meio '
         'tom só para você, e a paleta no topo tem **Acordes em graus**. Quando a música tem mais de uma versão da cifra, **Cifra: Original** troca entre elas; quem lidera cria versões ali mesmo, sem mexer na original. Quem lidera guarda a cifra em **Editar música**, '
-        'em **Dados da música**, dizendo de onde ela vem. Com o link da cifra '
+        'em **Cifra e letra**, dizendo de onde ela vem. Com o link da cifra '
         'na música, **Abrir no Cifra Club** leva ao site: copie a cifra lá, '
         'volte e toque em **Colar cifra**.\n\n'
         'Aberta pela escala, a cifra muda sozinha quando quem lidera troca o '
@@ -64,12 +64,14 @@ const helpFaq = <FaqEntry>[
         'música, toque em **Guardar agora** antes de sair de casa. No '
         'navegador e no iPhone, o Pauta também abre sem internet depois de '
         'aberto uma vez com rede.\n\n'
-        'Se aparecer "Sem link", a equipe ainda não cadastrou aquele material.',
+        'Uma porta apagada (ou "Sem link") quer dizer que a equipe ainda não '
+        'cadastrou aquele material.',
   ),
   FaqEntry(
     question: 'Como ajusto o metrônomo?',
     answer: 'Na letra ou na cifra de uma música com BPM, o botão com o número, '
-        'embaixo, liga e desliga o click. O ícone de ajustes, no alto, abre o '
+        'embaixo, liga e desliga o click; na página da música, tocar em '
+        '**Andamento** abre o metrônomo no BPM dela. O ícone de ajustes, no alto, abre o '
         'metrônomo inteiro: **−** e **+** mudam o BPM (segure para pular de 5 '
         'em 5), cada tempo alterna entre normal, acento e mudo (o que soa '
         'acende em verde-limão), a subdivisão se escolhe pela figura rítmica, e '
@@ -110,10 +112,9 @@ const helpFaq = <FaqEntry>[
         'começar. A equipe '
         'vê quem confirmou e quem teve um imprevisto. Quem não respondeu recebe '
         'um lembrete dois dias antes.\n\n'
-        'Se a escala tem ensaio, logo abaixo aparece **Você vai ao ensaio?**, '
-        'com **Vou** e **Não vou**. Quem vai vê **Você vai** na linha do '
-        'ensaio, e toca nela para mudar.\n\n'
-        'Sem internet, a resposta ao culto ou ao ensaio fica no aparelho. '
+        'O ensaio faz parte da escala: quem confirma o culto já está '
+        'confirmado no ensaio.\n\n'
+        'Sem internet, a resposta fica no aparelho. '
         'Você pode trocar ou desfazer a escolha enquanto ela aguarda envio.',
   ),
   FaqEntry(
@@ -148,7 +149,7 @@ const helpFaq = <FaqEntry>[
         'obrigatória. Os links de letra, Spotify e YouTube são opcionais.\n\n'
         'Os líderes respondem, e você acompanha em **Sugestões de músicas**, nas abas '
         '**Abertas** e **Encerradas**. Também dá para sugerir pelo '
-        '**Repertório**.',
+        '**Repertório** (quem lidera acha em **⋮ › Sugerir música**).',
   ),
   FaqEntry(
     question: 'Não estou recebendo notificações. O que faço?',
@@ -308,8 +309,9 @@ const leaderHelpFaq = <FaqEntry>[
   ),
   FaqEntry(
     question: 'Como avalio como foi o culto?',
-    answer: 'Depois que o culto começa, abra a escala e toque em **Avaliar '
-        'escala**, no fim da tela. Dê de 1 a 5 em cada pergunta, escreva o que '
+    answer: 'Depois que o culto começa, a escala abre com **Como foi a '
+        'escala?** e o botão **Avaliar escala**, e a tela inicial lembra em '
+        '**Avisos** por até 14 dias. Dê de 1 a 5 em cada pergunta, escreva o que '
         'deu certo e o que melhorar e, se quiser, avalie cada pessoa que '
         'serviu. Tudo é opcional.\n\n'
         'Só quem lidera a equipe naquele momento lê a avaliação. Quem entrar '

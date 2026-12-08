@@ -15,11 +15,13 @@ import '../../../shared/widgets/app_pressable.dart';
 import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_primary_action.dart';
+import '../../../shared/widgets/app_menu_item.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../suggestions/presentation/suggest_song_sheet.dart';
 import '../data/song_repository.dart';
 import '../domain/song_models.dart';
-import 'song_resources.dart';
+import '../domain/song_sections.dart';
+import 'song_section_marker.dart';
 import 'song_theme_picker.dart';
 import '../../onboarding/domain/member_tour.dart';
 import '../../onboarding/presentation/tour_target.dart';
@@ -56,6 +58,9 @@ class SongsScreen extends ConsumerStatefulWidget {
   @override
   ConsumerState<SongsScreen> createState() => _SongsScreenState();
 }
+
+/// O item do ⋮ que abre a folha de sugestão, e não uma rota.
+const _suggest = 'sugerir';
 
 class _SongsScreenState extends ConsumerState<SongsScreen> {
   final _searchController = TextEditingController();
@@ -143,37 +148,30 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
         title: Text(widget.archived ? 'Arquivadas' : 'Repertório'),
         actions: [
           if (principal?.headerAction(context) case final acao?) acao,
-          // Sugerir é da equipe inteira, e esta é a tela onde se pensa em
-          // música. Para quem lidera fica no cabeçalho, porque o botão
-          // flutuante já é "Adicionar" -- a ação principal dele.
-          if (canManage && !widget.archived)
-            // Com rótulo: a lâmpada sozinha não dizia "sugerir" a ninguém
-            // (WCAG 2.5.3), e é uma ação rara, que ninguém decora.
-            TextButton.icon(
-              onPressed: () =>
-                  showSuggestSongSheet(context, teamId: widget.teamId),
-              icon: const Icon(AppIcons.lightbulb, size: 18),
-              label: const Text('Sugerir'),
-            ),
-          // O arquivo e os relatórios são do repertório, e de quem lidera.
-          // Eram um ícone mudo (a caixa do arquivo) e duas telas que só se
-          // achavam em Gerenciar equipe; agora ficam juntos, com nome.
+          // Para quem lidera, sugerir é raro (quem lidera cadastra): vai para
+          // o ⋮, junto do arquivo e dos relatórios, e a barra fica só com o
+          // título. "Uso" e "Análise" são abas da mesma tela: uma entrada só.
           if (canManage && !widget.archived)
             PopupMenuButton<String>(
               tooltip: 'Mais opções do repertório',
-              onSelected: (route) => context.push(route),
-              itemBuilder: (_) => const [
-                PopupMenuItem(
-                  value: '/equipe/musicas/arquivadas',
-                  child: Text('Músicas arquivadas'),
+              onSelected: (value) => value == _suggest
+                  ? showSuggestSongSheet(context, teamId: widget.teamId)
+                  : context.push(value),
+              itemBuilder: (_) => [
+                appMenuItem(
+                  value: _suggest,
+                  icon: AppIcons.lightbulb,
+                  label: 'Sugerir música',
                 ),
-                PopupMenuItem(
-                  value: '/equipe/musicas/uso',
-                  child: Text('Uso do repertório'),
-                ),
-                PopupMenuItem(
+                appMenuItem(
                   value: '/equipe/musicas/saude',
-                  child: Text('Análise do repertório'),
+                  icon: AppIcons.chartLineUp,
+                  label: 'Relatórios',
+                ),
+                appMenuItem(
+                  value: '/equipe/musicas/arquivadas',
+                  icon: AppIcons.tray,
+                  label: 'Músicas arquivadas',
                 ),
               ],
             ),
@@ -207,7 +205,7 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
                     onChanged: _onSearchChanged,
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
-                      hintText: 'Buscar por título, artista ou compositor',
+                      hintText: 'Buscar por nome, artista ou número',
                       prefixIcon: const Icon(AppIcons.magnifyingGlass),
                       suffixIcon: _searchController.text.isEmpty
                           ? null
@@ -291,7 +289,7 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
                 child: songs.when(
                   loading: () => const AppListSkeleton(
                     itemCount: 6,
-                    leadingBlock: true,
+                    leadingBlock: false,
                     padding: EdgeInsets.fromLTRB(
                       AppSpacing.screenPadding,
                       0,
@@ -358,21 +356,7 @@ class _SongList extends ConsumerWidget {
           child: AppEmptyState(
             icon: AppIcons.tag,
             title: 'Nada com esses temas',
-            message: hasSearch
-                ? 'Nenhuma música com esses temas e esse nome. Tire um dos '
-                    'dois para alargar a busca.'
-                : switch (filter) {
-                    SongFilter.canticos =>
-                      'Nenhum cântico classificado assim. Se for hino, toque '
-                          'em Hinos.',
-                    SongFilter.hinos =>
-                      'Nenhum hino classificado assim. Se for cântico, toque '
-                          'em Cânticos.',
-                    SongFilter.novas =>
-                      'Nenhuma música em aprendizado com esses temas.',
-                    SongFilter.arquivadas =>
-                      'Nenhuma música arquivada com esses temas.',
-                  },
+            message: hasSearch ? 'Tire a busca ou um dos temas.' : null,
             actionLabel: 'Limpar temas',
             onAction: onClearThemes,
           ),
@@ -409,28 +393,19 @@ class _SongList extends ConsumerWidget {
           // conclui que o hino não existe -- quando ele está na aba do lado.
           message: hasSearch
               ? switch (filter) {
-                  SongFilter.canticos =>
-                    'Procuramos só nos cânticos. Se for hino, toque em Hinos.',
-                  SongFilter.hinos =>
-                    'Procuramos só nos hinos. Se for cântico, toque em Cânticos.',
-                  SongFilter.novas =>
-                    'Nenhuma música em aprendizado com esse nome.',
-                  SongFilter.arquivadas =>
-                    'Nenhuma música arquivada com esse nome.',
+                  SongFilter.canticos => 'Se for hino, veja em Hinos.',
+                  SongFilter.hinos => 'Se for cântico, veja em Cânticos.',
+                  SongFilter.novas || SongFilter.arquivadas => null,
                 }
               : switch (filter) {
                   SongFilter.novas =>
-                    'Marque uma música como nova ao adicioná-la, ou na edição.',
-                  SongFilter.hinos =>
-                    'O Cantor Cristão ainda não foi importado nesta equipe.',
+                    'Marque uma música como nova na edição.',
+                  SongFilter.hinos => 'Nenhum hino cadastrado nesta equipe.',
                   SongFilter.canticos => canManage
-                      ? 'Adicione as músicas que a equipe canta.'
-                      : 'Quando o líder cadastrar as músicas, elas aparecem '
-                          'aqui com letra, cifra e tom.',
-                  SongFilter.arquivadas =>
-                    'Nada foi tirado do repertório até agora. Arquivar é o '
-                        'caminho para uma música que a equipe não canta mais, '
-                        'sem apagar as escalas em que ela foi tocada.',
+                      ? null
+                      : 'As músicas aparecem aqui quando a liderança '
+                          'cadastrar.',
+                  SongFilter.arquivadas => null,
                 },
           actionLabel: canAdd ? 'Adicionar música' : null,
           onAction:
@@ -439,36 +414,46 @@ class _SongList extends ConsumerWidget {
       );
     }
 
-    // Linhas com fio na página, e **não** um grupo de superfície única como no
-    // Perfil ou em Gerenciar equipe. A regra que separa os dois casos:
-    //
-    //   grupo fechado  → conjunto finito e curto, que se lê inteiro
-    //   linhas na página → lista longa, que se percorre e se filtra
-    //
-    // O repertório desta igreja tem 286 músicas. Envolvê-las numa moldura só
-    // seria uma moldura de dois metros de altura — e, pior, exigiria construir
-    // as 286 linhas de uma vez, porque uma `Column` dentro de moldura não é
-    // preguiçosa. Aqui o `ListView.separated` continua construindo só o que
-    // aparece.
+    // Linhas com fio na página, e não um grupo de superfície única: o acervo
+    // tem centenas de músicas, e o `ListView.builder` constrói só o que
+    // aparece. Lista longa ganha marcadores de letra (ou de centena, nos
+    // hinos), os mesmos do seletor da escala (`buildSongSections`).
+    final entries = buildSongSections(
+      songs,
+      filter: filter,
+      searching: hasSearch,
+    );
+    final divider = Divider(
+      height: 1,
+      thickness: 1,
+      indent: AppSpacing.screenPadding,
+      endIndent: AppSpacing.screenPadding,
+      color: Theme.of(context).colorScheme.outlineVariant,
+    );
     return RefreshIndicator(
       onRefresh: () => refreshSongs(ref, query),
-      child: ListView.separated(
+      child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: AppSpacing.fabClearance),
-        itemCount: songs.length,
-        separatorBuilder: (context, __) => Divider(
-          height: 1,
-          thickness: 1,
-          indent: AppSpacing.screenPadding,
-          endIndent: AppSpacing.screenPadding,
-          color: Theme.of(context).colorScheme.outlineVariant,
-        ),
-        itemBuilder: (_, index) => _SongRow(
-          song: songs[index],
-          teamId: teamId,
-          filter: filter,
-          canManage: canManage,
-        ),
+        itemCount: entries.length,
+        itemBuilder: (_, index) => switch (entries[index]) {
+          SongSectionHeader(:final label) =>
+            SongSectionMarker(label: label, first: index == 0),
+          SongSectionItem(:final song) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Fio só entre duas músicas: o marcador já separa o trecho.
+                if (index > 0 && entries[index - 1] is SongSectionItem)
+                  divider,
+                _SongRow(
+                  song: song,
+                  teamId: teamId,
+                  filter: filter,
+                ),
+              ],
+            ),
+        },
       ),
     );
   }
@@ -490,13 +475,11 @@ class _SongRow extends StatelessWidget {
     required this.song,
     required this.teamId,
     required this.filter,
-    this.canManage = false,
   });
 
   final Song song;
   final String teamId;
   final SongFilter filter;
-  final bool canManage;
 
   @override
   Widget build(BuildContext context) {
@@ -513,7 +496,6 @@ class _SongRow extends StatelessWidget {
       if (author != null) author,
       if (hymnal == null && song.kind != null && !kindIsTab)
         kindLabel(song.kind),
-      if (song.pace != null) paceLabel(song.pace),
     ].where((part) => part.trim().isNotEmpty).join(' · ');
 
     return AppPressable(
@@ -565,8 +547,7 @@ class _SongRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            _LinkDots(song: song),
-            _KeyBadge(song: song, canManage: canManage),
+            _KeyBadge(song: song),
           ],
         ),
       ),
@@ -582,17 +563,15 @@ class _SongRow extends StatelessWidget {
 /// uma edição que ele não pode fazer. A cobrança do que falta preencher mora
 /// em Relatórios › Análise ("Sem tom definido"); aqui fica só a informação.
 ///
-/// Quem lidera ainda vê um lápis pequeno no tom da gravação — "este não é o
-/// de vocês, dá para decidir" —, em cinza, sem o peso de um alerta. **A cor não
-/// é o único sinal** (WCAG 1.4.1): violeta × cinza vem com o `Semantics`
-/// dizendo a frase inteira.
+/// O tom da gravação vem em cinza, sem lápis (o lápis saiu em 12/2026: era
+/// mais um sinal por linha). **A cor não é o único sinal** (WCAG 1.4.1):
+/// cobalto × cinza vem com o `Semantics` dizendo a frase inteira.
 ///
 /// No hino sem tom não aparece nada: o número é o que o identifica.
 class _KeyBadge extends StatelessWidget {
-  const _KeyBadge({required this.song, this.canManage = false});
+  const _KeyBadge({required this.song});
 
   final Song song;
-  final bool canManage;
 
   @override
   Widget build(BuildContext context) {
@@ -618,45 +597,8 @@ class _KeyBadge extends StatelessWidget {
       padding: const EdgeInsets.only(left: AppSpacing.sm),
       child: AppBadge(
         label: recording,
-        icon: canManage ? AppIcons.pencilSimple : null,
         tone: AppTone.neutral,
         semanticsLabel: 'Tom da gravação: $recording. Sem tom da equipe.',
-      ),
-    );
-  }
-}
-
-/// Quais links a música tem, sem ocupar uma linha de texto.
-class _LinkDots extends StatelessWidget {
-  const _LinkDots({required this.song});
-
-  final Song song;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    final links = <(IconData, String)>[
-      if (song.chordsUrl != null) (SongResourceIcons.chords, 'cifra'),
-      if (song.lyricsUrl != null) (SongResourceIcons.lyrics, 'letra'),
-      if (song.youtubeUrl != null) (SongResourceIcons.youtube, 'vídeo'),
-      if (song.spotifyUrl != null) (SongResourceIcons.spotify, 'áudio'),
-    ];
-
-    if (links.isEmpty) return const SizedBox.shrink();
-
-    return Semantics(
-      label: 'Tem ${links.map((l) => l.$2).join(', ')}',
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final link in links)
-            Padding(
-              padding: const EdgeInsets.only(left: 2),
-              child: Icon(link.$1, size: 16, color: scheme.onSurfaceVariant),
-            ),
-        ],
       ),
     );
   }

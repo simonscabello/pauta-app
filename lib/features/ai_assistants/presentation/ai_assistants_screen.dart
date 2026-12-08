@@ -14,6 +14,7 @@ import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/app_states.dart';
+import '../../../shared/widgets/app_menu_item.dart';
 import '../data/mcp_token_repository.dart';
 import '../domain/mcp_token.dart';
 import 'mcp_connection_widgets.dart';
@@ -409,14 +410,17 @@ class _KeyRowState extends State<_KeyRow> {
                       // A vencida não dá acesso a ninguém: não há o que
                       // revogar, só o que tirar da vista.
                       if (expired)
-                        const PopupMenuItem(
+                        appMenuItem(
                           value: _KeyAction.remove,
-                          child: Text('Remover da lista'),
+                          icon: AppIcons.x,
+                          label: 'Remover da lista',
                         )
                       else
-                        const PopupMenuItem(
+                        appMenuItem(
                           value: _KeyAction.revoke,
-                          child: Text('Revogar chave'),
+                          icon: AppIcons.key,
+                          label: 'Revogar chave',
+                          destructive: true,
                         ),
                     ],
                   ),
@@ -520,8 +524,13 @@ class _GrantsGroup extends ConsumerWidget {
                 tooltip: 'Mais opções de ${grant.clientName}',
                 icon: const Icon(AppIcons.dotsThreeVertical),
                 onSelected: (_) => _disconnect(context, ref, grant),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'revoke', child: Text('Desconectar')),
+                itemBuilder: (_) => [
+                  appMenuItem(
+                    value: 'revoke',
+                    icon: AppIcons.signOut,
+                    label: 'Desconectar',
+                    destructive: true,
+                  ),
                 ],
               ),
             ),

@@ -9,6 +9,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_badge.dart';
+import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_pressable.dart';
 import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/app_states.dart';
@@ -99,7 +100,6 @@ class _SongUsageViewState extends ConsumerState<SongUsageView> {
               onRetry: () => ref.invalidate(songUsageProvider(query)),
             ),
             data: (value) => _UsageBody(
-              teamId: widget.teamId,
               report: value,
               when: [
                 _period.phrase,
@@ -117,14 +117,12 @@ class _SongUsageViewState extends ConsumerState<SongUsageView> {
 
 class _UsageBody extends StatelessWidget {
   const _UsageBody({
-    required this.teamId,
     required this.report,
     required this.when,
     required this.order,
     required this.onRefresh,
   });
 
-  final String teamId;
   final SongUsageReport report;
 
   /// "nos últimos 6 meses, às quintas" — o período escrito para a frase de
@@ -144,8 +142,7 @@ class _UsageBody extends StatelessWidget {
         child: const AppEmptyState(
           icon: AppIcons.clockCounterClockwise,
           title: 'Nenhuma música no período',
-          message: 'O histórico conta as escalas publicadas que já passaram. '
-              'Escolha um período maior, ou volte depois do próximo culto.',
+          message: 'Só contam as escalas publicadas que já passaram.',
         ),
       );
     }
@@ -162,57 +159,48 @@ class _UsageBody extends StatelessWidget {
       });
     }
 
+    final summary = [
+      '${songs.length} '
+          '${songs.length == 1 ? 'música cantada' : 'músicas cantadas'} '
+          '$when',
+      if (report.neverPlayedCount > 0)
+        '${report.neverPlayedCount} não '
+            '${report.neverPlayedCount == 1 ? 'cantada' : 'cantadas'}',
+    ].join(' · ');
+
     return RefreshIndicator(
       onRefresh: onRefresh,
-      child: ListView.separated(
+      child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-        itemCount: songs.length + 1,
-        separatorBuilder: (context, index) => index == 0
-            ? const SizedBox.shrink()
-            : Divider(
-                height: 1,
-                thickness: 1,
-                indent: AppSpacing.screenPadding,
-                endIndent: AppSpacing.screenPadding,
-                color: scheme.outlineVariant,
-              ),
-        itemBuilder: (context, index) {
-          if (index == 0) {
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screenPadding,
-                0,
-                AppSpacing.screenPadding,
-                AppSpacing.lg,
-              ),
-              child: Text(
-                [
-                  '${songs.length} '
-                      '${songs.length == 1 ? 'música cantada' : 'músicas cantadas'} '
-                      '$when',
-                  if (report.neverPlayedCount > 0)
-                    '${report.neverPlayedCount} do repertório não entraram em '
-                        'nenhuma escala do período',
-                ].join(' · '),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            );
-          }
-
-          return _UsageRow(teamId: teamId, usage: songs[index - 1]);
-        },
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenPadding,
+          0,
+          AppSpacing.screenPadding,
+          AppSpacing.xxxl,
+        ),
+        children: [
+          Text(
+            summary,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppGroup(
+            dividerIndent: AppGroup.textIndent,
+            children: [
+              for (final usage in songs) _UsageRow(usage: usage),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
 
 class _UsageRow extends StatelessWidget {
-  const _UsageRow({required this.teamId, required this.usage});
+  const _UsageRow({required this.usage});
 
-  final String teamId;
   final SongUsage usage;
 
   @override
@@ -223,72 +211,79 @@ class _UsageRow extends StatelessWidget {
     final last = usage.lastPlayedAt == null
         ? null
         : DateFormat("d 'de' MMM", 'pt_BR').format(usage.lastPlayedAt!.toLocal());
+    final detail = [
+      if (last != null) last,
+      if (usage.keys.isNotEmpty)
+        usage.keys.length == 1
+            ? 'tom ${usage.keys.first}'
+            : 'tons ${usage.keys.join(', ')}',
+    ].join(' · ');
 
     return AppPressable(
       // A tela responde "quando cantamos?"; a decisão seguinte é abrir a
       // música — ver a letra, o tom, a cifra. Sem esta ponte o líder teria de
       // procurá-la de novo no repertório, pelo nome.
       onTap: () => context.push('/equipe/musicas/${usage.songId}'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.screenPadding,
-          vertical: AppSpacing.md,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          usage.isHymn
-                              ? '${usage.hymnRef} · ${usage.title}'
-                              : usage.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSpacing.touchTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            usage.isHymn
+                                ? '${usage.hymnRef} · ${usage.title}'
+                                : usage.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                        ),
+                        if (usage.isArchived) ...[
+                          const SizedBox(width: AppSpacing.sm),
+                          const AppBadge(
+                            label: 'Arquivada',
+                            tone: AppTone.warning,
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (detail.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        detail,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
-                      if (usage.isArchived) ...[
-                        const SizedBox(width: AppSpacing.sm),
-                        const AppBadge(
-                          label: 'Arquivada',
-                          tone: AppTone.warning,
-                        ),
-                      ],
                     ],
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    [
-                      if (last != null) 'última em $last',
-                      if (usage.keys.isNotEmpty)
-                        usage.keys.length == 1
-                            ? 'tom ${usage.keys.first}'
-                            : 'tons ${usage.keys.join(', ')}',
-                      if (usage.artist != null && usage.artist!.isNotEmpty)
-                        usage.artist!,
-                    ].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Text(
-              '$count×',
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: scheme.primary,
-                fontWeight: FontWeight.w700,
+              const SizedBox(width: AppSpacing.md),
+              Text(
+                '$count×',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: scheme.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+                semanticsLabel: count == 1 ? '1 escala' : '$count escalas',
               ),
-              semanticsLabel: count == 1 ? '1 escala' : '$count escalas',
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

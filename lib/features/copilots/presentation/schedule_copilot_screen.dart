@@ -21,6 +21,7 @@ import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/section_header.dart';
+import '../../../shared/widgets/app_menu_item.dart';
 import '../../events/data/agenda_provider.dart';
 import '../data/copilot_repository.dart';
 import '../domain/copilot_models.dart';
@@ -287,18 +288,22 @@ class _ScheduleCopilotScreenState extends ConsumerState<ScheduleCopilotScreen> {
                 _ => null,
               },
               itemBuilder: (_) => [
-                const PopupMenuItem(
+                appMenuItem(
                   value: 'regenerate',
-                  child: Text('Refazer o que não está travado'),
+                  icon: AppIcons.arrowClockwise,
+                  label: 'Refazer o que não está travado',
                 ),
                 if (session.version > 1)
-                  const PopupMenuItem(
+                  appMenuItem(
                     value: 'undo',
-                    child: Text('Desfazer a última mudança'),
+                    icon: AppIcons.arrowCounterClockwise,
+                    label: 'Desfazer a última mudança',
                   ),
-                const PopupMenuItem(
+                appMenuItem(
                   value: 'discard',
-                  child: Text('Descartar a proposta'),
+                  icon: AppIcons.trash,
+                  label: 'Descartar a proposta',
+                  destructive: true,
                 ),
               ],
             ),

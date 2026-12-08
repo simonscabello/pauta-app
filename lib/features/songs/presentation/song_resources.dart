@@ -80,8 +80,12 @@ List<SongResource> songResources(
   ];
 }
 
-/// Os recursos em grade de duas colunas, com o que o toque faz escrito
-/// embaixo. É a versão da tela da música, onde há espaço.
+/// Os recursos em grade de duas colunas: o ícone e o nome, e nada mais. O
+/// "Abrir cifra", "Ver no YouTube" embaixo de cada um saiu em 12/2026: o nome
+/// e a seta já dizem que abre, e o que falta fica apagado. O que o toque faz
+/// continua para o leitor de tela.
+///
+/// É a versão da tela da música, onde há espaço.
 class SongResourceGrid extends StatelessWidget {
   const SongResourceGrid({super.key, required this.resources});
 
@@ -128,56 +132,46 @@ class _GridTile extends StatelessWidget {
     final available = resource.onTap != null;
     final muted = scheme.onSurfaceVariant;
 
-    return AppCard(
-      onTap: resource.onTap,
-      // Sem nada para abrir, o ladrilho afunda na página: sem borda e sem
-      // seta, lê-se como vaga, não como botão que não responde.
-      surface: available ? CardSurface.plain : CardSurface.sunken,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(
-            children: [
+    return Semantics(
+      container: true,
+      button: available,
+      label: '${resource.label}: ${resource.status}',
+      excludeSemantics: true,
+      child: AppCard(
+        onTap: resource.onTap,
+        // Sem nada para abrir, o ladrilho afunda na página: sem borda e sem
+        // seta, lê-se como vaga, não como botão que não responde.
+        surface: available ? CardSurface.plain : CardSurface.sunken,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.md,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              resource.icon,
+              size: 22,
+              color: available ? scheme.primary : muted,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                resource.label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: available ? scheme.onSurface : muted,
+                ),
+              ),
+            ),
+            if (available)
               Icon(
-                resource.icon,
-                size: 22,
-                color: available ? scheme.primary : muted,
+                AppIcons.caretRight,
+                size: 18,
+                color: muted.withValues(alpha: 0.7),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  resource.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: available ? scheme.onSurface : muted,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  resource.status,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                ),
-              ),
-              if (available)
-                Icon(
-                  AppIcons.caretRight,
-                  size: 18,
-                  color: muted.withValues(alpha: 0.7),
-                ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
