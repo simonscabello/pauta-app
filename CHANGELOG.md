@@ -7,6 +7,21 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.64.0 — 08/12/2026
+
+### Novidades
+- "Avaliar escalas" virou atalho de quem lidera no Início: o número conta as
+  escalas das últimas duas semanas sem avaliação, e a tela mostra as que
+  faltam, mês a mês.
+- A tela de escalar avisa, antes de salvar, a regra da escala que a escolha
+  quebra: duas pessoas que nunca ficam juntas, quem vai junto sem o par e o
+  limite do mês. Escalar à mão continua livre.
+
+### Melhorias
+- Liderança no Início em quatro atalhos do mesmo tamanho: Avisos, Rascunhos,
+  Sugestões e Avaliar escalas. O lembrete de avaliar saiu dos Avisos.
+- "Tudo no Pauta" ganhou Avaliar escalas.
+
 ## 0.63.0 — 08/12/2026
 
 ### Novidades
