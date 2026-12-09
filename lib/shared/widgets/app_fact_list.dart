@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_status_colors.dart';
@@ -26,7 +27,8 @@ class AppFact {
   /// Linha de apoio embaixo do valor ("equipe: G", "domingo").
   final String? hint;
 
-  /// Valor e ícone na cor da marca — o que é decisão da equipe, ou sobre você.
+  /// O fato que mais importa a quem toca (sua função, o tom desta escala):
+  /// valor em cobalto e ícone na lima, a cor do que é seu.
   final bool highlight;
 
   /// Uma resposta já dada sobre este fato ("Confirmado"), num selo verde
@@ -113,21 +115,22 @@ class _FactRow extends StatelessWidget {
         crossAxisAlignment:
             multiline ? CrossAxisAlignment.start : CrossAxisAlignment.center,
         children: [
+          // Quadrado na cor da marca, nunca no neutro: o bege do
+          // `surfaceContainerHigh` sumia contra o cartão (visto num celular em
+          // 12/2026). O que é seu vai na lima, como na manchete da Início.
           Container(
             width: badgeSize,
             height: badgeSize,
             decoration: BoxDecoration(
               color: fact.highlight
-                  ? scheme.primaryContainer
-                  : scheme.surfaceContainerHigh,
+                  ? AppColors.brandLime
+                  : scheme.primaryContainer,
               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
             ),
             child: Icon(
               fact.icon,
               size: 20,
-              color: fact.highlight
-                  ? scheme.onPrimaryContainer
-                  : scheme.onSurfaceVariant,
+              color: fact.highlight ? AppColors.brandInk : scheme.primary,
             ),
           ),
           const SizedBox(width: AppSpacing.md),

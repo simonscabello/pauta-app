@@ -183,19 +183,21 @@ class MyNextScheduleCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                // Cada fato com a largura que precisa. Em três colunas iguais o
+                // "Noite 19:00" não cabia num terço do celular estreito e era
+                // cortado, com espaço sobrando ao lado do ensaio e das músicas.
+                // O que não couber desce para a linha de baixo, inteiro.
+                Wrap(
+                  spacing: AppSpacing.xl,
+                  runSpacing: AppSpacing.md,
                   children: [
-                    Expanded(
-                      child: _Fact(
-                        label: event.services.length > 1 ? 'Cultos' : 'Culto',
-                        value: facts.times.replaceAll(' · ', '\n'),
-                      ),
+                    _Fact(
+                      label: event.services.length > 1 ? 'Cultos' : 'Culto',
+                      value: facts.times.replaceAll(' · ', '\n'),
                     ),
                     if (rehearsal != null)
-                      Expanded(child: _Fact(label: 'Ensaio', value: rehearsal)),
-                    if (songs != null)
-                      Expanded(child: _Fact(label: 'Músicas', value: songs)),
+                      _Fact(label: 'Ensaio', value: rehearsal),
+                    if (songs != null) _Fact(label: 'Músicas', value: songs),
                   ],
                 ),
                 if (sameDay.isNotEmpty) ...[
@@ -420,30 +422,28 @@ class _Fact extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label.toUpperCase(),
-            style: AppTypography.eyebrow(context).copyWith(
-              color: AppColors.onHeroVariant,
-            ),
+    // Sem `maxLines`: um culto por linha, e cortar o terceiro culto seria
+    // esconder um horário.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: AppTypography.eyebrow(context).copyWith(
+            color: AppColors.onHeroVariant,
           ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: AppColors.onHero,
-              fontWeight: FontWeight.w700,
-              fontFeatures: AppTypography.tabular,
-            ),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: AppColors.onHero,
+            fontWeight: FontWeight.w700,
+            fontFeatures: AppTypography.tabular,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

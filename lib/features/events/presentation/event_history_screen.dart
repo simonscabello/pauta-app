@@ -106,12 +106,12 @@ class _ChangeRow extends StatelessWidget {
                 height: 32,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: scheme.surfaceContainerHigh,
+                  color: scheme.primaryContainer,
                 ),
                 child: Icon(
                   _iconFor(change.kind),
                   size: 16,
-                  color: scheme.onSurfaceVariant,
+                  color: scheme.primary,
                 ),
               ),
               if (!isLast)
