@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:louvor_app/features/copilots/data/copilot_repository.dart';
 import 'package:louvor_app/features/copilots/domain/copilot_models.dart';
+import 'package:louvor_app/features/events/data/event_repository.dart';
 import 'package:louvor_app/features/events/domain/event_models.dart';
 import 'package:louvor_app/features/events/domain/service_moments.dart';
 import 'package:louvor_app/features/events/presentation/setlist_form_screen.dart';
@@ -26,7 +27,7 @@ void main() {
     await initializeDateFormatting('pt_BR');
   });
 
-  Widget repertorio() {
+  Widget repertorio({Map<String, String> ministerKeys = const {}}) {
     final event = Event.fromJson({
       'id': 'e1',
       'teamId': 't1',
@@ -85,6 +86,9 @@ void main() {
           ],
         ),
         teamRepositoryProvider.overrideWithValue(_FakeTeamRepository()),
+        ministerKeysProvider.overrideWith(
+          (ref, eventId) async => (ministerName: 'Ana', keys: ministerKeys),
+        ),
       ],
       child: MaterialApp(
         home: SetlistFormScreen(teamId: 't1', eventId: 'e1', event: event),
@@ -133,6 +137,25 @@ void main() {
         .widgetList<ChoiceChip>(find.byType(ChoiceChip))
         .where((chip) => chip.selected);
     expect(marcados, isEmpty);
+  });
+
+  testWidgets('o tom de costume de quem ministra vira um toque', (
+    tester,
+  ) async {
+    // A Ana ministra, e cantou "Alfa e Ômega" em D da última vez.
+    await tester.pumpWidget(repertorio(ministerKeys: {'s2': 'D'}));
+
+    await tester.tap(find.text('Alfa e Ômega'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.text('Ana cantou em D da última vez'), findsOneWidget);
+
+    await tester.tap(find.text('Usar D'));
+    await tester.pumpAndSettle();
+    // Escolhido, a dica sai: ela já disse o que tinha a dizer.
+    expect(find.text('Usar D'), findsNothing);
+    await tester.tap(find.text('Aplicar'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBadge, 'D'), findsOneWidget);
   });
 
   testWidgets('escolher o momento passa a mostrá-lo na linha', (tester) async {

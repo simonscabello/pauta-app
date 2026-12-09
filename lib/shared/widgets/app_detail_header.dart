@@ -7,7 +7,7 @@ import '../../core/theme/app_spacing.dart';
 ///
 /// **Sem fundo.** O modelo é a tela da música: o título se sustenta pelo corpo
 /// da letra, e a hierarquia contra os blocos de baixo vem do tamanho e da
-/// folga. O fundo violeta cheio é da manchete da Home, e só dela — uma tela de
+/// folga. O fundo cobalto cheio é da manchete da Home, e só dela — uma tela de
 /// detalhe que abre com a mesma manchete parece uma segunda Home.
 ///
 /// A mesma peça abre a música, a escala, o evento e a sugestão.

@@ -64,10 +64,15 @@ class Song {
     this.isNew = false,
     this.hymnals = const [],
     this.themes = const [],
+    this.myNote,
   });
 
   final String id;
   final String title;
+
+  /// A anotação pessoal de quem está lendo ("capo 2, entro no refrão"). Só
+  /// a pessoa vê; vem no `GET` da música.
+  final String? myNote;
   final String? artist;
   final String? composer;
 
@@ -201,6 +206,7 @@ class Song {
       themes: (json['themes'] as List<dynamic>? ?? const [])
           .map((e) => e as String)
           .toList(),
+      myNote: json['myNote'] as String?,
     );
   }
 }

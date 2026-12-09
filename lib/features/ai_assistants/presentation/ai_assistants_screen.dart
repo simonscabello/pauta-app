@@ -15,6 +15,7 @@ import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_menu_item.dart';
+import '../../../shared/widgets/copy_with_feedback.dart';
 import '../data/mcp_token_repository.dart';
 import '../domain/mcp_token.dart';
 import 'mcp_connection_widgets.dart';
@@ -102,14 +103,25 @@ class AiAssistantsScreen extends ConsumerWidget {
         actionLabel: 'Criar chave',
         onAction: () => context.push(newKeyRoute),
       ),
-      Text(
-        'O Claude no navegador e no celular e o ChatGPT não usam chave: '
-        'adicione o endereço ${AppConfig.mcpUrl} como conector e entre com a '
-        'sua conta do Pauta.',
-        textAlign: TextAlign.center,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
+      // O caminho sem chave precisa do endereço para colar no celular: em
+      // texto corrido ele não se copiava.
+      AppGroup(
+        title: 'No navegador e no celular',
+        subtitle: 'O Claude e o ChatGPT não usam chave: adicione este '
+            'endereço como conector e entre com a sua conta do Pauta.',
+        children: [
+          McpCopyRow(
+            icon: AppIcons.hardDrives,
+            label: 'Endereço do servidor',
+            value: AppConfig.mcpUrl,
+            copyTooltip: 'Copiar o endereço do servidor',
+            onCopy: () => copyWithFeedback(
+              context,
+              AppConfig.mcpUrl,
+              message: 'Endereço copiado.',
+            ),
+          ),
+        ],
       ),
       const SizedBox(height: AppSpacing.xl),
       const _GrantsGroup(),

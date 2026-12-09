@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:louvor_app/core/network/api_exception.dart';
 import 'package:louvor_app/core/storage/read_cache.dart';
 import 'package:louvor_app/core/storage/shared_preferences_provider.dart';
 import 'package:louvor_app/core/theme/app_theme.dart';
@@ -318,6 +319,64 @@ void main() {
     expect(find.byKey(const ValueKey('selected-escala/aug1')), findsOneWidget);
   });
 
+  testWidgets('publica os rascunhos do mês de uma vez e diz o que ficou',
+      (tester) async {
+    final spy = _SpyEventRepository(
+      upcoming: const [],
+      byRange: {
+        '2026-09-01..2026-09-30': [
+          // Já passou: publicar avisaria a equipe de um culto que foi.
+          Event.fromJson(
+            _eventJson(
+              id: 'd0',
+              startsAt: '2026-09-06T12:00:00Z',
+              status: 'DRAFT',
+            ),
+          ),
+          Event.fromJson(
+            _eventJson(
+              id: 'd1',
+              startsAt: '2026-09-13T12:00:00Z',
+              status: 'DRAFT',
+            ),
+          ),
+          Event.fromJson(
+            _eventJson(
+              id: 'd2',
+              startsAt: '2026-09-20T12:00:00Z',
+              status: 'DRAFT',
+            ),
+          ),
+          Event.fromJson(
+            _eventJson(id: 'p1', startsAt: '2026-09-27T12:00:00Z'),
+          ),
+        ],
+      },
+    )..refuse.add('d2');
+
+    await _pumpAgendaWithRepository(
+      tester,
+      repository: spy,
+      now: DateTime.utc(2026, 9, 9, 16),
+    );
+    // Na agenda inteira o botão não aparece: é coisa do recorte.
+    expect(find.textContaining('rascunhos de setembro'), findsNothing);
+
+    await tester.tap(find.text('Rascunhos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Publicar os 2 rascunhos de setembro'));
+    await tester.pumpAndSettle();
+    expect(find.text('Publicar 2 rascunhos de setembro?'), findsOneWidget);
+    await tester.tap(find.text('Publicar 2 escalas'));
+    await tester.pumpAndSettle();
+
+    expect(spy.publishCalls, ['d1', 'd2']);
+    expect(
+      find.textContaining('1 publicadas. Continua como rascunho'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('virada de mês em São Paulo pede o mês local, não o de UTC',
       (tester) async {
     final spy = _SpyEventRepository(upcoming: const [], byRange: const {});
@@ -598,6 +657,25 @@ class _SpyEventRepository extends EventRepository {
   final Map<String, List<Event>> byRange;
 
   final List<({String scope, int limit})> listCalls = [];
+  final List<String> publishCalls = [];
+
+  /// Escalas que a API recusa publicar (sem ninguém escalado).
+  final Set<String> refuse = {};
+
+  @override
+  Future<Event> publish(String eventId) async {
+    publishCalls.add(eventId);
+    if (refuse.contains(eventId)) {
+      throw const ApiException(
+        'Antes de publicar: Escalar a equipe.',
+        statusCode: 400,
+        code: 'INCOMPLETE_SCHEDULE',
+      );
+    }
+    return Event.fromJson(
+      _eventJson(id: eventId, startsAt: '2026-09-13T12:00:00Z'),
+    );
+  }
   final List<({String from, String to})> rangeCalls = [];
 
   int get totalScheduleQueries => listCalls.length + rangeCalls.length;

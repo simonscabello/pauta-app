@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/responsive/adaptive_dialog.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
@@ -312,6 +313,7 @@ class _Body extends StatelessWidget {
           cachedAt: cachedAt,
           manageTeamId: showHistory ? teamId : null,
         ),
+        _MyNote(song: song, teamId: teamId),
         _Details(song: song, teamId: teamId, canManage: showHistory),
         if (showHistory) _SongHistorySection(teamId: teamId, songId: song.id),
       ],
@@ -339,6 +341,130 @@ void _openLyrics(
 }
 
 bool _filled(String? value) => value != null && value.trim().isNotEmpty;
+
+/// A anotação de quem lê, que só ela vê: "capo 2", "entro no segundo
+/// refrão". A cifra e o recado da escala são da equipe; isto é de cada um, e
+/// vale em toda escala com a música.
+class _MyNote extends ConsumerWidget {
+  const _MyNote({required this.song, required this.teamId});
+
+  final Song song;
+  final String teamId;
+
+  Future<void> _edit(BuildContext context, WidgetRef ref) async {
+    final text = await showAdaptiveSheet<String>(
+      context: context,
+      maxWidth: AppSpacing.formMaxWidth,
+      builder: (_) => _MyNoteSheet(initial: song.myNote ?? ''),
+    );
+    if (text == null || !context.mounted) return;
+    try {
+      await ref
+          .read(songRepositoryProvider)
+          .setMyNote(teamId, song.id, text.trim());
+      ref.invalidate(songProvider((teamId: teamId, songId: song.id)));
+    } on ApiException catch (error) {
+      if (context.mounted) {
+        showAppSnackBar(context, error.message, tone: AppTone.danger);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final note = song.myNote?.trim() ?? '';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      child: AppGroup(
+        title: 'Minha anotação',
+        children: [
+          AppGroupRow(
+            icon: AppIcons.notePencil,
+            title: note.isEmpty ? 'Anotar algo para você' : note,
+            subtitle: note.isEmpty
+                ? 'Uma entrada, uma virada, o capo. Só você vê.'
+                : 'Só você vê.',
+            onTap: () => _edit(context, ref),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MyNoteSheet extends StatefulWidget {
+  const _MyNoteSheet({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_MyNoteSheet> createState() => _MyNoteSheetState();
+}
+
+class _MyNoteSheetState extends State<_MyNoteSheet> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      // A folha não sobe sozinha com o teclado.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            0,
+            AppSpacing.xl,
+            AppSpacing.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Minha anotação', style: theme.textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Só você vê, em qualquer escala com esta música.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              TextField(
+                controller: _controller,
+                autofocus: true,
+                minLines: 3,
+                maxLines: 8,
+                maxLength: 2000,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  hintText: 'Ex.: capo 2, entro no segundo refrão',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(_controller.text),
+                child: const Text('Salvar anotação'),
+              ),
+              if (widget.initial.isNotEmpty)
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(''),
+                  child: const Text('Apagar anotação'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _Header extends StatelessWidget {
   const _Header({required this.song});

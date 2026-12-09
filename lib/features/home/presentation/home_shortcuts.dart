@@ -12,9 +12,6 @@ enum ShortcutTone {
 
   /// Cobalto claro: o que é seu e muda (escalas, músicas, disponibilidade).
   primary,
-
-  /// Neutro: o que é consulta.
-  neutral,
 }
 
 /// Um atalho da Home: pastilha com o ícone, nome e no máximo uma linha curta.
@@ -68,7 +65,6 @@ class HomeShortcutTile extends StatelessWidget {
       ShortcutTone.primary => highlighted
           ? (scheme.surfaceContainerLowest, scheme.primary)
           : (scheme.primaryContainer, scheme.primary),
-      ShortcutTone.neutral => (scheme.surfaceContainer, scheme.onSurface),
     };
 
     final pill = Container(

@@ -99,6 +99,12 @@ List<({String title, List<EverythingItem> items})> everythingGroups({
             route: '/perfil/metronomo',
             keywords: 'bpm andamento click compasso',
           ),
+          EverythingItem(
+            icon: AppIcons.calendarBlank,
+            label: 'Escalas no calendário',
+            route: '/perfil/calendario',
+            keywords: 'google agenda iphone ics assinar link',
+          ),
         ],
       ),
       (

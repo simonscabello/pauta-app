@@ -7,7 +7,7 @@ import '../../../core/responsive/adaptive_dialog.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
-import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_date_badge.dart';
 import '../../../shared/widgets/app_feedback.dart';
@@ -132,6 +132,8 @@ class _MyUnavailabilityScreenState
       }
 
       ref.invalidate(myUnavailabilityProvider(widget.teamId));
+      // A Home e a linha "Pode todos os dias?" leem o mês por aqui.
+      ref.invalidate(myAvailabilityMonthProvider(widget.teamId));
 
       // Diz o efeito, e não só o que foi gravado: num dia em que a pessoa já
       // estava na escala, o recado chega a quem lidera.
@@ -176,6 +178,8 @@ class _MyUnavailabilityScreenState
             reason: reason,
           );
       ref.invalidate(myUnavailabilityProvider(widget.teamId));
+      // A Home e a linha "Pode todos os dias?" leem o mês por aqui.
+      ref.invalidate(myAvailabilityMonthProvider(widget.teamId));
       if (mounted) {
         showAppSnackBar(
           context,
@@ -199,6 +203,8 @@ class _MyUnavailabilityScreenState
     try {
       await repository.remove(widget.teamId, item.id);
       ref.invalidate(myUnavailabilityProvider(widget.teamId));
+      // A Home e a linha "Pode todos os dias?" leem o mês por aqui.
+      ref.invalidate(myAvailabilityMonthProvider(widget.teamId));
       if (mounted) {
         showAppSnackBar(
           context,
@@ -214,6 +220,8 @@ class _MyUnavailabilityScreenState
                   reason: item.reason,
                 );
                 ref.invalidate(myUnavailabilityProvider(widget.teamId));
+      // A Home e a linha "Pode todos os dias?" leem o mês por aqui.
+      ref.invalidate(myAvailabilityMonthProvider(widget.teamId));
               } on ApiException catch (error) {
                 if (mounted) {
                   showAppSnackBar(
@@ -307,42 +315,16 @@ class _MyUnavailabilityScreenState
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
+                  _NextMonthAnswer(teamId: widget.teamId),
                   if (upcoming.isEmpty)
-                    AppCard(
-                      surface: CardSurface.sunken,
-                      padding: const EdgeInsets.all(AppSpacing.xl),
-                      child: Column(
-                        children: [
-                          Icon(
-                            AppIcons.calendarCheck,
-                            size: 32,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          Text(
-                            'Disponível em todos os dias',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.titleSmall,
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            'Você não marcou nenhum dia.',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          FilledButton.icon(
-                            onPressed: _saving ? null : openPicker,
-                            icon: const Icon(
-                              AppIcons.calendarPlus,
-                              size: 18,
-                            ),
-                            label: const Text('Escolher dias'),
-                          ),
-                        ],
-                      ),
+                    // O vazio das outras telas: era um cartão cinza com o
+                    // botão dentro, o único do app nesse formato.
+                    AppEmptyState(
+                      icon: AppIcons.calendarCheck,
+                      title: 'Disponível em todos os dias',
+                      message: 'Você não marcou nenhum dia.',
+                      actionLabel: 'Escolher dias',
+                      onAction: _saving ? null : openPicker,
                     )
                   else
                     // Uma superfície para os dias, com o bloco de data da
@@ -372,6 +354,70 @@ class _MyUnavailabilityScreenState
   DateTime get _today {
     final now = DateTime.now();
     return DateTime(now.year, now.month, now.day);
+  }
+}
+
+/// "Posso todos os dias de janeiro": responde ao lembrete do mês sem marcar
+/// dia nenhum, e quem lidera vê que a pessoa já pensou no mês. Só aparece
+/// enquanto adianta: sem dia marcado no mês e sem escala dele publicada.
+class _NextMonthAnswer extends ConsumerStatefulWidget {
+  const _NextMonthAnswer({required this.teamId});
+
+  final String teamId;
+
+  @override
+  ConsumerState<_NextMonthAnswer> createState() => _NextMonthAnswerState();
+}
+
+class _NextMonthAnswerState extends ConsumerState<_NextMonthAnswer> {
+  bool _saving = false;
+
+  Future<void> _set(DateTime month, bool allFree) async {
+    setState(() => _saving = true);
+    try {
+      await ref
+          .read(unavailabilityRepositoryProvider)
+          .setMonthAnswer(widget.teamId, month: month, allFree: allFree);
+      ref.invalidate(myAvailabilityMonthProvider(widget.teamId));
+    } on ApiException catch (error) {
+      if (mounted) {
+        showAppSnackBar(context, error.message, tone: AppTone.danger);
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m =
+        ref.watch(myAvailabilityMonthProvider(widget.teamId)).valueOrNull;
+    if (m == null || m.markedDays.isNotEmpty || m.publishedDays.isNotEmpty) {
+      return const SizedBox.shrink();
+    }
+    final name = DateFormat('MMMM', 'pt_BR').format(m.month);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      child: AppGroup(
+        children: [
+          AppGroupRow(
+            icon: m.allFree ? AppIcons.checkCircle : AppIcons.calendarCheck,
+            title: m.allFree
+                ? 'Você pode todos os dias de $name'
+                : 'Pode todos os dias de $name?',
+            subtitle: m.allFree
+                ? 'Quem lidera já sabe. Marcar um dia desfaz.'
+                : 'Avise sem marcar dia nenhum, e quem lidera sabe que '
+                    'você já pensou no mês.',
+            trailing: TextButton(
+              style: AppButtonStyles.compactText,
+              onPressed: _saving ? null : () => _set(m.month, !m.allFree),
+              child: Text(m.allFree ? 'Desfazer' : 'Posso'),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

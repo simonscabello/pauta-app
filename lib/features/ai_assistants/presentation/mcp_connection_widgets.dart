@@ -1,36 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_button_styles.dart';
-import '../../../shared/widgets/app_feedback.dart';
-
-/// Copia e diz que copiou. Devolve `false` quando a área de transferência
-/// recusou — no navegador isso acontece fora de contexto seguro —, e aí o
-/// aviso manda selecionar à mão, que as caixas de texto permitem.
-Future<bool> copyWithFeedback(
-  BuildContext context,
-  String text, {
-  required String message,
-}) async {
-  try {
-    await Clipboard.setData(ClipboardData(text: text));
-  } catch (_) {
-    if (context.mounted) {
-      showAppSnackBar(
-        context,
-        'Não foi possível copiar. Selecione o texto e copie à mão.',
-        tone: AppTone.danger,
-      );
-    }
-    return false;
-  }
-  if (context.mounted) {
-    showAppSnackBar(context, message, tone: AppTone.success);
-  }
-  return true;
-}
 
 /// Texto que se cola num terminal ou num arquivo de configuração: fonte
 /// monoespaçada, selecionável e quebrando em qualquer caractere.

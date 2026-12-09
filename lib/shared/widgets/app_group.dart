@@ -100,6 +100,7 @@ class AppGroupRow extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.icon,
+    this.leading,
     this.trailing,
     this.onTap,
     this.tone,
@@ -109,6 +110,9 @@ class AppGroupRow extends StatelessWidget {
   final String title;
   final String? subtitle;
   final IconData? icon;
+
+  /// No lugar do ícone, quando a linha é de uma pessoa (o avatar).
+  final Widget? leading;
 
   /// Substitui a seta. Duas indicações de destino na mesma linha é uma a mais.
   final Widget? trailing;
@@ -136,7 +140,10 @@ class AppGroupRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          if (icon != null) ...[
+          if (leading != null) ...[
+            leading!,
+            const SizedBox(width: AppSpacing.md),
+          ] else if (icon != null) ...[
             Icon(
               icon,
               size: 22,

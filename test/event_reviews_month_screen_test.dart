@@ -71,6 +71,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Outubro 2025'), findsOneWidget);
     expect(find.text('Nada para avaliar em outubro.'), findsOneWidget);
+    // O vazio leva ao mês de antes, sem precisar achar a seta.
+    await tester.tap(find.text('Ver setembro'));
+    await tester.pumpAndSettle();
+    expect(find.text('Setembro 2025'), findsOneWidget);
   });
 
   testWidgets('no mês atual não há próximo mês', (tester) async {

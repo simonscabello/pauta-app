@@ -7,6 +7,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
+import '../../../shared/widgets/app_avatar.dart';
 import '../../../shared/widgets/app_badge.dart';
 import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -241,6 +242,14 @@ class _MemberInviteRow extends ConsumerStatefulWidget {
 class _MemberInviteRowState extends ConsumerState<_MemberInviteRow> {
   bool _loading = false;
 
+  // O mesmo desenho da lista de integrantes: a pessoa se reconhece pelo
+  // avatar, e o ícone genérico deixava todas as linhas iguais.
+  Widget get _avatar => AppAvatar(
+        name: widget.member.displayName,
+        imageUrl: widget.member.avatarUrl,
+        radius: 16,
+      );
+
   @override
   Widget build(BuildContext context) {
     final invite = widget.invite;
@@ -248,13 +257,13 @@ class _MemberInviteRowState extends ConsumerState<_MemberInviteRow> {
       return _InviteRow(
         teamId: widget.teamId,
         invite: invite,
-        icon: AppIcons.user,
+        leading: _avatar,
         title: widget.member.displayName,
       );
     }
 
     return AppGroupRow(
-      icon: AppIcons.user,
+      leading: _avatar,
       title: widget.member.displayName,
       subtitle: 'Ainda sem convite',
       trailing: TextButton(
@@ -300,13 +309,15 @@ class _InviteRow extends ConsumerWidget {
   const _InviteRow({
     required this.teamId,
     required this.invite,
-    required this.icon,
+    this.icon,
+    this.leading,
     required this.title,
   });
 
   final String teamId;
   final Invite invite;
-  final IconData icon;
+  final IconData? icon;
+  final Widget? leading;
   final String title;
 
   @override
@@ -316,6 +327,7 @@ class _InviteRow extends ConsumerWidget {
 
     return AppGroupRow(
       icon: icon,
+      leading: leading,
       title: title,
       subtitle: [
         if (title != invite.formattedCode) invite.formattedCode,

@@ -481,12 +481,16 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen>
 
   Future<void> _pickRehearsal() async {
     final current = _rehearsalAt ?? _date;
-    final date = await showDatePicker(
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final date = await showAppDatePicker(
       context: context,
-      locale: const Locale('pt', 'BR'),
+      title: 'Dia do ensaio',
       initialDate: current,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
+      // Editar uma escala antiga não pode esconder o ensaio que ela já tem.
+      firstDate: current.isBefore(today) ? current : today,
+      isMarked: (day) => DateUtils.isSameDay(day, _date),
+      markedLabel: 'Dia da escala',
     );
     if (date == null || !mounted) return;
 
@@ -801,6 +805,9 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen>
                 title: 'Ensaio',
                 padding: EdgeInsets.only(bottom: AppSpacing.sm),
               ),
+              // Chips, e não a barra de "Músicas": quatro opções não cabem
+              // numa linha de 390px, e a barra rolava "Outro dia…" para fora
+              // da tela (visto em 12/2026). Os chips quebram linha.
               Wrap(
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.xs,

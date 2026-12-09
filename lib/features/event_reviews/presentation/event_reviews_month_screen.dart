@@ -8,6 +8,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
+import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_notice.dart';
@@ -127,13 +128,30 @@ class _EventReviewsMonthScreenState
                       padding: const EdgeInsets.symmetric(
                         vertical: AppSpacing.xl,
                       ),
-                      child: Text(
-                        'Nada para avaliar em '
-                        '${DateFormat('MMMM', 'pt_BR').format(_month)}.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                      // O mês vazio dá o próximo passo: sem ele, quem abre o
+                      // atalho sem pendência recente via só uma frase.
+                      child: Column(
+                        children: [
+                          Text(
+                            'Nada para avaliar em '
+                            '${DateFormat('MMMM', 'pt_BR').format(_month)}.',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          TextButton.icon(
+                            style: AppButtonStyles.compactText,
+                            onPressed: () => _moveMonth(-1),
+                            icon: const Icon(AppIcons.caretLeft, size: 18),
+                            label: Text(
+                              'Ver ${DateFormat('MMMM', 'pt_BR').format(
+                                DateTime(_month.year, _month.month - 1),
+                              )}',
+                            ),
+                          ),
+                        ],
                       ),
                     );
                   }

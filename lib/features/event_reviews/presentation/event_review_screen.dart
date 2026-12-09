@@ -221,8 +221,11 @@ class _EventReviewScreenState extends ConsumerState<EventReviewScreen>
             ),
         ],
       ),
+      // A legenda da escala vem antes das notas: depois delas, quem avalia
+      // já tinha decidido o que o 1 e o 5 queriam dizer.
       subtitle: 'Só quem lidera agora lê. Quem entrar na liderança depois '
-          'não vê, e a equipe nunca vê.',
+          'não vê, e a equipe nunca vê.\n1 = ruim · 5 = ótimo. Pode pular a '
+          'pergunta.',
       bottomAction: AppSubmitButton(
         label: 'Salvar avaliação',
         loading: _saving,
@@ -244,13 +247,7 @@ class _EventReviewScreenState extends ConsumerState<EventReviewScreen>
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
-        Text(
-          '1 = ruim · 5 = ótimo. Pode pular a pergunta.',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-        ),
-        const SizedBox(height: AppSpacing.xl),
+        const SizedBox(height: AppSpacing.sm),
         TextField(
           controller: _text,
           enabled: !_saving,

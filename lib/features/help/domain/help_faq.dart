@@ -68,6 +68,39 @@ const helpFaq = <FaqEntry>[
         'cadastrou aquele material.',
   ),
   FaqEntry(
+    question: 'Toco com capotraste ou pedal. O leitor ajuda?',
+    answer: 'Com capotraste, toque no tom, no alto da cifra, e escolha a casa. '
+        'A barra passa a dizer **Capo 4** e **soa B**, e a cifra mostra as '
+        'formas que você toca. Vale só para você, em qualquer escala com a '
+        'música, e não muda o tom da equipe.\n\n'
+        'Um pedal Bluetooth ou um teclado também passam a página: Page Down, '
+        'seta para baixo ou espaço descem; Page Up ou seta para cima sobem. '
+        'Aberto pela escala, as setas para os lados trocam de música, e no fim '
+        'de uma o pedal já passa para a próxima.',
+  ),
+  FaqEntry(
+    question: 'Posso anotar algo só para mim numa música?',
+    answer: 'Pode. Abra a música e toque em **Minha anotação**: escreva o que '
+        'quiser lembrar, como uma entrada ou uma virada. Só você vê, e a '
+        'anotação aparece também na cifra e na letra, embaixo do título.',
+  ),
+  FaqEntry(
+    question: 'Como mando as letras para a projeção?',
+    answer: 'Abra a escala e, embaixo das músicas de cada culto, toque em '
+        '**Copiar letras**. As letras vão juntas, na ordem do culto e com o '
+        'nome de cada música, prontas para colar no programa da projeção.',
+  ),
+  FaqEntry(
+    question: 'Dá para ver minhas escalas no calendário do celular?',
+    answer: 'Dá. Em **Perfil**, toque em **Escalas no calendário** e em '
+        '**Gerar link**. Copie o link e cole no Google Agenda (no computador, '
+        'em **Outras agendas › Do URL**) ou no iPhone (**Ajustes › Calendário '
+        '› Contas › Adicionar Calendário Assinado**). As suas escalas e os '
+        'ensaios aparecem lá e se atualizam sozinhos.\n\n'
+        'Quem tiver o link vê as suas escalas. Se ele escapar, toque em '
+        '**Gerar outro link**: o antigo para de funcionar.',
+  ),
+  FaqEntry(
     question: 'Como ajusto o metrônomo?',
     answer: 'Na letra ou na cifra de uma música com BPM, o botão com o número, '
         'embaixo, liga e desliga o click; na página da música, tocar em '
@@ -94,7 +127,10 @@ const helpFaq = <FaqEntry>[
         'equipe. Se você está na escala desse dia, use **Surgiu um '
         'imprevisto** na própria escala.\n\n'
         'Para voltar a ficar disponível, toque no X ao lado do dia. Para mudar '
-        'o motivo, toque no próprio dia.\n\n'
+        'o motivo, toque no próprio dia. Não pode toda quarta? Marque uma e '
+        'toque em **Repetir toda quarta**.\n\n'
+        'Pode todos os dias do mês que vem? Toque em **Posso**, na mesma tela, '
+        'sem marcar nada: quem lidera fica sabendo que você já respondeu.\n\n'
         'Os líderes veem esses dias na hora de montar as escalas, e o motivo '
         'fica só com eles. Manter tudo atualizado evita que você seja '
         'escalado num dia em que não pode.',
@@ -283,7 +319,9 @@ const leaderHelpFaq = <FaqEntry>[
         'para montar com calma, e a equipe não vê nada pela metade. Quando '
         'estiver pronta, toque em **Publicar**, no pé da escala.\n\n'
         'Publicar avisa quem está escalado. As músicas podem vir depois. Para '
-        'mandar ao grupo, use **Compartilhar**, no topo da escala publicada.',
+        'mandar ao grupo, use **Compartilhar**, no topo da escala publicada.\n\n'
+        'Montou o mês inteiro? Na **Agenda**, em **Rascunhos**, toque em '
+        '**Publicar os … rascunhos** para publicar todos de uma vez.',
   ),
   FaqEntry(
     question: 'Alguém avisou que não pode. Como troco?',

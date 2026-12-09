@@ -33,6 +33,40 @@ class UnavailabilityRepository {
     });
   }
 
+  /// "Posso todos os dias" do mês (ou desfazer). Devolve o mês atualizado.
+  Future<AvailabilityMonth> setMonthAnswer(
+    String teamId, {
+    required DateTime month,
+    required bool allFree,
+  }) {
+    return _guard(() async {
+      final response = await _dio.put<Map<String, dynamic>>(
+        '/teams/$teamId/unavailabilities/me/month',
+        data: {'month': _toMonthKey(month), 'allFree': allFree},
+      );
+      return availabilityMonthFromJson(response.data!);
+    });
+  }
+
+  /// Quem já respondeu sobre o mês (só quem lidera). `answer` é `DAYS`,
+  /// `ALL_FREE` ou nulo.
+  Future<List<MonthAnswer>> monthAnswers(String teamId, DateTime month) {
+    return _guard(() async {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/teams/$teamId/unavailabilities/answers',
+        queryParameters: {'month': _toMonthKey(month)},
+      );
+      return [
+        for (final m in response.data!['members'] as List<dynamic>)
+          (
+            membershipId: (m as Map<String, dynamic>)['membershipId'] as String,
+            displayName: m['displayName'] as String,
+            answer: m['answer'] as String?,
+          ),
+      ];
+    });
+  }
+
   /// A equipe inteira num intervalo de dias. É o que alimenta o calendário do
   /// líder: ele precisa ver o mês antes de montar as escalas, e não descobrir
   /// a ausência ao abrir a escala de um domingo específico.
@@ -107,6 +141,12 @@ class UnavailabilityRepository {
   }
 }
 
+String _toMonthKey(DateTime month) =>
+    '${month.year}-${month.month.toString().padLeft(2, '0')}';
+
+/// Quem da equipe respondeu sobre o mês (`GET .../unavailabilities/answers`).
+typedef MonthAnswer = ({String membershipId, String displayName, String? answer});
+
 String _toDateKey(DateTime date) {
   final month = date.month.toString().padLeft(2, '0');
   final day = date.day.toString().padLeft(2, '0');
@@ -128,6 +168,14 @@ final myAvailabilityMonthProvider =
     FutureProvider.autoDispose.family<AvailabilityMonth, String>(
   (ref, teamId) =>
       ref.watch(unavailabilityRepositoryProvider).myNextMonth(teamId),
+);
+
+/// Quem já respondeu sobre o mês, para o "Quem não pode" de quem lidera.
+final teamMonthAnswersProvider =
+    FutureProvider.autoDispose.family<List<MonthAnswer>, TeamMonth>(
+  (ref, m) => ref
+      .watch(unavailabilityRepositoryProvider)
+      .monthAnswers(m.teamId, DateTime(m.year, m.month)),
 );
 
 /// Um mês civil de uma equipe. A chave é o mês, e não um intervalo livre:

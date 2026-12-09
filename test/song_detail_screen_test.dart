@@ -41,6 +41,13 @@ class _MusicasFake extends SongRepository {
 
   bool excluiu = false;
   bool? arquivou;
+  String? anotou;
+
+  @override
+  Future<String?> setMyNote(String teamId, String songId, String text) async {
+    anotou = text;
+    return text.isEmpty ? null : text;
+  }
 
   @override
   Future<void> remove(String teamId, String songId) async {
@@ -193,6 +200,42 @@ double _topo(WidgetTester tester, Finder finder) =>
 Finder _secao(String titulo) => find.widgetWithText(SectionHeader, titulo);
 
 void main() {
+  testWidgets('a anotação pessoal é de qualquer um, e só a pessoa vê',
+      (tester) async {
+    final musicas = _MusicasFake();
+    await _abrir(
+      tester,
+      song: Song.fromJson({'id': 's1', 'title': 'Cristo Venceu'}),
+      role: 'MEMBER',
+      musicas: musicas,
+    );
+
+    expect(find.text('Minha anotação'), findsOneWidget);
+    await tester.tap(find.text('Anotar algo para você'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '  capo 2  ');
+    await tester.tap(find.text('Salvar anotação'));
+    await tester.pumpAndSettle();
+    expect(musicas.anotou, 'capo 2');
+
+    // Já anotada: o texto aparece na linha e a folha oferece apagar. Árvore
+    // nova, senão o ProviderScope anterior guarda a música sem anotação.
+    await tester.pumpWidget(const SizedBox());
+    await _abrir(
+      tester,
+      song: Song.fromJson(
+        {'id': 's1', 'title': 'Cristo Venceu', 'myNote': 'capo 2'},
+      ),
+      role: 'MEMBER',
+      musicas: musicas,
+    );
+    await tester.tap(find.text('capo 2'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apagar anotação'));
+    await tester.pumpAndSettle();
+    expect(musicas.anotou, '');
+  });
+
   testWidgets('a ordem da leitura: nome e temas, preparação, detalhes e uso',
       (tester) async {
     await _abrir(

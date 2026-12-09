@@ -12,9 +12,12 @@ import '../../../core/responsive/app_breakpoints.dart';
 import '../../../core/storage/read_cache.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_status_colors.dart';
+import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
 import '../../../shared/widgets/app_content_width.dart';
+import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/cache_stamp_banner.dart';
@@ -154,6 +157,50 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         _upcomingCount = 6;
       });
 
+  bool _publishingDrafts = false;
+
+  /// "Publicar os 4 rascunhos de janeiro": quem monta o mês de uma vez (o
+  /// copiloto, "Copiar de") publicava escala por escala. Uma por vez, como o
+  /// botão da escala faz, para cada uma passar pela mesma conferência; a que
+  /// a API recusa (sem ninguém escalado) fica como rascunho e é dita no fim.
+  Future<void> _publishDrafts(
+    String teamId,
+    DateTime month,
+    List<Event> drafts,
+  ) async {
+    final name = DateFormat('MMMM', 'pt_BR').format(month);
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Publicar ${drafts.length} rascunhos de $name?',
+      message: 'A equipe passa a ver estas escalas, e cada pessoa recebe um '
+          'aviso por escala em que está.',
+      confirmLabel: 'Publicar ${drafts.length} escalas',
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _publishingDrafts = true);
+    final repository = ref.read(eventRepositoryProvider);
+    final skipped = <String>[];
+    for (final event in drafts) {
+      try {
+        await repository.publish(event.id);
+      } on ApiException {
+        skipped.add(formatEventDayMonth(event.startsAt, event.timezone));
+      }
+    }
+    invalidateAgendaSchedules(ref, teamId);
+    if (!mounted) return;
+    setState(() => _publishingDrafts = false);
+    final published = drafts.length - skipped.length;
+    showAppSnackBar(
+      context,
+      skipped.isEmpty
+          ? '$published escalas publicadas para a equipe.'
+          : '$published publicadas. Continua${skipped.length == 1 ? '' : 'm'} '
+              'como rascunho, sem ninguém escalado: ${skipped.join(', ')}.',
+      tone: skipped.isEmpty ? AppTone.success : AppTone.warning,
+    );
+  }
+
   Future<void> _refresh(String teamId, DateTime month) async {
     ref.invalidate(agendaNowProvider);
     invalidateAgendaSchedules(ref, teamId);
@@ -208,6 +255,12 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     final month = _month!;
     final monthAsync = ref.watch(agendaMonthProvider((teamId, month)));
     final monthEvents = monthAsync.valueOrNull?.data ?? const <Event>[];
+    // Os rascunhos que ainda vão acontecer: os de dias passados ficam de fora
+    // de "publicar todos", que avisaria a equipe de um culto que já foi.
+    final monthDrafts = [
+      for (final event in monthEvents)
+        if (event.isDraft && !event.startsAt.isBefore(today)) event,
+    ];
     final seenIds = <String>{};
     final events = <Event>[
       for (final event in monthEvents)
@@ -394,6 +447,23 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
             },
           ),
         ),
+        if (_filter.isDrafts && team.canManage && monthDrafts.length > 1)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              style: AppButtonStyles.compactText,
+              onPressed: _publishingDrafts
+                  ? null
+                  : () => _publishDrafts(teamId, month, monthDrafts),
+              icon: const Icon(AppIcons.paperPlaneRight, size: 18),
+              label: Text(
+                _publishingDrafts
+                    ? 'Publicando…'
+                    : 'Publicar os ${monthDrafts.length} rascunhos de '
+                        '${DateFormat('MMMM', 'pt_BR').format(month)}',
+              ),
+            ),
+          ),
         // Mês que a consulta não cobre inteiro fica calado: dizer "pode ter
         // escalas fora do período disponível" era expor o limite da API a
         // quem só queria ver o mês. O vazio só é afirmado quando é verdade.

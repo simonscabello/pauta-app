@@ -7,6 +7,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/form_scaffold.dart';
@@ -149,20 +150,27 @@ class _TeamSettingsScreenState extends ConsumerState<TeamSettingsScreen>
         ),
         if (value != null) ...[
           const SizedBox(height: AppSpacing.xxl),
-          Material(
-            type: MaterialType.transparency,
-            child: SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              secondary: const Icon(AppIcons.robot),
-              title: const Text('Assistentes de IA'),
-              subtitle: const Text(
-                'Cada integrante pode consultar a equipe pelo Claude, ChatGPT '
-                'e outros assistentes, vendo só o que já vê no app. '
-                'Desligado, a equipe some deles para todos.',
+          // A linha de grupo com o interruptor, como a biometria no Perfil: no
+          // cartão ela não parece um campo a mais do "Salvar" de cima.
+          AppGroup(
+            title: 'Permissões',
+            children: [
+              AppGroupRow(
+                icon: AppIcons.robot,
+                title: 'Assistentes de IA',
+                subtitle: 'Cada integrante pode consultar a equipe pelo '
+                    'Claude, ChatGPT e outros assistentes, vendo só o que já '
+                    'vê no app. Desligado, a equipe some deles para todos.',
+                showChevron: false,
+                onTap: _savingAi
+                    ? null
+                    : () => _toggleAi(!value.aiAssistantsEnabled),
+                trailing: Switch(
+                  value: value.aiAssistantsEnabled,
+                  onChanged: _savingAi ? null : _toggleAi,
+                ),
               ),
-              value: value.aiAssistantsEnabled,
-              onChanged: _savingAi ? null : _toggleAi,
-            ),
+            ],
           ),
         ],
       ],

@@ -625,7 +625,7 @@ class _HomeBody extends ConsumerWidget {
     return HomeShortcutTile(
       icon: AppIcons.warningCircle,
       title: 'Avisos',
-      tone: notices.isEmpty ? ShortcutTone.neutral : ShortcutTone.action,
+      tone: notices.isEmpty ? ShortcutTone.primary : ShortcutTone.action,
       subtitle: switch (notices.length) {
         0 => 'Nada pendente',
         1 => firstTitle,

@@ -7,6 +7,33 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.65.0 — 09/12/2026
+
+### Novidades
+- Na Agenda, "Publicar os rascunhos de dezembro" publica o mês de uma vez. O
+  que ainda não tem ninguém escalado continua rascunho, e o aviso diz quais.
+- "Copiar letras" na escala: as letras do culto, na ordem, para a projeção.
+- No leitor, um pedal Bluetooth ou o teclado viram a página, e o capotraste
+  fica guardado por pessoa e por música ("Capo 4 · soa B").
+- Minha anotação: uma nota na música que só você vê.
+- Ao escolher o tom de uma música da escala, o tom em que quem ministra
+  cantou da última vez, com "Usar".
+- "Pode todos os dias de janeiro?" em Minha disponibilidade, e quem lidera vê
+  quem já respondeu em Quem não pode.
+- "Repetir toda quarta" no seletor de datas.
+- Escalas no calendário (Perfil › Ferramentas): um link que o Google Agenda e
+  o iPhone assinam, e que se atualiza sozinho.
+
+### Melhorias
+- O Início tem uma entrada só para criar escala, em vez de três.
+- Convites mostra o avatar de cada pessoa.
+- Ministrante usa o mesmo sinal das funções: lápis quando há alguém, "+"
+  quando falta.
+- Minha disponibilidade sem dia marcado diz "Disponível em todos os dias".
+- O dia do ensaio, a data da sugestão e a do evento da equipe abrem a grade
+  mensal do app.
+- No arquivo de músicas, o filtro de temas fica na barra.
+
 ## 0.64.0 — 08/12/2026
 
 ### Novidades

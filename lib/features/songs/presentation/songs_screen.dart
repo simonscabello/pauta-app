@@ -148,6 +148,16 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
         title: Text(widget.archived ? 'Arquivadas' : 'Repertório'),
         actions: [
           if (principal?.headerAction(context) case final acao?) acao,
+          // No arquivo não há abas: o filtro de temas sobe para a barra em vez
+          // de ocupar sozinho uma faixa inteira.
+          if (widget.archived)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
+              child: SongThemeFilterButton(
+                selected: _themes,
+                onChanged: (themes) => setState(() => _themes = themes),
+              ),
+            ),
           // Para quem lidera, sugerir é raro (quem lidera cadastra): vai para
           // o ⋮, junto do arquivo e dos relatórios, e a barra fica só com o
           // título. "Uso" e "Análise" são abas da mesma tela: uma entrada só.
@@ -226,16 +236,16 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
               // filtro de temas virou um botão com a contagem ao lado das abas,
               // e a faixa só aparece quando há tema escolhido, para dizer qual
               // e deixar tirar.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.screenPadding,
-                  0,
-                  AppSpacing.screenPadding - AppSpacing.sm,
-                  0,
-                ),
-                child: Row(
-                  children: [
-                    if (!widget.archived)
+              if (!widget.archived)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.screenPadding,
+                    0,
+                    AppSpacing.screenPadding - AppSpacing.sm,
+                    0,
+                  ),
+                  child: Row(
+                    children: [
                       Flexible(
                         child: AppChoiceBar<SongFilter>(
                           value: _filter,
@@ -265,17 +275,15 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
                             ),
                           ],
                         ),
-                      )
-                    else
-                      const Spacer(),
-                    const SizedBox(width: AppSpacing.sm),
-                    SongThemeFilterButton(
-                      selected: _themes,
-                      onChanged: (themes) => setState(() => _themes = themes),
-                    ),
-                  ],
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      SongThemeFilterButton(
+                        selected: _themes,
+                        onChanged: (themes) => setState(() => _themes = themes),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               if (_themes.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.sm),
                 SongThemeFilterBar(

@@ -164,9 +164,21 @@ void main() {
           month: DateTime(2027, 1),
           markedDays: [for (final d in marked) DateTime(2027, 1, d)],
           publishedDays: [for (final d in published) DateTime(2027, 1, d)],
+          allFree: false,
         );
     expect(availabilityShortcut(m([], [])),
         (subtitle: 'Algum dia em janeiro que você não pode?', invite: true),);
+    // "Posso todos os dias" já respondeu: sem convite.
+    final livre = (
+      month: DateTime(2027, 1),
+      markedDays: const <DateTime>[],
+      publishedDays: const <DateTime>[],
+      allFree: true,
+    );
+    expect(
+      availabilityShortcut(livre),
+      (subtitle: 'Janeiro: posso todos os dias', invite: false),
+    );
     expect(availabilityShortcut(m([10, 24], [3])).subtitle,
         'Janeiro avisado · 10 e 24',);
     expect(availabilityShortcut(m([3, 10, 17, 24], [])).subtitle,

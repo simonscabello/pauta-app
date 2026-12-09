@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/app_date_picker.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_states.dart';
@@ -188,14 +189,13 @@ class _SuggestSongSheetState extends ConsumerState<SuggestSongSheet> {
 
   Future<void> _pickDate() async {
     final hoje = DateTime.now();
-    final escolhida = await showDatePicker(
+    final escolhida = await showAppDatePicker(
       context: context,
       initialDate: _date ?? _proximoDomingo(hoje),
       // Sem passado: o servidor recusa, e oferecer o que vai ser recusado é
       // caminho para erro.
       firstDate: DateTime(hoje.year, hoje.month, hoje.day),
-      lastDate: DateTime(hoje.year + 1, hoje.month, hoje.day),
-      helpText: 'Para qual domingo?',
+      title: 'Para qual domingo?',
     );
     if (escolhida != null && mounted) setState(() => _date = escolhida);
   }

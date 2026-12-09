@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../onboarding/domain/member_tour.dart';
-import '../../onboarding/presentation/tour_target.dart';
 import '../../../core/config/feature_flags.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
+import '../../onboarding/domain/member_tour.dart';
+import '../../onboarding/presentation/tour_target.dart';
 import '../../../shared/widgets/app_avatar.dart';
 import '../../../shared/widgets/app_badge.dart';
 import '../../../shared/widgets/app_bottom_action_bar.dart';
@@ -18,32 +20,34 @@ import '../../../shared/widgets/app_detail_header.dart';
 import '../../../shared/widgets/app_fact_list.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_group.dart';
-import '../../event_reviews/data/event_review_repository.dart';
 import '../../../shared/widgets/app_menu_item.dart';
 import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/app_options_sheet.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/cache_stamp_banner.dart';
+import '../../../shared/widgets/copy_with_feedback.dart';
 import '../../../shared/widgets/open_link.dart';
 import '../../../shared/widgets/position_icon.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/share_action.dart';
 import '../../../shared/widgets/unavailable_badge.dart';
 import '../../../shared/widgets/you_highlight.dart';
+import '../../event_reviews/data/event_review_repository.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../songs/data/song_repository.dart';
 import '../../songs/presentation/lyrics_reader.dart';
 import '../application/attendance_queue.dart';
 import '../application/played_songs.dart';
 import '../data/agenda_provider.dart';
 import '../data/event_repository.dart';
+import '../../team/domain/position_visuals.dart';
 import '../domain/event_datetime.dart';
 import '../domain/event_models.dart';
 import '../domain/listen_playlist.dart';
 import '../domain/schedule_share_text.dart';
+import '../domain/service_lyrics_text.dart';
 import '../domain/setlist_duration.dart';
-import '../../../core/responsive/adaptive_dialog.dart';
-import '../../../core/theme/app_icons.dart';
 import '../../suggestions/presentation/suggest_song_sheet.dart';
 import '../../unavailability/domain/unavailability_models.dart';
 import 'attendance_notice.dart';
@@ -752,7 +756,9 @@ class _EventHeader extends ConsumerWidget {
             ),
             if (youPositions.isNotEmpty)
               AppFact(
-                icon: AppIcons.starFill,
+                // O ícone da função, como no cartão da Início; a estrela não
+                // dizia nada que o destaque já não diga.
+                icon: PositionVisuals.lineIcon(youPositions.first),
                 label: 'Sua função',
                 value: youPositions.join(' · '),
                 highlight: true,
@@ -989,10 +995,13 @@ class _PresenceBandState extends ConsumerState<_PresenceBand> {
           action: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              FilledButton.tonal(
+              // Cheio: é a resposta esperada. O tonal sumia no fundo do aviso,
+              // e o imprevisto, com caixa, parecia o botão principal.
+              FilledButton.icon(
                 style: AppButtonStyles.compact,
                 onPressed: onTap == null ? null : () => onTap(true),
-                child: const Text('Confirmo'),
+                icon: const Icon(AppIcons.check, size: 18),
+                label: const Text('Confirmo'),
               ),
               const SizedBox(height: AppSpacing.xs),
               TextButton(
@@ -1787,9 +1796,9 @@ class _SongsSection extends StatelessWidget {
           title: event.songs.isEmpty
               ? 'Músicas'
               : 'Músicas (${event.songs.length})',
-          // No modo "na hora" a linha de apoio é o recado principal da seção:
-          // é ela que impede a lista vazia de ser lida como escala pela metade.
-          subtitle: event.isRepertoireOnTheFly
+          // No modo "na hora" a linha de apoio impede a lista de ser lida
+          // como escala pela metade. Vazia, quem diz isso é o quadro abaixo.
+          subtitle: event.isRepertoireOnTheFly && event.songs.isNotEmpty
               ? 'Repertório definido na hora, no culto.'
               : null,
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -1993,34 +2002,39 @@ class _ServiceSongsSection extends StatelessWidget {
               serviceSongs: songs,
             ),
         // Modo culto: o leitor com a cifra, da primeira música que falta
-        // tocar em diante. É o mesmo leitor de tocar numa música; o botão só
-        // poupa escolher por onde começar.
+        // tocar em diante. "Copiar letras" junta as letras do culto, na
+        // ordem, para quem opera a projeção.
         if (songs.isNotEmpty)
-          Consumer(
-            builder: (context, ref, _) {
-              final played = ref.watch(playedSongsProvider.notifier);
-              ref.watch(playedSongsProvider);
-              final next = songs.indexWhere((s) => !played.isPlayed(eventId, s));
-              return Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  style: AppButtonStyles.compactText,
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => EventLyricsScreen(
-                        teamId: teamId,
-                        eventId: eventId,
-                        songs: songs,
-                        initialIndex: next < 0 ? 0 : next,
-                        chordMode: true,
+          Wrap(
+            spacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Consumer(
+                builder: (context, ref, _) {
+                  final played = ref.watch(playedSongsProvider.notifier);
+                  ref.watch(playedSongsProvider);
+                  final next =
+                      songs.indexWhere((s) => !played.isPlayed(eventId, s));
+                  return TextButton.icon(
+                    style: AppButtonStyles.compactText,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => EventLyricsScreen(
+                          teamId: teamId,
+                          eventId: eventId,
+                          songs: songs,
+                          initialIndex: next < 0 ? 0 : next,
+                          chordMode: true,
+                        ),
                       ),
                     ),
-                  ),
-                  icon: const Icon(AppIcons.playCircle, size: 18),
-                  label: Text(next > 0 ? 'Continuar o culto' : 'Modo culto'),
-                ),
-              );
-            },
+                    icon: const Icon(AppIcons.playCircle, size: 18),
+                    label: Text(next > 0 ? 'Continuar o culto' : 'Modo culto'),
+                  );
+                },
+              ),
+              _CopyServiceLyricsButton(teamId: teamId, songs: songs),
+            ],
           ),
         if (setlistDurationLabel(songs) case final total?)
           Padding(
@@ -2033,6 +2047,79 @@ class _ServiceSongsSection extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _CopyServiceLyricsButton extends ConsumerStatefulWidget {
+  const _CopyServiceLyricsButton({
+    required this.teamId,
+    required this.songs,
+  });
+
+  final String teamId;
+  final List<EventSong> songs;
+
+  @override
+  ConsumerState<_CopyServiceLyricsButton> createState() =>
+      _CopyServiceLyricsButtonState();
+}
+
+class _CopyServiceLyricsButtonState
+    extends ConsumerState<_CopyServiceLyricsButton> {
+  bool _loading = false;
+
+  Future<void> _copyLyrics() async {
+    setState(() => _loading = true);
+    try {
+      final songsWithLyrics = <({String title, String? lyrics})>[];
+      for (final song in widget.songs) {
+        final cached = await ref.read(
+          songProvider((teamId: widget.teamId, songId: song.songId)).future,
+        );
+        if (!mounted) return;
+        songsWithLyrics.add((title: song.title, lyrics: cached.data.lyrics));
+      }
+
+      if (!mounted) return;
+      final text = buildServiceLyricsText(songsWithLyrics);
+      if (text == null) {
+        showAppSnackBar(
+          context,
+          'Nenhuma música deste culto tem letra no Pauta.',
+        );
+        return;
+      }
+
+      await copyWithFeedback(context, text, message: 'Letras copiadas.');
+    } on ApiException catch (error) {
+      if (mounted) showAppSnackBar(context, error.message, tone: AppTone.danger);
+    } catch (_) {
+      if (mounted) {
+        showAppSnackBar(
+          context,
+          'Não foi possível buscar as letras deste culto.',
+          tone: AppTone.danger,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      style: AppButtonStyles.compactText,
+      onPressed: _loading ? null : _copyLyrics,
+      icon: _loading
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(AppIcons.copy, size: 18),
+      label: Text(_loading ? 'Buscando letras…' : 'Copiar letras'),
     );
   }
 }

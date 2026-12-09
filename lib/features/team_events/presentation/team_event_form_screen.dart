@@ -7,6 +7,7 @@ import '../../../core/date/civil_date.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/app_date_picker.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_picker_field.dart';
 import '../../../shared/widgets/app_submit_button.dart';
@@ -110,14 +111,14 @@ class _TeamEventFormScreenState extends ConsumerState<TeamEventFormScreen>
   }
 
   Future<void> _escolherData() async {
-    final escolhida = await showDatePicker(
+    final agora = DateTime.now();
+    final hoje = DateTime(agora.year, agora.month, agora.day);
+    final escolhida = await showAppDatePicker(
       context: context,
       initialDate: _date,
-      // Um ano para trás porque corrigir um evento passado é legítimo; três
-      // para a frente porque ninguém marca churrasco em 2031.
-      firstDate: DateTime(_date.year - 1),
-      lastDate: DateTime(DateTime.now().year + 3, 12, 31),
-      helpText: 'Data do evento',
+      // Corrigir um evento que já passou é legítimo: a grade começa nele.
+      firstDate: _date.isBefore(hoje) ? _date : hoje,
+      title: 'Data do evento',
     );
     if (escolhida != null && mounted) setState(() => _date = escolhida);
   }

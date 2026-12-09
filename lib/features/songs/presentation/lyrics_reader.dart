@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -11,6 +12,7 @@ import '../../../core/metronome/metronome.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_content_width.dart';
@@ -29,6 +31,7 @@ import '../domain/song_models.dart';
 import 'chord_versions.dart';
 import 'click_button.dart';
 import 'reader_appearance.dart';
+import 'reader_capo.dart';
 import '../../../shared/widgets/open_link.dart';
 
 /// O tamanho da letra no modo leitura, guardado no aparelho.
@@ -128,6 +131,7 @@ final lyricsScrollSpeedProvider =
 /// parou no fim, recomeça do topo na música seguinte ([restartKey]).
 class _AutoScrollList extends ConsumerStatefulWidget {
   const _AutoScrollList({
+    super.key,
     required this.restartKey,
     required this.children,
     this.navigation,
@@ -152,7 +156,45 @@ class _AutoScrollListState extends ConsumerState<_AutoScrollList>
   Duration _last = Duration.zero;
   bool _ended = false;
 
+  static const _pageDuration = Duration(milliseconds: 250);
+  static const _pageFraction = 0.8;
+
   bool get _playing => _ticker.isActive;
+
+  void pageDown({VoidCallback? onEnd}) {
+    if (!_scroll.hasClients) return;
+    _stop();
+    final position = _scroll.position;
+    if (position.pixels >= position.maxScrollExtent - 1.0) {
+      onEnd?.call();
+      return;
+    }
+    final target = math.min(
+      position.pixels + position.viewportDimension * _pageFraction,
+      position.maxScrollExtent,
+    );
+    _scroll.animateTo(
+      target,
+      duration: _pageDuration,
+      curve: AppMotion.standard,
+    );
+  }
+
+  void pageUp() {
+    if (!_scroll.hasClients) return;
+    _stop();
+    final position = _scroll.position;
+    if (position.pixels <= position.minScrollExtent + 1.0) return;
+    final target = math.max(
+      position.pixels - position.viewportDimension * _pageFraction,
+      position.minScrollExtent,
+    );
+    _scroll.animateTo(
+      target,
+      duration: _pageDuration,
+      curve: AppMotion.standard,
+    );
+  }
 
   void _start() {
     _ended = false;
@@ -369,20 +411,19 @@ String? _readerTarget(String? initialKey, String? writtenKey, int? steps) {
 
 /// Uma barra só: o tom (na cifra), a aparência e o site. O tom e o A−/A+
 /// tinham uma segunda barra embaixo desta; o tamanho da letra, que se acerta
-/// uma vez e fica guardado, foi para a folha de aparência.
+/// uma vez e fica guardado, foi para a folha de aparência. O capotraste mora
+/// no próprio tom: tocar nele abre a folha ([_KeyStepper]).
 AppBar _readerAppBar(
   BuildContext context, {
   required String title,
-  required bool chordMode,
   required String? url,
-  required String? currentKey,
-  required ValueChanged<int>? onStep,
+  Widget? keyControl,
   VoidCallback? onMetronome,
 }) {
   return AppBar(
     title: Text(title),
     actions: [
-      if (chordMode) _KeyStepper(currentKey: currentKey, onStep: onStep),
+      if (keyControl != null) keyControl,
       if (onMetronome != null) _MetronomeAction(onPressed: onMetronome),
       IconButton(
         tooltip: 'Aparência da leitura',
@@ -423,13 +464,31 @@ class _MetronomeAction extends ConsumerWidget {
 }
 
 class _KeyStepper extends StatelessWidget {
-  const _KeyStepper({required this.currentKey, required this.onStep});
+  const _KeyStepper({
+    required this.currentKey,
+    this.capo = 0,
+    required this.onStep,
+    this.onCapo,
+  });
 
   final String? currentKey;
+  final int capo;
   final ValueChanged<int>? onStep;
+
+  /// Tocar no tom abre o capotraste.
+  final VoidCallback? onCapo;
 
   @override
   Widget build(BuildContext context) {
+    final hasCapo = capo > 0 && currentKey != null;
+    final theme = Theme.of(context);
+    final spoken = currentKey == null
+        ? 'Tom desconhecido'
+        : hasCapo
+            ? 'Capotraste na $capoª casa, soa '
+                '${musicalKeySpokenLabel(currentKey!)}'
+            : musicalKeySpokenLabel(currentKey!);
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -439,18 +498,48 @@ class _KeyStepper extends StatelessWidget {
           icon: const Icon(AppIcons.minus),
           onPressed: onStep == null ? null : () => onStep!(-1),
         ),
-        ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 28),
-          child: Text(
-            currentKey ?? '—',
-            textAlign: TextAlign.center,
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(fontWeight: FontWeight.bold),
-            semanticsLabel: currentKey == null
-                ? 'Tom desconhecido'
-                : musicalKeySpokenLabel(currentKey!),
+        // Com capo, duas linhas curtas na própria barra: "Capo 4" e o tom
+        // que soa. Uma linha só ("Capo 4 · soa B") não cabia ao lado do
+        // título num celular.
+        Tooltip(
+          message: 'Capotraste',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: onCapo,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: 28,
+                minHeight: AppSpacing.touchTarget,
+              ),
+              child: Semantics(
+                button: onCapo != null,
+                label: spoken,
+                excludeSemantics: true,
+                child: Center(
+                  child: hasCapo
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Capo $capo',
+                              style: theme.textTheme.labelSmall,
+                            ),
+                            Text(
+                              'soa $currentKey',
+                              style: theme.textTheme.labelMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        )
+                      : Text(
+                          currentKey ?? '—',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                ),
+              ),
+            ),
           ),
         ),
         IconButton(
@@ -467,8 +556,14 @@ class _KeyStepper extends StatelessWidget {
 /// O título da música e uma linha de detalhes, no lugar do título grande com
 /// divisória: o leitor é para tocar, e o que importa é a primeira estrofe
 /// aparecer sem rolar.
-List<Widget> _readerHeader(BuildContext context, String title, String details) {
+List<Widget> _readerHeader(
+  BuildContext context,
+  String title,
+  String details, {
+  String? myNote,
+}) {
   final theme = Theme.of(context);
+  final note = myNote?.trim() ?? '';
   return [
     Text(
       title,
@@ -481,6 +576,33 @@ List<Widget> _readerHeader(BuildContext context, String title, String details) {
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
+    // A anotação pessoal (página da música › Minha anotação), em cobalto:
+    // é sobre você, como o resto do app marca.
+    if (note.isNotEmpty) ...[
+      const SizedBox(height: AppSpacing.xs),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(
+              AppIcons.notePencil,
+              size: 16,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              note,
+              semanticsLabel: 'Minha anotação: $note',
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: theme.colorScheme.primary),
+            ),
+          ),
+        ],
+      ),
+    ],
     const SizedBox(height: AppSpacing.md),
   ];
 }
@@ -541,6 +663,107 @@ class _ReaderThemed extends ConsumerWidget {
     // "Do app": o leitor fica com o fundo de sempre; só os acordes mudam.
     if (chosen == null) return child;
     return Theme(data: readerTheme(chosen), child: child);
+  }
+}
+
+enum _ReaderKeyAction {
+  pageDown,
+  scrollDown,
+  pageUp,
+  nextSong,
+  previousSong,
+}
+
+class _ReaderKeyIntent extends Intent {
+  const _ReaderKeyIntent(this.action);
+
+  final _ReaderKeyAction action;
+}
+
+/// Evita comer setas e espaço quando um campo editável está focado; o
+/// `SelectableText` da letra é só leitura e segue respondendo ao pedal.
+bool _isEditableTextFocused() {
+  final context = FocusManager.instance.primaryFocus?.context;
+  if (context == null) return false;
+  final editable = context.widget is EditableText
+      ? context.widget as EditableText
+      : context.findAncestorWidgetOfExactType<EditableText>();
+  return editable != null && !editable.readOnly;
+}
+
+class _ReaderKeyCallbackAction extends Action<_ReaderKeyIntent> {
+  _ReaderKeyCallbackAction(this._handler);
+
+  final VoidCallback? Function(_ReaderKeyAction action) _handler;
+
+  @override
+  bool isEnabled(_ReaderKeyIntent intent) =>
+      !_isEditableTextFocused() && _handler(intent.action) != null;
+
+  @override
+  Object? invoke(_ReaderKeyIntent intent) {
+    _handler(intent.action)?.call();
+    return null;
+  }
+}
+
+/// Pedal Bluetooth (AirTurn, PageFlip) e teclado no leitor.
+class _ReaderShortcuts extends StatelessWidget {
+  const _ReaderShortcuts({
+    required this.onPageDown,
+    required this.onScrollDown,
+    required this.onPageUp,
+    this.onNextSong,
+    this.onPreviousSong,
+    required this.child,
+  });
+
+  final VoidCallback onPageDown;
+  final VoidCallback onScrollDown;
+  final VoidCallback onPageUp;
+  final VoidCallback? onNextSong;
+  final VoidCallback? onPreviousSong;
+  final Widget child;
+
+  static const _shortcuts = <ShortcutActivator, Intent>{
+    SingleActivator(LogicalKeyboardKey.pageDown):
+        _ReaderKeyIntent(_ReaderKeyAction.pageDown),
+    SingleActivator(LogicalKeyboardKey.arrowDown):
+        _ReaderKeyIntent(_ReaderKeyAction.scrollDown),
+    SingleActivator(LogicalKeyboardKey.space):
+        _ReaderKeyIntent(_ReaderKeyAction.scrollDown),
+    SingleActivator(LogicalKeyboardKey.pageUp):
+        _ReaderKeyIntent(_ReaderKeyAction.pageUp),
+    SingleActivator(LogicalKeyboardKey.arrowUp):
+        _ReaderKeyIntent(_ReaderKeyAction.pageUp),
+    SingleActivator(LogicalKeyboardKey.arrowRight, includeRepeats: false):
+        _ReaderKeyIntent(_ReaderKeyAction.nextSong),
+    SingleActivator(LogicalKeyboardKey.arrowLeft, includeRepeats: false):
+        _ReaderKeyIntent(_ReaderKeyAction.previousSong),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Shortcuts(
+      shortcuts: _shortcuts,
+      child: Actions(
+        actions: <Type, Action<Intent>>{
+          _ReaderKeyIntent: _ReaderKeyCallbackAction(
+            (action) => switch (action) {
+              _ReaderKeyAction.pageDown => onPageDown,
+              _ReaderKeyAction.scrollDown => onScrollDown,
+              _ReaderKeyAction.pageUp => onPageUp,
+              _ReaderKeyAction.nextSong => onNextSong,
+              _ReaderKeyAction.previousSong => onPreviousSong,
+            },
+          ),
+        },
+        child: Focus(
+          autofocus: true,
+          child: child,
+        ),
+      ),
+    );
   }
 }
 
@@ -779,6 +1002,7 @@ class EventLyricsScreen extends ConsumerStatefulWidget {
 }
 
 class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
+  final _listKey = GlobalKey<_AutoScrollListState>();
   int? _steps;
   Timer? _poll;
   bool _checking = false;
@@ -978,6 +1202,14 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
     final sourceKey =
         normalizeMusicalKey(version?.chordsKey ?? song?.chordsKey);
     final target = _readerTarget(atualKey, sourceKey, _steps);
+    final capo = ref.watch(songCapoProvider(atual.songId));
+    final currentKey = sourceKey == null ? null : target ?? sourceKey;
+    final displayTarget = capoTargetKey(
+      target: target,
+      sourceKey: sourceKey,
+      capo: capo,
+    );
+    final canTranspose = sourceKey != null && song!.hasChords;
     // Papel da equipe DA ESCALA, não da equipe ativa (armadilha 10).
     final leadsTeam = ref
             .watch(authControllerProvider)
@@ -1008,193 +1240,230 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
       if (atual.momentText != null) atual.momentText!,
     ].join(' · ');
 
-    return Scaffold(
-      appBar: _readerAppBar(
-        context,
-        title: title,
-        chordMode: widget.chordMode,
-        url: widget.chordMode
-            ? (song?.hasChords == false
-                ? null
-                : song?.chordsUrl ?? atual.chordsUrl)
-            : atual.lyricsUrl,
-        currentKey: sourceKey == null ? null : target ?? sourceKey,
-        onStep: sourceKey != null && song!.hasChords
-            ? (step) => setState(() => _steps = (_steps ?? 0) + step)
-            : null,
-        onMetronome: tempoBpm == null
-            ? null
-            : () => showMetronomeSheet(
-                  context,
-                  songId: atual.songId,
-                  title: atual.title,
-                  bpm: tempoBpm,
-                  timeSignature: meter,
-                  saveTeamId: leadsTeam ? widget.teamId : null,
-                ),
+    return _ReaderShortcuts(
+      onPageDown: () => _listKey.currentState?.pageDown(
+        onEnd: proxima == null ? null : () => _move(1),
       ),
-      body: SafeArea(
-        top: false,
-        child: AppContentWidth.reading(
-          child: Column(
-            children: [
-              if (cachedAt != null) CacheStampBanner(cachedAt: cachedAt),
-              if (offerKey != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    AppSpacing.xs,
-                    AppSpacing.md,
-                    0,
+      onScrollDown: () => _listKey.currentState?.pageDown(),
+      onPageUp: () => _listKey.currentState?.pageUp(),
+      onNextSong: proxima == null ? null : () => _move(1),
+      onPreviousSong: anterior == null ? null : () => _move(-1),
+      child: Scaffold(
+        appBar: _readerAppBar(
+          context,
+          keyControl: widget.chordMode
+              ? _KeyStepper(
+                  currentKey: currentKey,
+                  capo: capo,
+                  onStep: canTranspose
+                      ? (step) => setState(() => _steps = (_steps ?? 0) + step)
+                      : null,
+                  onCapo: canTranspose
+                      ? () async {
+                          final songId = atual.songId;
+                          final picked = await showCapoSheet(
+                            context,
+                            selected: capo,
+                            soundingKey: currentKey,
+                          );
+                          if (picked != null && mounted) {
+                            await ref
+                                .read(songCapoProvider(songId).notifier)
+                                .setFret(picked);
+                          }
+                        }
+                      : null,
+                )
+              : null,
+          title: title,
+          url: widget.chordMode
+              ? (song?.hasChords == false
+                  ? null
+                  : song?.chordsUrl ?? atual.chordsUrl)
+              : atual.lyricsUrl,
+          onMetronome: tempoBpm == null
+              ? null
+              : () => showMetronomeSheet(
+                    context,
+                    songId: atual.songId,
+                    title: atual.title,
+                    bpm: tempoBpm,
+                    timeSignature: meter,
+                    saveTeamId: leadsTeam ? widget.teamId : null,
                   ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    heightFactor: 1,
-                    child: TextButton.icon(
-                      onPressed:
-                          _savingKey ? null : () => _useForAll(atual, offerKey),
-                      icon: const Icon(AppIcons.usersThree),
-                      label: Text('Usar $offerKey para todos'),
+        ),
+        body: SafeArea(
+          top: false,
+          child: AppContentWidth.reading(
+            child: Column(
+              children: [
+                if (cachedAt != null) CacheStampBanner(cachedAt: cachedAt),
+                if (offerKey != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.xs,
+                      AppSpacing.md,
+                      0,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      heightFactor: 1,
+                      child: TextButton.icon(
+                        onPressed: _savingKey
+                            ? null
+                            : () => _useForAll(atual, offerKey),
+                        icon: const Icon(AppIcons.usersThree),
+                        label: Text('Usar $offerKey para todos'),
+                      ),
                     ),
                   ),
-                ),
-              if (offerVersion)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    AppSpacing.xs,
-                    AppSpacing.md,
-                    0,
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    heightFactor: 1,
-                    child: TextButton.icon(
-                      onPressed: _savingKey
-                          ? null
-                          : () => _useVersionForAll(atual, version?.id),
-                      icon: const Icon(AppIcons.usersThree),
-                      label: Text(
-                        version == null
-                            ? 'Usar a original para todos'
-                            : 'Usar "${version.name}" para todos',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                if (offerVersion)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.xs,
+                      AppSpacing.md,
+                      0,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      heightFactor: 1,
+                      child: TextButton.icon(
+                        onPressed: _savingKey
+                            ? null
+                            : () => _useVersionForAll(atual, version?.id),
+                        icon: const Icon(AppIcons.usersThree),
+                        label: Text(
+                          version == null
+                              ? 'Usar a original para todos'
+                              : 'Usar "${version.name}" para todos',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              Expanded(
-                child: _AutoScrollList(
-                  restartKey: atual.songId,
-                  navigation: navigation,
-                  click: tempoBpm == null
-                      ? null
-                      : ClickButton(
-                          key: ValueKey(_slot(atual)),
-                          songId: atual.songId,
-                          bpm: tempoBpm,
-                          timeSignature: meter,
-                        ),
-                  children: [
-                    ..._readerHeader(context, atual.title, detalhes),
-                    if (atual.note?.isNotEmpty ?? false) ...[
-                      Text(
-                        atual.note!,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                Expanded(
+                  child: _AutoScrollList(
+                    key: _listKey,
+                    restartKey: '$_index:${atual.songId}',
+                    navigation: navigation,
+                    click: tempoBpm == null
+                        ? null
+                        : ClickButton(
+                            key: ValueKey(_slot(atual)),
+                            songId: atual.songId,
+                            bpm: tempoBpm,
+                            timeSignature: meter,
+                          ),
+                    children: [
+                      ..._readerHeader(
+                        context,
+                        atual.title,
+                        detalhes,
+                        myNote: song?.myNote,
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                    ],
-                    full.when(
-                      loading: () => const Padding(
-                        padding: EdgeInsets.all(AppSpacing.xl),
-                        child: AppLoading(),
-                      ),
-                      error: (_, __) => AppErrorState(
-                        message:
-                            'Não foi possível carregar a ${title.toLowerCase()}.',
-                        onRetry: () => ref.invalidate(
-                          songProvider(
-                            (teamId: widget.teamId, songId: atual.songId),
+                      if (atual.note?.isNotEmpty ?? false) ...[
+                        Text(
+                          atual.note!,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
-                      ),
-                      data: (cached) => widget.chordMode
-                          ? Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _ChordVersionButton(
-                                  song: cached.data,
-                                  selectedId: version?.id,
-                                  manageTeamId:
-                                      canManage ? widget.teamId : null,
-                                  onPicked: (id, _) => setState(() {
-                                    _version = (id: id);
-                                    _steps = null;
-                                  }),
-                                ),
-                                ChordSheetView(
-                                  baseChords: version == null
-                                      ? null
-                                      : cached.data.chords,
-                                  chords: version?.chords ?? cached.data.chords,
-                                  sourceKey: version?.chordsKey ??
-                                      cached.data.chordsKey,
-                                  targetKey: target,
-                                  chordsUrl:
-                                      cached.data.chordsUrl ?? atual.chordsUrl,
-                                ),
-                              ],
-                            )
-                          : cached.data.hasLyrics
-                              ? LyricsText(lyrics: cached.data.lyrics!)
-                              : Text(
-                                  'A letra desta música ainda não foi guardada no '
-                                  'Pauta.',
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: scheme.onSurfaceVariant,
+                        const SizedBox(height: AppSpacing.sm),
+                      ],
+                      full.when(
+                        loading: () => const Padding(
+                          padding: EdgeInsets.all(AppSpacing.xl),
+                          child: AppLoading(),
+                        ),
+                        error: (_, __) => AppErrorState(
+                          message:
+                              'Não foi possível carregar a ${title.toLowerCase()}.',
+                          onRetry: () => ref.invalidate(
+                            songProvider(
+                              (teamId: widget.teamId, songId: atual.songId),
+                            ),
+                          ),
+                        ),
+                        data: (cached) => widget.chordMode
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _ChordVersionButton(
+                                    song: cached.data,
+                                    selectedId: version?.id,
+                                    manageTeamId:
+                                        canManage ? widget.teamId : null,
+                                    onPicked: (id, _) => setState(() {
+                                      _version = (id: id);
+                                      _steps = null;
+                                    }),
                                   ),
-                                ),
-                    ),
-                    // No fim da música, e não no "Próxima": passar as cifras
-                    // no ensaio não pode riscar o repertório do culto.
-                    if (widget.eventId != null)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        heightFactor: 1,
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: AppSpacing.lg),
-                          child: Consumer(
-                            builder: (context, ref, _) {
-                              ref.watch(playedSongsProvider);
-                              final played =
-                                  ref.read(playedSongsProvider.notifier);
-                              final isPlayed =
-                                  played.isPlayed(widget.eventId!, atual);
-                              return TextButton.icon(
-                                onPressed: () =>
-                                    played.toggle(widget.eventId!, atual),
-                                icon: Icon(
-                                  isPlayed
-                                      ? AppIcons.checkCircleFill
-                                      : AppIcons.checkCircle,
-                                ),
-                                label: Text(
-                                  isPlayed
-                                      ? 'Tocada. Desmarcar'
-                                      : 'Marcar como tocada',
-                                ),
-                              );
-                            },
+                                  ChordSheetView(
+                                    baseChords: version == null
+                                        ? null
+                                        : cached.data.chords,
+                                    chords:
+                                        version?.chords ?? cached.data.chords,
+                                    sourceKey: version?.chordsKey ??
+                                        cached.data.chordsKey,
+                                    targetKey: displayTarget,
+                                    chordsUrl: cached.data.chordsUrl ??
+                                        atual.chordsUrl,
+                                  ),
+                                ],
+                              )
+                            : cached.data.hasLyrics
+                                ? LyricsText(lyrics: cached.data.lyrics!)
+                                : Text(
+                                    'A letra desta música ainda não foi guardada no '
+                                    'Pauta.',
+                                    style:
+                                        theme.textTheme.bodyMedium?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                      ),
+                      // No fim da música, e não no "Próxima": passar as cifras
+                      // no ensaio não pode riscar o repertório do culto.
+                      if (widget.eventId != null)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          heightFactor: 1,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.lg),
+                            child: Consumer(
+                              builder: (context, ref, _) {
+                                ref.watch(playedSongsProvider);
+                                final played =
+                                    ref.read(playedSongsProvider.notifier);
+                                final isPlayed =
+                                    played.isPlayed(widget.eventId!, atual);
+                                return TextButton.icon(
+                                  onPressed: () =>
+                                      played.toggle(widget.eventId!, atual),
+                                  icon: Icon(
+                                    isPlayed
+                                        ? AppIcons.checkCircleFill
+                                        : AppIcons.checkCircle,
+                                  ),
+                                  label: Text(
+                                    isPlayed
+                                        ? 'Tocada. Desmarcar'
+                                        : 'Marcar como tocada',
+                                  ),
+                                );
+                              },
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1208,7 +1477,7 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
 /// saber que é a música certa, e o texto em corpo maior. O link do site da
 /// letra, quando existe, fica no topo — a letra guardada é a preferida, mas o
 /// link continua sendo um recurso da música.
-class SongLyricsScreen extends StatefulWidget {
+class SongLyricsScreen extends ConsumerStatefulWidget {
   const SongLyricsScreen({
     super.key,
     required this.song,
@@ -1228,10 +1497,11 @@ class SongLyricsScreen extends StatefulWidget {
   final String? manageTeamId;
 
   @override
-  State<SongLyricsScreen> createState() => _SongLyricsScreenState();
+  ConsumerState<SongLyricsScreen> createState() => _SongLyricsScreenState();
 }
 
-class _SongLyricsScreenState extends State<SongLyricsScreen> {
+class _SongLyricsScreenState extends ConsumerState<SongLyricsScreen> {
+  final _listKey = GlobalKey<_AutoScrollListState>();
   int? _steps;
 
   /// A música como está agora: muda quando uma versão é criada ou editada.
@@ -1248,83 +1518,119 @@ class _SongLyricsScreenState extends State<SongLyricsScreen> {
     final url = widget.chordMode ? song.chordsUrl : song.lyricsUrl;
     final sourceKey = normalizeMusicalKey(version?.chordsKey ?? song.chordsKey);
     final target = _readerTarget(song.defaultKey, sourceKey, _steps);
+    final capo = ref.watch(songCapoProvider(song.id));
+    final currentKey = sourceKey == null ? null : target ?? sourceKey;
+    final displayTarget = capoTargetKey(
+      target: target,
+      sourceKey: sourceKey,
+      capo: capo,
+    );
+    final canTranspose = sourceKey != null && song.hasChords;
     final tempo = _tempo ?? song.tempoBpm;
 
     return KeepScreenOn(
       child: _ReaderThemed(
         child: Builder(
-          builder: (context) => Scaffold(
-            appBar: _readerAppBar(
-              context,
-              title: widget.chordMode ? 'Cifra' : 'Letra',
-              chordMode: widget.chordMode,
-              url: widget.chordMode && !song.hasChords ? null : url,
-              currentKey: sourceKey == null ? null : target ?? sourceKey,
-              onStep: sourceKey != null && song.hasChords
-                  ? (step) => setState(() => _steps = (_steps ?? 0) + step)
-                  : null,
-              onMetronome: tempo == null
-                  ? null
-                  : () => showMetronomeSheet(
-                        context,
-                        songId: song.id,
-                        title: song.title,
-                        bpm: tempo,
-                        timeSignature: song.timeSignature,
-                        saveTeamId: widget.manageTeamId,
-                        onBpmSaved: (bpm) {
-                          if (mounted) setState(() => _tempo = bpm);
-                        },
-                      ),
-            ),
-            body: SafeArea(
-              top: false,
-              child: AppContentWidth.reading(
-                child: Column(
-                  children: [
-                    if (widget.cachedAt != null)
-                      CacheStampBanner(cachedAt: widget.cachedAt!),
-                    Expanded(
-                      child: _AutoScrollList(
-                        restartKey: song.id,
-                        click: tempo == null
-                            ? null
-                            : ClickButton(
-                                songId: song.id,
-                                bpm: tempo,
-                                timeSignature: song.timeSignature,
-                              ),
-                        children: [
-                          ..._readerHeader(
-                            context,
-                            song.displayTitle,
-                            song.subtitle,
-                          ),
-                          if (widget.chordMode)
-                            _ChordVersionButton(
-                              song: song,
-                              selectedId: version?.id,
-                              manageTeamId: widget.manageTeamId,
-                              onPicked: (id, updated) => setState(() {
-                                _song = updated;
-                                _versionId = id;
-                                _steps = null;
-                              }),
+          builder: (context) => _ReaderShortcuts(
+            onPageDown: () => _listKey.currentState?.pageDown(),
+            onScrollDown: () => _listKey.currentState?.pageDown(),
+            onPageUp: () => _listKey.currentState?.pageUp(),
+            child: Scaffold(
+              appBar: _readerAppBar(
+                context,
+                keyControl: widget.chordMode
+                    ? _KeyStepper(
+                        currentKey: currentKey,
+                        capo: capo,
+                        onStep: canTranspose
+                            ? (step) =>
+                                setState(() => _steps = (_steps ?? 0) + step)
+                            : null,
+                        onCapo: canTranspose
+                            ? () async {
+                                final picked = await showCapoSheet(
+                                  context,
+                                  selected: capo,
+                                  soundingKey: currentKey,
+                                );
+                                if (picked != null && mounted) {
+                                  await ref
+                                      .read(songCapoProvider(song.id).notifier)
+                                      .setFret(picked);
+                                }
+                              }
+                            : null,
+                      )
+                    : null,
+                title: widget.chordMode ? 'Cifra' : 'Letra',
+                url: widget.chordMode && !song.hasChords ? null : url,
+                onMetronome: tempo == null
+                    ? null
+                    : () => showMetronomeSheet(
+                          context,
+                          songId: song.id,
+                          title: song.title,
+                          bpm: tempo,
+                          timeSignature: song.timeSignature,
+                          saveTeamId: widget.manageTeamId,
+                          onBpmSaved: (bpm) {
+                            if (mounted) setState(() => _tempo = bpm);
+                          },
+                        ),
+              ),
+              body: SafeArea(
+                top: false,
+                child: AppContentWidth.reading(
+                  child: Column(
+                    children: [
+                      if (widget.cachedAt != null)
+                        CacheStampBanner(cachedAt: widget.cachedAt!),
+                      Expanded(
+                        child: _AutoScrollList(
+                          key: _listKey,
+                          restartKey: song.id,
+                          click: tempo == null
+                              ? null
+                              : ClickButton(
+                                  songId: song.id,
+                                  bpm: tempo,
+                                  timeSignature: song.timeSignature,
+                                ),
+                          children: [
+                            ..._readerHeader(
+                              context,
+                              song.displayTitle,
+                              song.subtitle,
+                              myNote: song.myNote,
                             ),
-                          if (widget.chordMode)
-                            ChordSheetView(
-                              baseChords: version == null ? null : song.chords,
-                              chords: version?.chords ?? song.chords,
-                              sourceKey: version?.chordsKey ?? song.chordsKey,
-                              targetKey: target,
-                              chordsUrl: song.chordsUrl,
-                            )
-                          else
-                            LyricsText(lyrics: song.lyrics ?? ''),
-                        ],
+                            if (widget.chordMode)
+                              _ChordVersionButton(
+                                song: song,
+                                selectedId: version?.id,
+                                manageTeamId: widget.manageTeamId,
+                                onPicked: (id, updated) => setState(() {
+                                  _song = updated;
+                                  _versionId = id;
+                                  _steps = null;
+                                }),
+                              ),
+                            if (widget.chordMode)
+                              ChordSheetView(
+                                baseChords:
+                                    version == null ? null : song.chords,
+                                chords: version?.chords ?? song.chords,
+                                sourceKey:
+                                    version?.chordsKey ?? song.chordsKey,
+                                targetKey: displayTarget,
+                                chordsUrl: song.chordsUrl,
+                              )
+                            else
+                              LyricsText(lyrics: song.lyrics ?? ''),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -6,6 +6,7 @@ import '../../../core/storage/shared_preferences_provider.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_group.dart';
+import '../../events/data/event_repository.dart';
 import '../../team/data/team_repository.dart';
 import '../domain/team_setup.dart';
 
@@ -58,11 +59,21 @@ class _TeamSetupCardState extends ConsumerState<TeamSetupCard> {
     // Sem as duas respostas o bloco espera calado: um passo "por fazer" que
     // na verdade só não carregou empurraria a Home à toa.
     if (templates == null || members == null) return const SizedBox.shrink();
+    // `hasSchedules` olha só as próximas: a equipe veterana sem nada à frente
+    // não tem "a primeira escala" por montar.
+    final hasSchedules = widget.hasSchedules
+        ? true
+        : ref
+            .watch(eventsProvider((widget.teamId, 'past')))
+            .valueOrNull
+            ?.data
+            .isNotEmpty;
+    if (hasSchedules == null) return const SizedBox.shrink();
 
     final steps = teamSetupSteps(
       templates: templates,
       members: members,
-      hasSchedules: widget.hasSchedules,
+      hasSchedules: hasSchedules,
     );
     final feitos = steps.where((s) => s.done).length;
     if (feitos == steps.length) return const SizedBox.shrink();

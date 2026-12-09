@@ -128,8 +128,10 @@ void main() {
 
     expect(find.text('Nada marcado por enquanto'), findsOneWidget);
     expect(find.text('Você está livre por enquanto'), findsNothing);
-    // Quem gerencia recebe a saída, e ela é a de sempre.
-    expect(find.text('Criar escala'), findsOneWidget);
+    // Quem gerencia sai pelo botão Nova escala da tela: o cartão não repete
+    // a mesma ação (eram três portas para criar escala).
+    expect(find.text('Nova escala'), findsOneWidget);
+    expect(find.text('Criar escala'), findsNothing);
     expect(find.text('Próximas escalas'), findsNothing);
   });
 
@@ -343,6 +345,7 @@ void main() {
         month: DateTime(2026, 10),
         markedDays: const [],
         publishedDays: const [],
+        allFree: false,
       ),
     );
     expect(find.text('Algum dia em outubro que você não pode?'), findsOneWidget);

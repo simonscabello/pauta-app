@@ -138,6 +138,11 @@ class ProfileScreen extends ConsumerWidget {
                           title: 'Metrônomo',
                           onTap: () => context.push('/perfil/metronomo'),
                         ),
+                        AppGroupRow(
+                          icon: AppIcons.calendarBlank,
+                          title: 'Escalas no calendário',
+                          onTap: () => context.push('/perfil/calendario'),
+                        ),
                       ],
                     ),
 

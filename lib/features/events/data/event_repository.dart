@@ -275,6 +275,24 @@ class EventRepository {
     });
   }
 
+  /// O tom em que quem ministra esta escala cantou cada música da última vez
+  /// (songId → tom), das escalas publicadas dela. Só para quem lidera.
+  Future<({String? ministerName, Map<String, String> keys})> ministerKeys(
+    String eventId,
+  ) async {
+    return _guard(() async {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/events/$eventId/minister-keys',
+      );
+      final data = response.data!;
+      return (
+        ministerName: data['ministerName'] as String?,
+        keys: (data['keys'] as Map<String, dynamic>? ?? const {})
+            .map((songId, key) => MapEntry(songId, key as String)),
+      );
+    });
+  }
+
   /// "Confirmo" ou "não posso" de quem está escalado.
   Future<Event> respond(
     String eventId, {
@@ -590,6 +608,13 @@ final eventsProvider = FutureProvider.autoDispose
 final eventHistoryProvider =
     FutureProvider.autoDispose.family<List<EventChange>, String>(
   (ref, eventId) => ref.watch(eventRepositoryProvider).history(eventId),
+);
+
+/// Ver [EventRepository.ministerKeys]. Falha calada: é dica, e a escolha das
+/// músicas não depende dela.
+final ministerKeysProvider = FutureProvider.autoDispose
+    .family<({String? ministerName, Map<String, String> keys}), String>(
+  (ref, eventId) => ref.watch(eventRepositoryProvider).ministerKeys(eventId),
 );
 
 final eventProvider =

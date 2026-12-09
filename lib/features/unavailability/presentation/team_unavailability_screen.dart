@@ -186,6 +186,7 @@ class _TeamUnavailabilityScreenState
                                 ?.displayName,
                         onRefresh: () async =>
                             ref.refresh(teamUnavailabilityProvider(key).future),
+                        showAnswers: canManage,
                       );
                     },
                   ),
@@ -213,7 +214,11 @@ class _MonthBody extends ConsumerStatefulWidget {
     required this.items,
     required this.filteredName,
     required this.onRefresh,
+    this.showAnswers = false,
   });
+
+  /// Quem lidera vê quantos já responderam sobre o mês.
+  final bool showAnswers;
 
   final String teamId;
   final DateTime month;
@@ -381,6 +386,15 @@ class _MonthBodyState extends ConsumerState<_MonthBody> {
               ],
             ),
           ),
+          // O mês que passou não tem o que responder.
+          if (widget.showAnswers &&
+              !DateTime(month.year, month.month + 1).isBefore(
+                DateTime(today.year, today.month + 1),
+              ))
+            _MonthAnswersRow(
+              teamId: widget.teamId,
+              month: month,
+            ),
           if (days.isEmpty)
             Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
@@ -421,6 +435,52 @@ class _MonthBodyState extends ConsumerState<_MonthBody> {
                   ],
                 ),
               ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "5 de 8 já responderam sobre janeiro": marcaram um dia ou disseram que
+/// podem todos. O subtítulo diz quem falta, para quem lidera cobrar antes de
+/// montar o mês.
+class _MonthAnswersRow extends ConsumerWidget {
+  const _MonthAnswersRow({required this.teamId, required this.month});
+
+  final String teamId;
+  final DateTime month;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final answers = ref
+        .watch(
+          teamMonthAnswersProvider(
+            (teamId: teamId, year: month.year, month: month.month),
+          ),
+        )
+        .valueOrNull;
+    if (answers == null || answers.isEmpty) return const SizedBox.shrink();
+    final missing = [
+      for (final a in answers)
+        if (a.answer == null) a.displayName,
+    ];
+    final answered = answers.length - missing.length;
+    final name = DateFormat('MMMM', 'pt_BR').format(month);
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.lg),
+      child: AppGroup(
+        children: [
+          AppGroupRow(
+            icon: AppIcons.userCheck,
+            title: '$answered de ${answers.length} já responderam '
+                'sobre $name',
+            subtitle: missing.isEmpty
+                ? 'Todo mundo marcou os dias ou disse que pode todos.'
+                : 'Falta${missing.length == 1 ? '' : 'm'}: '
+                    '${missing.take(3).join(', ')}'
+                    '${missing.length > 3 ? ' e mais ${missing.length - 3}' : ''}',
+            showChevron: false,
+          ),
         ],
       ),
     );

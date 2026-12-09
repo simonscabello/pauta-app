@@ -8,6 +8,9 @@ typedef AvailabilityMonth = ({
   DateTime month,
   List<DateTime> markedDays,
   List<DateTime> publishedDays,
+
+  /// A pessoa disse "posso todos os dias" deste mês (12/2026).
+  bool allFree,
 });
 
 DateTime _day(String key) {
@@ -24,6 +27,7 @@ AvailabilityMonth availabilityMonthFromJson(Map<String, dynamic> json) => (
         for (final d in json['publishedDays'] as List<dynamic>)
           _day(d as String),
       ],
+      allFree: json['allFree'] as bool? ?? false,
     );
 
 /// Só convida a marcar quando ainda adianta: o mês sem aviso e sem escala
@@ -47,6 +51,9 @@ AvailabilityMonth availabilityMonthFromJson(Map<String, dynamic> json) => (
   }
   if (m.publishedDays.isNotEmpty) {
     return (subtitle: 'A escala de $lower já saiu', invite: false);
+  }
+  if (m.allFree) {
+    return (subtitle: '$month: posso todos os dias', invite: false);
   }
   return (subtitle: 'Algum dia em $lower que você não pode?', invite: true);
 }

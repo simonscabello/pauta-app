@@ -1226,6 +1226,18 @@ class _MinisterRow extends StatelessWidget {
               );
               if (escolha != null) onChanged(escolha.value);
             },
+      // O mesmo sinal das funções logo abaixo: lápis quando há alguém, "+"
+      // quando falta. A seta dizia "abre outra tela", e abre uma folha.
+      trailing: !enabled || assigned.isEmpty
+          ? null
+          : Padding(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              child: Icon(
+                current == null ? AppIcons.plus : AppIcons.pencilSimple,
+                size: 20,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
     );
   }
 }

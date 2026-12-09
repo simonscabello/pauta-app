@@ -36,6 +36,7 @@ import '../../features/invites/presentation/join_team_screen.dart';
 import '../../features/team_events/presentation/team_event_detail_screen.dart';
 import '../../features/team_events/presentation/team_event_form_screen.dart';
 import '../../features/unavailability/presentation/my_unavailability_screen.dart';
+import '../../features/profile/presentation/calendar_feed_screen.dart';
 import '../../features/profile/presentation/delete_account_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
@@ -644,6 +645,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'metronomo',
                 builder: (_, __) => const FreeMetronomeScreen(),
+              ),
+              GoRoute(
+                path: 'calendario',
+                builder: (_, __) => const CalendarFeedScreen(),
               ),
             ],
           ),

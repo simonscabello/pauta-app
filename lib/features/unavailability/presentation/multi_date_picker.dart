@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/date/civil_date.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
+import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_month_grid.dart';
 import '../../../shared/widgets/app_notice.dart';
 
@@ -75,6 +77,19 @@ String multiDatePickerActionLabel({required int added, required int removed}) {
 
 DateTime _dayOnly(DateTime date) => DateTime(date.year, date.month, date.day);
 
+/// Quantas semanas o "Repetir toda quarta" marca: uns três meses, o
+/// horizonte em que a escala costuma ser montada.
+const repeatWeeks = 12;
+
+/// "Repetir toda quarta até 3/3".
+@visibleForTesting
+String repeatWeeklyLabel(DateTime day) {
+  final weekday = DateFormat('EEEE', 'pt_BR').format(day).split('-').first;
+  final last = DateTime(day.year, day.month, day.day + 7 * repeatWeeks);
+  return 'Repetir ${day.weekday >= 6 ? 'todo' : 'toda'} $weekday até '
+      '${last.day}/${last.month}';
+}
+
 class _MultiDatePickerSheet extends StatefulWidget {
   const _MultiDatePickerSheet({
     required this.initialSelection,
@@ -122,13 +137,32 @@ class _MultiDatePickerSheetState extends State<_MultiDatePickerSheet> {
     ];
   }
 
+  /// O último dia marcado: é dele que sai o "Repetir toda quarta".
+  DateTime? _lastAdded;
+
   void _toggle(DateTime day) {
     setState(() {
       if (!_selected.remove(day)) {
         _selected.add(day);
+        _lastAdded = day;
+      } else if (_lastAdded == day) {
+        _lastAdded = null;
       }
     });
   }
+
+  /// Quem não pode toda quarta marcava quarta a quarta, todo mês. As
+  /// próximas [repeatWeeks] semanas no mesmo dia, sem os dias travados.
+  List<DateTime> _repeatsOf(DateTime day) => [
+        for (var week = 1; week <= repeatWeeks; week++)
+          if (DateTime(day.year, day.month, day.day + 7 * week)
+              case final next
+              when !(widget.isLocked?.call(next) ?? false))
+            next,
+      ];
+
+  void _repeatWeekly(DateTime day) =>
+      setState(() => _selected.addAll(_repeatsOf(day)));
 
   void _confirm() {
     final reason = _reason.text.trim();
@@ -296,6 +330,26 @@ class _MultiDatePickerSheetState extends State<_MultiDatePickerSheet> {
                     0,
                   ),
                   child: UnavailabilityReasonField(controller: _reason),
+                ),
+              if (_lastAdded case final day?
+                  when _selected.contains(day) &&
+                      !_selected.containsAll(_repeatsOf(day)))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                    AppSpacing.lg,
+                    0,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      style: AppButtonStyles.compactText,
+                      onPressed: () => _repeatWeekly(day),
+                      icon: const Icon(AppIcons.repeat, size: 18),
+                      label: Text(repeatWeeklyLabel(day)),
+                    ),
+                  ),
                 ),
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),

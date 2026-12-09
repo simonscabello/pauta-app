@@ -23,8 +23,8 @@ import '../domain/team_models.dart';
 /// Regras da escala: o que quem lidera sabe da equipe e o cadastro não diz —
 /// quem vai junto, quem nunca fica na mesma escala e quem serve no máximo N
 /// vezes no mês. O Copiloto de Escalas e os Sugeridos seguem as regras;
-/// escalar à mão continua livre, e a proposta avisa quando uma troca quebra
-/// uma delas.
+/// escalar à mão continua livre, e a proposta e a tela de escalar avisam
+/// quando a escolha quebra uma delas.
 class ScheduleRulesScreen extends ConsumerWidget {
   const ScheduleRulesScreen({super.key, required this.teamId});
 
@@ -70,22 +70,21 @@ class ScheduleRulesScreen extends ConsumerWidget {
               children: [
                 Text(
                   'O que você sabe da equipe e o cadastro não diz. O copiloto '
-                  'e os sugeridos seguem estas regras; escalar à mão continua '
-                  'livre.',
+                  'e os Sugeridos seguem estas regras; ao escalar à mão, a '
+                  'tela avisa antes de salvar.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 if (list.isEmpty)
-                  AppEmptyState(
+                  const AppEmptyState(
                     icon: AppIcons.listChecks,
                     title: 'Nenhuma regra ainda',
                     message: 'Exemplos: duas vozes que não cantam juntas, '
                         'quem está aprendendo e só vai com outra pessoa, ou '
                         'alguém que pode servir no máximo duas vezes no mês.',
-                    actionLabel: 'Nova regra',
-                    onAction: () => _openEditor(context, ref),
+                    // Sem botão aqui: o "Nova regra" da tela já está à vista.
                   )
                 else
                   AppGroup(

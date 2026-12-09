@@ -1,22 +1,29 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:louvor_app/core/storage/read_cache.dart';
-import 'package:louvor_app/core/network/dio_client.dart';
-import 'package:louvor_app/core/storage/shared_preferences_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+
+import 'package:louvor_app/core/network/dio_client.dart';
+import 'package:louvor_app/core/storage/read_cache.dart';
+import 'package:louvor_app/core/storage/shared_preferences_provider.dart';
+import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/core/theme/app_theme.dart';
 import 'package:louvor_app/features/auth/application/auth_controller.dart';
 import 'package:louvor_app/features/auth/domain/auth_models.dart';
 import 'package:louvor_app/features/events/data/event_repository.dart';
 import 'package:louvor_app/features/events/domain/event_models.dart';
 import 'package:louvor_app/features/events/presentation/event_detail_screen.dart';
+import 'package:louvor_app/features/songs/data/song_repository.dart';
+import 'package:louvor_app/features/songs/domain/song_models.dart';
 import 'package:louvor_app/shared/widgets/app_avatar.dart';
 import 'package:louvor_app/shared/widgets/brand_avatar.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
 
 /// A seção de integrantes da escala.
 ///
@@ -29,6 +36,119 @@ void main() {
   setUpAll(() async {
     tzdata.initializeTimeZones();
     await initializeDateFormatting('pt_BR');
+  });
+
+  testWidgets('busca as letras em sequência e copia o texto do culto',
+      (tester) async {
+    final pending = {
+      for (final id in ['mus1', 'mus2', 'mus3'])
+        id: Completer<CachedValue<Song>>(),
+    };
+    final requested = <String>[];
+    String? copiedText;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copiedText = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    await _pumpEscala(
+      tester,
+      _evento(
+        nomes: ['Ana'],
+        musicas: {'Primeira': 'G', 'Sem letra': 'C', 'Última': 'D'},
+      ),
+      loadSong: (songId) {
+        requested.add(songId);
+        return pending[songId]!.future;
+      },
+    );
+
+    expect(find.text('Modo culto'), findsOneWidget);
+    expect(find.text('Copiar letras'), findsOneWidget);
+    expect(find.byIcon(AppIcons.copy), findsOneWidget);
+
+    await tester.tap(find.text('Copiar letras'));
+    await tester.pump();
+    expect(find.text('Buscando letras…'), findsOneWidget);
+    expect(requested, ['mus1']);
+    final loadingButton = tester.widget<TextButton>(
+      find.ancestor(
+        of: find.text('Buscando letras…'),
+        matching: find.byType(TextButton),
+      ),
+    );
+    expect(loadingButton.onPressed, isNull);
+
+    pending['mus1']!.complete(
+      const CachedValue(
+        data: Song(id: 'mus1', title: 'Primeira', lyrics: 'Verso'),
+        fromCache: true,
+      ),
+    );
+    await tester.pump();
+    expect(requested, ['mus1', 'mus2']);
+    pending['mus2']!.complete(
+      const CachedValue(
+        data: Song(id: 'mus2', title: 'Sem letra'),
+        fromCache: true,
+      ),
+    );
+    await tester.pump();
+    expect(requested, ['mus1', 'mus2', 'mus3']);
+    pending['mus3']!.complete(
+      const CachedValue(
+        data: Song(id: 'mus3', title: 'Última', lyrics: 'Refrão'),
+        fromCache: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      copiedText,
+      'Primeira\n\nVerso\n\n---\n\n'
+      'Sem letra\n(sem letra no Pauta)\n\n---\n\n'
+      'Última\n\nRefrão',
+    );
+    expect(find.text('Letras copiadas.'), findsOneWidget);
+  });
+
+  testWidgets('avisa quando nenhuma música do culto tem letra',
+      (tester) async {
+    var clipboardUsed = false;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') clipboardUsed = true;
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    await _pumpEscala(
+      tester,
+      _evento(nomes: ['Ana']),
+      loadSong: (songId) async => CachedValue(
+        data: Song(id: songId, title: 'Sem letra'),
+        fromCache: true,
+      ),
+    );
+
+    await tester.tap(find.text('Copiar letras'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Nenhuma música deste culto tem letra no Pauta.'),
+      findsOneWidget,
+    );
+    expect(clipboardUsed, isFalse);
   });
 
   testWidgets('escala pequena aparece inteira, sem "Ver mais"', (tester) async {
@@ -358,6 +478,8 @@ void main() {
       await _pumpEscala(tester, _evento(nomes: _nomes(12)), size: Size(width, 900));
       expect(tester.takeException(), isNull);
 
+      await tester.ensureVisible(find.text('Ver mais 7 integrantes'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Ver mais 7 integrantes'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -446,6 +568,7 @@ Future<void> _pumpEscala(
   String souEu = 'm-lider',
   String papel = 'OWNER',
   Dio? dio,
+  Future<CachedValue<Song>> Function(String songId)? loadSong,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -472,6 +595,8 @@ Future<void> _pumpEscala(
         eventProvider.overrideWith(
           (ref, id) async => CachedValue(data: event, fromCache: false),
         ),
+        if (loadSong != null)
+          songProvider.overrideWith((ref, args) => loadSong(args.songId)),
         authControllerProvider.overrideWith(
           (ref) => _FakeAuthController(
             ref,

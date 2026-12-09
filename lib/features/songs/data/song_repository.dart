@@ -267,8 +267,9 @@ class SongRepository {
         data: body,
       );
       final map = response.data!;
-      await _cacheUpdatedSong(songId, map, expectedSession: session);
-      return Song.fromJson(map);
+      return Song.fromJson(
+        await _cacheUpdatedSong(songId, map, expectedSession: session),
+      );
     });
   }
 
@@ -290,8 +291,9 @@ class SongRepository {
               data: body,
             );
       final map = response.data!;
-      await _cacheUpdatedSong(songId, map, expectedSession: session);
-      return Song.fromJson(map);
+      return Song.fromJson(
+        await _cacheUpdatedSong(songId, map, expectedSession: session),
+      );
     });
   }
 
@@ -306,25 +308,46 @@ class SongRepository {
         '/teams/$teamId/songs/$songId/chord-versions/$versionId',
       );
       final map = response.data!;
-      await _cacheUpdatedSong(songId, map, expectedSession: session);
-      return Song.fromJson(map);
+      return Song.fromJson(
+        await _cacheUpdatedSong(songId, map, expectedSession: session),
+      );
     });
   }
 
-  Future<void> _cacheUpdatedSong(
+  /// Guarda a música que a edição devolveu, e a devolve. A resposta de editar
+  /// não traz a anotação pessoal de quem lê (`myNote`): ela continua a que
+  /// estava guardada, para não sumir do leitor sem rede.
+  Future<Map<String, dynamic>> _cacheUpdatedSong(
     String songId,
     Map<String, dynamic> map, {
     int? expectedSession,
   }) async {
+    final previousNote = map.containsKey('myNote')
+        ? null
+        : _cache?.readSong(songId)?.data['myNote'];
+    final merged =
+        previousNote == null ? map : {...map, 'myNote': previousNote};
     try {
       await _cache?.saveSong(
         songId,
-        map,
+        merged,
         markOpened: true,
         now: _clock(),
         expectedSession: expectedSession,
       );
     } catch (_) {}
+    return merged;
+  }
+
+  /// A anotação de quem lê, só dela. Texto vazio apaga.
+  Future<String?> setMyNote(String teamId, String songId, String text) async {
+    return _guard(() async {
+      final response = await _dio.put<Map<String, dynamic>>(
+        '/teams/$teamId/songs/$songId/my-note',
+        data: {'text': text},
+      );
+      return response.data!['myNote'] as String?;
+    });
   }
 
   /// Os sites de onde o importador sabe ler cifra, e se cada um está liberado.

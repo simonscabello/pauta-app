@@ -484,7 +484,8 @@ class NoScheduleCard extends StatelessWidget {
             AppIcons.calendarCheck,
             'Nada marcado por enquanto',
             canManage
-                ? 'Crie a primeira escala e a equipe já vai saber onde entra.'
+                ? 'Toque em Nova escala para criar a próxima, e a equipe já '
+                    'vai saber onde entra.'
                 : 'Quando a liderança criar uma escala, ela aparece aqui.',
           );
 
@@ -516,23 +517,22 @@ class NoScheduleCard extends StatelessWidget {
               color: AppColors.onHeroVariant,
             ),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          Align(
-            alignment: Alignment.centerRight,
-            child: createFirst
-                ? HeroActionButton(
-                    label: 'Criar escala',
-                    icon: AppIcons.plus,
-                    onPressed: () => context.push('/agenda/novo'),
-                  )
-                : HeroActionButton(
-                    label: 'Ver agenda da equipe',
-                    // `go`, e não `push`: a agenda é uma aba, e empilhá-la
-                    // sobre a Home deixaria a barra inferior apontando para um
-                    // lugar e a tela mostrando outro.
-                    onPressed: () => context.go('/agenda'),
-                  ),
-          ),
+          // Sem "Criar escala" aqui: quem lidera já tem o botão Nova escala
+          // na mesma tela, e com os Primeiros passos eram três portas para a
+          // mesma ação (visto em 12/2026).
+          if (!createFirst) ...[
+            const SizedBox(height: AppSpacing.xl),
+            Align(
+              alignment: Alignment.centerRight,
+              child: HeroActionButton(
+                label: 'Ver agenda da equipe',
+                // `go`, e não `push`: a agenda é uma aba, e empilhá-la
+                // sobre a Home deixaria a barra inferior apontando para um
+                // lugar e a tela mostrando outro.
+                onPressed: () => context.go('/agenda'),
+              ),
+            ),
+          ],
         ],
       ),
     );

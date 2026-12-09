@@ -372,6 +372,8 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
     final historico = ref
         .read(songHistoryProvider(widget.teamId))
         .valueOrNull?[song.songId];
+    final ministro = ref.read(ministerKeysProvider(widget.eventId)).valueOrNull;
+    final tomDeCostume = ministro?.keys[song.songId];
 
     // "Música nova" não está aqui: é a marca que mais se mexe e a que menos
     // precisa de formulário. Ela mora no chip da própria linha, a um toque.
@@ -385,6 +387,8 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
         usualMoments: historico == null
             ? null
             : usualMomentsPhrase(historico.moments),
+        ministerName: tomDeCostume == null ? null : ministro?.ministerName,
+        ministerKey: tomDeCostume,
       ),
     );
 
@@ -431,6 +435,8 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
     // nascem dizendo "Cantada há 12 dias". Observá-lo aqui também o mantém
     // vivo entre uma abertura do seletor e a seguinte.
     ref.watch(songHistoryProvider(widget.teamId));
+    // O tom de costume de quem ministra, para a folha de cada música.
+    ref.watch(ministerKeysProvider(widget.eventId));
 
     // O provider devolve o invólucro de cache; aqui só interessa a escala.
     final event = widget.event ??
@@ -812,10 +818,12 @@ class _SetlistTile extends StatelessWidget {
                   // precisa ver quanta novidade está pedindo para um domingo.
                   Row(
                     children: [
+                      // Duas linhas: tom, tirar e a alça dividem a linha com o
+                      // nome, e numa só "Bondade de Deus" virava "Bondade de D…".
                       Flexible(
                         child: Text(
                           song.title,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall,
                         ),
@@ -936,10 +944,17 @@ class _SongSettingsDialog extends ConsumerStatefulWidget {
     required this.teamId,
     required this.moments,
     this.usualMoments,
+    this.ministerName,
+    this.ministerKey,
   });
 
   final EventSong song;
   final String teamId;
+
+  /// "Ana costuma cantar em D": o último tom desta música numa escala
+  /// publicada com a mesma pessoa ministrando. Só sugere.
+  final String? ministerName;
+  final String? ministerKey;
 
   /// A lista da equipe (ativos), ou a de reserva quando ela não carregou.
   final List<TeamMoment> moments;
@@ -1091,6 +1106,28 @@ class _SongSettingsDialogState extends ConsumerState<_SongSettingsDialog> {
                   : null,
               onChanged: (key) => setState(() => _keyOverride = key),
             ),
+            if (widget.ministerKey case final usual?
+                when usual != (_keyOverride ?? widget.song.defaultKey))
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.ministerName == null
+                          ? 'Da última vez com este ministrante: $usual'
+                          : '${widget.ministerName} cantou em $usual da '
+                              'última vez',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    style: AppButtonStyles.compactText,
+                    onPressed: () => setState(() => _keyOverride = usual),
+                    child: Text('Usar $usual'),
+                  ),
+                ],
+              ),
             const SizedBox(height: AppSpacing.xl),
             Text(
               'Momento do culto (opcional)',
