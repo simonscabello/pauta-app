@@ -7,6 +7,15 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.65.1 — 09/12/2026
+
+### Correções
+- Na escala, os ícones de data, ensaio, função e tom aparecem na cor da
+  marca, e não mais num quadrado da cor do fundo. O que é seu (sua função, o
+  tom desta escala) fica na lima. O mesmo vale para o histórico da escala.
+- No Início, "Manhã 08:30 · Noite 19:00" aparece inteiro: o horário da noite
+  era cortado, com espaço sobrando ao lado do ensaio e das músicas.
+
 ## 0.65.0 — 09/12/2026
 
 ### Novidades
