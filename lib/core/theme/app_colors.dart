@@ -87,8 +87,10 @@ class AppColors {
 
   static const Color lightSecondary = Color(0xFF4C546D);
   static const Color lightOnSecondary = Color(0xFFFFFFFF);
-  static const Color lightSecondaryContainer = Color(0xFFE4E7F1);
-  static const Color lightOnSecondaryContainer = Color(0xFF1E2846);
+  /// O `FilledButton.tonal`: o azul suave do botão de texto, e não mais a
+  /// ardósia (#E4E7F1), que sumia na página e no cartão (12/2026).
+  static const Color lightSecondaryContainer = brandSoft;
+  static const Color lightOnSecondaryContainer = brandInk;
 
   /// Âmbar: o papel de **atenção**, que não é erro.
   ///
@@ -184,8 +186,10 @@ class AppColors {
 
   static const Color darkSecondary = Color(0xFFADB5CD);
   static const Color darkOnSecondary = Color(0xFF1E2846);
-  static const Color darkSecondaryContainer = Color(0xFF2C3551);
-  static const Color darkOnSecondaryContainer = Color(0xFFE4E7F1);
+  /// Ver [lightSecondaryContainer]: o cobalto profundo, como o container do
+  /// primário.
+  static const Color darkSecondaryContainer = brandDeepCobalt;
+  static const Color darkOnSecondaryContainer = brandSoft;
 
   static const Color darkTertiary = Color(0xFFF0B357);
   static const Color darkOnTertiary = Color(0xFF412402);

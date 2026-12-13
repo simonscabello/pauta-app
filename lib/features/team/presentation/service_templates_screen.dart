@@ -26,6 +26,7 @@ import '../data/team_repository.dart';
 import '../domain/service_template.dart';
 import '../../onboarding/domain/member_tour.dart';
 import '../../onboarding/presentation/tour_target.dart';
+import '../../../shared/widgets/app_button_styles.dart';
 
 /// A grade de cultos da igreja, e como a equipe escala nela.
 ///
@@ -668,7 +669,7 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
               const SizedBox(height: AppSpacing.xs),
               TextButton(
                 onPressed: _saving ? null : _remove,
-                style: TextButton.styleFrom(foregroundColor: scheme.error),
+                style: AppButtonStyles.dangerText(scheme),
                 child: const Text('Remover da grade'),
               ),
             ],

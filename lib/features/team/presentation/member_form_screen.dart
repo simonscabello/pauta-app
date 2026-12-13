@@ -648,7 +648,11 @@ class _InlineError extends StatelessWidget {
           ),
           TextButton(
             onPressed: onRetry,
-            style: TextButton.styleFrom(foregroundColor: palette.onContainer),
+            // A caixa na cor do aviso, como no `AppNotice`.
+            style: TextButton.styleFrom(
+              foregroundColor: palette.onContainer,
+              backgroundColor: palette.onContainer.withValues(alpha: 0.08),
+            ),
             child: const Text('Tentar de novo'),
           ),
         ],

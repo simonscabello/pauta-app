@@ -15,6 +15,7 @@ import '../domain/chord_sheet.dart';
 import '../domain/musical_keys.dart';
 import '../domain/song_models.dart';
 import 'musical_key_picker.dart';
+import '../../../shared/widgets/app_button_styles.dart';
 
 const _newVersion = '+nova';
 const _editVersion = '+editar';
@@ -259,9 +260,7 @@ class _ChordVersionFormScreenState
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: _saving ? null : _remove,
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
+              style: AppButtonStyles.dangerText(Theme.of(context).colorScheme),
               icon: const Icon(AppIcons.trash),
               label: const Text('Apagar versão'),
             ),

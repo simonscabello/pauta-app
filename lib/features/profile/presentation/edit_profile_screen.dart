@@ -15,6 +15,7 @@ import '../../../shared/widgets/form_scaffold.dart';
 import '../../../shared/widgets/unsaved_changes_guard.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../../shared/widgets/app_button_styles.dart';
 
 /// Meus dados: nome, e-mail, nascimento e gênero. A senha tem tela própria
 /// porque exige a atual.
@@ -236,9 +237,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen>
         Center(
           child: TextButton(
             onPressed: _saving ? null : () => context.push('/perfil/dados/excluir'),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-            ),
+            style: AppButtonStyles.dangerText(Theme.of(context).colorScheme),
             child: const Text('Excluir minha conta'),
           ),
         ),

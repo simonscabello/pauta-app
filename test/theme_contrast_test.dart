@@ -119,6 +119,19 @@ void main() {
         expectContrast('erro', s.onErrorContainer, s.errorContainer, 4.5);
       });
 
+      // A caixa azul suave dos botões de texto e tonais, e a vermelha do
+      // destrutivo (`AppButtonStyles.dangerText`).
+      test('texto dos botões sobre a caixa deles', () {
+        expectContrast('texto', s.primary, s.primaryContainer, 4.5);
+        expectContrast(
+          'tonal',
+          s.onSecondaryContainer,
+          s.secondaryContainer,
+          4.5,
+        );
+        expectContrast('destrutivo', s.error, s.errorContainer, 4.5);
+      });
+
       // O que falhava antes: a borda do campo e do chip, que é o que diz onde
       // o controle começa.
       test('borda de controle tem 3:1 contra tudo que fica atrás dela', () {

@@ -447,7 +447,7 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
               const SizedBox(height: AppSpacing.xs),
               TextButton(
                 onPressed: _saving ? null : _delete,
-                style: TextButton.styleFrom(foregroundColor: scheme.error),
+                style: AppButtonStyles.dangerText(scheme),
                 child: const Text('Excluir momento'),
               ),
             ],

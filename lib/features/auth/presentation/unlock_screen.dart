@@ -116,6 +116,9 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                 TextButton(
                   style: TextButton.styleFrom(
                     foregroundColor: Colors.white,
+                    // Sobre o cobalto, a caixa azul suave do tema apagava o
+                    // texto branco.
+                    backgroundColor: Colors.white.withValues(alpha: 0.12),
                     minimumSize: const Size.fromHeight(48),
                   ),
                   onPressed: () => context.go('/login'),

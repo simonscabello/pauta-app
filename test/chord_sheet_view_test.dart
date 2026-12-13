@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:louvor_app/core/storage/read_cache.dart';
@@ -13,6 +14,8 @@ Future<void> _open(
   WidgetTester tester,
   Widget screen, {
   List<Override> overrides = const [],
+  double scale = 1.3,
+  double? letterSpacing,
 }) async {
   tester.view.physicalSize = const Size(320, 720);
   tester.view.devicePixelRatio = 1;
@@ -24,7 +27,13 @@ Future<void> _open(
         theme: AppTheme.light,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
-              .copyWith(textScaler: const TextScaler.linear(1.3)),
+              .copyWith(textScaler: TextScaler.linear(scale))
+              .applyTextStyleOverrides(
+                lineHeightScaleFactorOverride: null,
+                letterSpacingOverride: letterSpacing,
+                wordSpacingOverride: null,
+                paragraphSpacingOverride: null,
+              ),
           child: child!,
         ),
         home: screen,
@@ -52,7 +61,9 @@ void main() {
     expect(find.text('B/D#'), findsNWidgets(2));
     final fontBefore =
         tester.widget<Text>(find.text('B/D#').first).style!.fontSize!;
-    await tester.tap(find.byTooltip('Aparência da leitura'));
+    await tester.tap(find.byTooltip('Mais opções da leitura'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aparência da leitura'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Aumentar a letra'));
     await tester.pumpAndSettle();
@@ -83,7 +94,68 @@ void main() {
 
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
     expect(top('E'), closeTo(top('[Intro]'), 3));
-    expect(top('F#m'), lessThan(top('Em ti  ')));
+    expect(top('F#m'), lessThan(top('ti  ')));
+  });
+
+  testWidgets('acordes juntos não partem a palavra', (tester) async {
+    const song = Song(
+      id: '1',
+      title: 'Sou Feliz',
+      chords: 'Se paz a mais doce me d[D/F#]e[E/G#]res gozar',
+    );
+    await _open(tester, const SongLyricsScreen(song: song, chordMode: true));
+
+    // A palavra inteira num texto só, e os dois acordes em cima dela, um
+    // depois do outro, mesmo que o segundo passe do fim da palavra.
+    expect(find.text('deres '), findsOneWidget);
+    final word = tester.getRect(find.text('deres '));
+    final first = tester.getRect(find.text('D/F#'));
+    final second = tester.getRect(find.text('E/G#'));
+    expect(first.bottom, lessThanOrEqualTo(word.top + 1));
+    expect(first.left, greaterThan(word.left));
+    expect(second.left, greaterThanOrEqualTo(first.right));
+    expect(second.top, closeTo(first.top, 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  // A palavra cabe inteira no espaço que a medida reservou para ela.
+  void expectWhole(WidgetTester tester, String word) {
+    final p = tester.renderObject<RenderParagraph>(find.text(word));
+    expect(
+      p.size.width,
+      greaterThanOrEqualTo(p.getMaxIntrinsicWidth(double.infinity) - 0.01),
+    );
+  }
+
+  // Na fonte dos testes o negrito não muda a largura; o espaçamento sim, e
+  // os dois passam pelo mesmo caminho da medida.
+  testWidgets('espaçamento do sistema não corta a palavra', (tester) async {
+    const song = Song(
+      id: '1',
+      title: 'Sou Feliz',
+      chords: 'Se paz a mais doce me deres [A]gozar',
+    );
+    await _open(
+      tester,
+      const SongLyricsScreen(song: song, chordMode: true),
+      letterSpacing: 4,
+    );
+    expectWhole(tester, 'gozar');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('palavra mais larga que a tela encolhe até caber',
+      (tester) async {
+    const word = 'Hosaaaaaaaaaaaaaaaaaaaaaana';
+    const song = Song(id: '1', title: 'Hosana', chords: '[D]$word');
+    await _open(
+      tester,
+      const SongLyricsScreen(song: song, chordMode: true),
+      scale: 3,
+    );
+    expectWhole(tester, word);
+    expect(tester.getRect(find.text(word)).right, lessThanOrEqualTo(320));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('acordes em graus pela folha de aparência', (tester) async {
@@ -96,7 +168,9 @@ void main() {
     );
     await _open(tester, const SongLyricsScreen(song: song, chordMode: true));
 
-    await tester.tap(find.byTooltip('Aparência da leitura'));
+    await tester.tap(find.byTooltip('Mais opções da leitura'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aparência da leitura'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Acordes em graus'));
     await tester.tap(find.text('Acordes em graus'));
@@ -246,18 +320,22 @@ void main() {
       expect(find.text('D'), findsWidgets);
       expect(find.text('Em'), findsNothing);
 
-      await tester.tap(find.text('Cifra: Original'));
+      await tester.tap(find.byTooltip('Mais opções da leitura'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Versão da cifra: Original'));
       await tester.pumpAndSettle();
       // Quem não lidera não cria versão.
       expect(find.text('Nova versão a partir desta'), findsNothing);
       await tester.tap(find.text('Correção'));
       await tester.pumpAndSettle();
-      expect(find.text('Cifra: Correção'), findsOneWidget);
       expect(find.text('Em'), findsOneWidget);
       expect(
         find.bySemanticsLabel(RegExp('Linha alterada nesta versão')),
         findsOneWidget,
       );
+      await tester.tap(find.byTooltip('Mais opções da leitura'));
+      await tester.pumpAndSettle();
+      expect(find.text('Versão da cifra: Correção'), findsOneWidget);
     });
 
     testWidgets('na escala abre na versão escolhida para todos',
@@ -285,8 +363,10 @@ void main() {
           ),
         ],
       );
-      expect(find.text('Cifra: Correção'), findsOneWidget);
       expect(find.text('Em'), findsOneWidget);
+      await tester.tap(find.byTooltip('Mais opções da leitura'));
+      await tester.pumpAndSettle();
+      expect(find.text('Versão da cifra: Correção'), findsOneWidget);
     });
   });
 }

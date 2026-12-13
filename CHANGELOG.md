@@ -7,6 +7,20 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.65.2 — 13/12/2026
+
+### Melhorias
+- Os botões secundários (Editar, Modo culto, Copiar letras, Próxima, Marcar
+  como tocada e os outros) ganharam uma caixa azul suave, e não somem mais na
+  cor do fundo da tela. Os de remover e apagar ficam em vermelho-claro.
+- No leitor de cifra e letra, o ⋮ do alto junta Metrônomo, Versão da cifra,
+  Aparência da leitura e Abrir no site. O botão "Cifra: Original" saiu de
+  cima da cifra, e a barra de cima ficou só com o tom.
+
+### Correções
+- Na cifra, acordes juntos não partem mais a palavra ("me d eres" volta a
+  ser "me deres"): o espaço que eles pedem fica entre uma palavra e outra.
+
 ## 0.65.1 — 09/12/2026
 
 ### Correções

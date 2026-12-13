@@ -77,7 +77,9 @@ void main() {
     expect(background(), AppTheme.light.scaffoldBackgroundColor);
     expect(chord(), ChordColor.all.first.onLight);
 
-    await tester.tap(find.byTooltip('Aparência da leitura'));
+    await tester.tap(find.byTooltip('Mais opções da leitura'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aparência da leitura'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Preto'));
     await tester.pumpAndSettle();

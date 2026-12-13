@@ -443,7 +443,7 @@ class _GeneralInviteCard extends ConsumerWidget {
           const SizedBox(height: AppSpacing.xs),
           TextButton(
             onPressed: () => _revokeInvite(context, ref, teamId, invite),
-            style: TextButton.styleFrom(foregroundColor: scheme.error),
+            style: AppButtonStyles.dangerText(scheme),
             child: const Text('Cancelar este convite'),
           ),
         ],

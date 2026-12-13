@@ -17,6 +17,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_menu_item.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/cache_stamp_banner.dart';
 import '../../auth/application/auth_controller.dart';
@@ -409,56 +410,94 @@ String? _readerTarget(String? initialKey, String? writtenKey, int? steps) {
   return base == null ? null : shiftMusicalKey(base, steps);
 }
 
-/// Uma barra só: o tom (na cifra), a aparência e o site. O tom e o A−/A+
-/// tinham uma segunda barra embaixo desta; o tamanho da letra, que se acerta
-/// uma vez e fica guardado, foi para a folha de aparência. O capotraste mora
-/// no próprio tom: tocar nele abre a folha ([_KeyStepper]).
+/// Uma barra só: o tom (na cifra) e o ⋮ com o resto (12/2026). O tom e o
+/// A−/A+ tinham uma segunda barra embaixo desta; o tamanho da letra, que se
+/// acerta uma vez e fica guardado, foi para a folha de aparência. O capotraste
+/// mora no próprio tom: tocar nele abre a folha ([_KeyStepper]). Metrônomo,
+/// versão da cifra, aparência e site saíram da barra e de cima da cifra para o
+/// ⋮: o que se usa uma vez por música não disputa lugar com a primeira estrofe.
 AppBar _readerAppBar(
   BuildContext context, {
   required String title,
   required String? url,
   Widget? keyControl,
   VoidCallback? onMetronome,
+  ({String label, VoidCallback open})? chordVersion,
 }) {
   return AppBar(
     title: Text(title),
     actions: [
       if (keyControl != null) keyControl,
-      if (onMetronome != null) _MetronomeAction(onPressed: onMetronome),
-      IconButton(
-        tooltip: 'Aparência da leitura',
-        icon: const Icon(AppIcons.palette),
-        onPressed: () => showReaderAppearanceSheet(
-          context,
-          fontButtons: const LyricsFontButtons(),
-        ),
+      _ReaderMenu(
+        url: url,
+        onMetronome: onMetronome,
+        chordVersion: chordVersion,
       ),
-      if (url?.trim().isNotEmpty ?? false)
-        IconButton(
-          tooltip: 'Abrir no site',
-          icon: const Icon(AppIcons.arrowSquareOut),
-          onPressed: () => openExternalLink(context, url!),
-        ),
     ],
   );
 }
 
-/// Abre os ajustes do click (folha do metrônomo). Só onde há motor, como o
-/// botão do click na faixa de baixo.
-class _MetronomeAction extends ConsumerWidget {
-  const _MetronomeAction({required this.onPressed});
+enum _ReaderMenuAction { metronome, chordVersion, appearance, site }
 
-  final VoidCallback onPressed;
+class _ReaderMenu extends ConsumerWidget {
+  const _ReaderMenu({
+    required this.url,
+    required this.onMetronome,
+    required this.chordVersion,
+  });
+
+  final String? url;
+  final VoidCallback? onMetronome;
+  final ({String label, VoidCallback open})? chordVersion;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!(ref.watch(metronomeSupportedProvider).valueOrNull ?? false)) {
-      return const SizedBox.shrink();
-    }
-    return IconButton(
-      tooltip: 'Ajustar o click',
-      icon: const Icon(AppIcons.slidersHorizontal),
-      onPressed: onPressed,
+    // O click só onde há motor, como o botão dele na faixa de baixo.
+    final metronome = (ref.watch(metronomeSupportedProvider).valueOrNull ??
+            false)
+        ? onMetronome
+        : null;
+    final site = url?.trim().isNotEmpty ?? false;
+
+    return PopupMenuButton<_ReaderMenuAction>(
+      tooltip: 'Mais opções da leitura',
+      icon: const Icon(AppIcons.dotsThreeVertical),
+      onSelected: (action) => switch (action) {
+        _ReaderMenuAction.metronome => metronome?.call(),
+        _ReaderMenuAction.chordVersion => chordVersion?.open(),
+        _ReaderMenuAction.appearance => showReaderAppearanceSheet(
+            context,
+            fontButtons: const LyricsFontButtons(),
+          ),
+        // O link pode sumir com o menu aberto (a música acabou de carregar).
+        _ReaderMenuAction.site =>
+          site ? openExternalLink(context, url!.trim()) : null,
+      },
+      itemBuilder: (_) => [
+        if (metronome != null)
+          appMenuItem(
+            value: _ReaderMenuAction.metronome,
+            icon: AppIcons.metronome,
+            label: 'Metrônomo',
+          ),
+        if (chordVersion != null)
+          appMenuItem(
+            value: _ReaderMenuAction.chordVersion,
+            icon: AppIcons.stack,
+            label: chordVersion!.label,
+          ),
+        appMenuItem(
+          value: _ReaderMenuAction.appearance,
+          icon: AppIcons.palette,
+          label: 'Aparência da leitura',
+        ),
+        if (site)
+          appMenuItem(
+            value: _ReaderMenuAction.site,
+            icon: AppIcons.arrowSquareOut,
+            label: 'Abrir no site',
+          ),
+      ],
     );
   }
 }
@@ -607,48 +646,35 @@ List<Widget> _readerHeader(
   ];
 }
 
-/// "Cifra: Original ▾": troca de versão da cifra no leitor. Aparece quando há
-/// versões, ou para quem lidera ([manageTeamId]) poder criar a primeira.
-class _ChordVersionButton extends ConsumerWidget {
-  const _ChordVersionButton({
-    required this.song,
-    required this.selectedId,
-    required this.onPicked,
-    this.manageTeamId,
-  });
-
-  final Song song;
-  final String? selectedId;
-  final String? manageTeamId;
-  final void Function(String? versionId, Song song) onPicked;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!song.hasChords ||
-        (song.chordVersions.isEmpty && manageTeamId == null)) {
-      return const SizedBox.shrink();
-    }
-    return Align(
-      alignment: Alignment.centerLeft,
-      heightFactor: 1,
-      child: TextButton.icon(
-        onPressed: () async {
-          final picked = await showChordVersionPicker(
-            context,
-            ref,
-            song: song,
-            selectedId: selectedId,
-            teamId: manageTeamId,
-          );
-          if (picked != null) onPicked(picked.versionId, picked.song);
-        },
-        icon: const Icon(AppIcons.stack),
-        label: Text(
-          'Cifra: ${song.chordVersion(selectedId)?.name ?? 'Original'}',
-        ),
-      ),
-    );
+/// "Versão da cifra: Original" no ⋮ do leitor. Aparece quando há versões, ou
+/// para quem lidera ([manageTeamId]) poder criar a primeira.
+({String label, VoidCallback open})? _chordVersionAction(
+  BuildContext context,
+  WidgetRef ref, {
+  required Song? song,
+  required String? selectedId,
+  required String? manageTeamId,
+  required void Function(String? versionId, Song song) onPicked,
+}) {
+  if (song == null ||
+      !song.hasChords ||
+      (song.chordVersions.isEmpty && manageTeamId == null)) {
+    return null;
   }
+  return (
+    label:
+        'Versão da cifra: ${song.chordVersion(selectedId)?.name ?? 'Original'}',
+    open: () async {
+      final picked = await showChordVersionPicker(
+        context,
+        ref,
+        song: song,
+        selectedId: selectedId,
+        teamId: manageTeamId,
+      );
+      if (picked != null) onPicked(picked.versionId, picked.song);
+    },
+  );
 }
 
 /// O leitor com o fundo que a pessoa escolheu (ou o escuro/claro do app).
@@ -912,13 +938,14 @@ class ChordSheetView extends ConsumerWidget {
     Color labelColor,
   ) {
     final text = line.map((s) => s.text).join();
-    Widget lyricText(String value) => Text(
-          value,
-          style: isChordSectionLabel(value)
-              ? lyricsStyle.copyWith(color: labelColor)
-              : lyricsStyle,
-        );
-    if (!line.any((s) => s.chord != null)) return lyricText(text);
+    if (!line.any((s) => s.chord != null)) {
+      return Text(
+        text,
+        style: isChordSectionLabel(text)
+            ? lyricsStyle.copyWith(color: labelColor)
+            : lyricsStyle,
+      );
+    }
 
     // Intro, solo, "Intro: D A | Bm x2": sem letra embaixo, tudo numa linha só.
     // Verso com o acorde só no fim ("Em santidade servirei [F#m]") é verso:
@@ -930,39 +957,163 @@ class ChordSheetView extends ConsumerWidget {
         line
             .where((s) => s.chord != null)
             .every((s) => _noLyrics.hasMatch(s.text));
+    if (!instrumental) {
+      return Semantics(
+        container: true,
+        excludeSemantics: true,
+        label: text,
+        child: Wrap(
+          children: [
+            for (final word in _chordWords(line))
+              _ChordWord(
+                text: word.text,
+                chords: word.chords,
+                lyricsStyle: isChordSectionLabel(word.text)
+                    ? lyricsStyle.copyWith(color: labelColor)
+                    : lyricsStyle,
+                chordStyle: chordStyle,
+              ),
+          ],
+        ),
+      );
+    }
     return Semantics(
       container: true,
       excludeSemantics: true,
-      label: instrumental
-          ? line.expand((s) => [s.chord, s.text.trim()]).nonNulls.join(' ')
-          : text,
+      label: line.expand((s) => [s.chord, s.text.trim()]).nonNulls.join(' '),
       child: Wrap(
-        spacing: instrumental ? AppSpacing.sm : 0,
+        spacing: AppSpacing.sm,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          for (final s in line)
-            if (!instrumental)
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // A folga impede "A4 A" no fim da linha de virar "A4A".
-                  Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.xs),
-                    child: Text(s.chord ?? ' ', style: chordStyle),
-                  ),
-                  lyricText(s.text),
-                ],
-              )
-            else ...[
-              if (s.chord != null) Text(s.chord!, style: chordStyle),
-              if (s.text.trim().isNotEmpty)
-                Text(
-                  s.text.trim(),
-                  style: lyricsStyle.copyWith(color: labelColor),
-                ),
-            ],
+          for (final s in line) ...[
+            if (s.chord != null) Text(s.chord!, style: chordStyle),
+            if (s.text.trim().isNotEmpty)
+              Text(
+                s.text.trim(),
+                style: lyricsStyle.copyWith(color: labelColor),
+              ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+typedef _Word = ({String text, List<(int, String)> chords});
+
+final _wordPattern = RegExp(r'^\s+|\S+\s*');
+
+/// O verso em palavras, cada uma com os acordes que caem nela (e a posição
+/// dentro dela). A quebra de linha e a folga dos acordes juntos ficam entre
+/// palavras: "de[D/F#]e[E/G#]res" mostrava "d eres" com a coluna de cada
+/// acorde abrindo a palavra ("Sou Feliz", 12/2026).
+List<_Word> _chordWords(List<ChordSegment> line) {
+  final text = line.map((s) => s.text).join();
+  final chords = <(int, String)>[];
+  var offset = 0;
+  for (final s in line) {
+    if (s.chord != null) chords.add((offset, s.chord!));
+    offset += s.text.length;
+  }
+  final spans = [
+    for (final m in _wordPattern.allMatches(text)) (m.start, m.end),
+  ];
+  if (spans.isEmpty) spans.add((0, text.length));
+  // Acordes e palavras vêm em ordem: uma passada só, com o índice seguindo.
+  final words = <_Word>[];
+  var c = 0;
+  for (final (i, (start, end)) in spans.indexed) {
+    final last = i == spans.length - 1;
+    final mine = <(int, String)>[];
+    // O acorde depois do fim do verso fica na última palavra.
+    while (c < chords.length && (last || chords[c].$1 < end)) {
+      final (at, chord) = chords[c++];
+      mine.add((math.min(at, end) - start, chord));
+    }
+    words.add((text: text.substring(start, end), chords: mine));
+  }
+  return words;
+}
+
+/// Uma palavra inteira, com os acordes em cima na posição da sílaba deles. O
+/// acorde que encostaria no anterior anda para a direita, e a palavra fica
+/// mais larga que a letra: a folga sobra depois dela, não no meio.
+class _ChordWord extends StatelessWidget {
+  const _ChordWord({
+    required this.text,
+    required this.chords,
+    required this.lyricsStyle,
+    required this.chordStyle,
+  });
+
+  final String text;
+  final List<(int, String)> chords;
+  final TextStyle lyricsStyle;
+  final TextStyle chordStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = DefaultTextStyle.of(context).style;
+    final scaler = MediaQuery.textScalerOf(context);
+    // O que o `Text` aplica sozinho (negrito e espaçamento do sistema) entra
+    // na medida, senão a palavra sai cortada e o acorde fora da sílaba.
+    final bold = MediaQuery.boldTextOf(context);
+    final letterSpacing = MediaQuery.maybeLetterSpacingOverrideOf(context);
+    final wordSpacing = MediaQuery.maybeWordSpacingOverrideOf(context);
+    double width(String value, TextStyle style) {
+      var effective = base.merge(style);
+      if (bold) {
+        effective = effective.merge(const TextStyle(fontWeight: FontWeight.bold));
+      }
+      effective = effective.copyWith(
+        letterSpacing: letterSpacing ?? effective.letterSpacing,
+        wordSpacing: wordSpacing ?? effective.wordSpacing,
+      );
+      final painter = TextPainter(
+        text: TextSpan(text: value, style: effective),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      final result = painter.width;
+      painter.dispose();
+      return result;
+    }
+
+    final placed = <(double, String)>[];
+    var end = 0.0;
+    for (final (at, chord) in chords) {
+      final left = math.max(width(text.substring(0, at), lyricsStyle), end);
+      placed.add((left, chord));
+      // A folga impede "A4 A" no fim da linha de virar "A4A".
+      end = left + width(chord, chordStyle) + AppSpacing.xs;
+    }
+
+    // Palavra com acordes mais larga que a tela (A+ no máximo, celular
+    // estreito) encolhe até caber, em vez de sair cortada.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        width: math.max(width(text, lyricsStyle), end),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Text(' ', style: chordStyle),
+                for (final (left, chord) in placed)
+                  Positioned(
+                    left: left,
+                    top: 0,
+                    child: Text(chord, style: chordStyle, softWrap: false),
+                  ),
+              ],
+            ),
+            Text(text, style: lyricsStyle, softWrap: false),
+          ],
+        ),
       ),
     );
   }
@@ -1281,6 +1432,19 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
                   ? null
                   : song?.chordsUrl ?? atual.chordsUrl)
               : atual.lyricsUrl,
+          chordVersion: !widget.chordMode
+              ? null
+              : _chordVersionAction(
+                  context,
+                  ref,
+                  song: song,
+                  selectedId: version?.id,
+                  manageTeamId: canManage ? widget.teamId : null,
+                  onPicked: (id, _) => setState(() {
+                    _version = (id: id);
+                    _steps = null;
+                  }),
+                ),
           onMetronome: tempoBpm == null
               ? null
               : () => showMetronomeSheet(
@@ -1388,32 +1552,15 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
                           ),
                         ),
                         data: (cached) => widget.chordMode
-                            ? Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _ChordVersionButton(
-                                    song: cached.data,
-                                    selectedId: version?.id,
-                                    manageTeamId:
-                                        canManage ? widget.teamId : null,
-                                    onPicked: (id, _) => setState(() {
-                                      _version = (id: id);
-                                      _steps = null;
-                                    }),
-                                  ),
-                                  ChordSheetView(
-                                    baseChords: version == null
-                                        ? null
-                                        : cached.data.chords,
-                                    chords:
-                                        version?.chords ?? cached.data.chords,
-                                    sourceKey: version?.chordsKey ??
-                                        cached.data.chordsKey,
-                                    targetKey: displayTarget,
-                                    chordsUrl: cached.data.chordsUrl ??
-                                        atual.chordsUrl,
-                                  ),
-                                ],
+                            ? ChordSheetView(
+                                baseChords:
+                                    version == null ? null : cached.data.chords,
+                                chords: version?.chords ?? cached.data.chords,
+                                sourceKey:
+                                    version?.chordsKey ?? cached.data.chordsKey,
+                                targetKey: displayTarget,
+                                chordsUrl:
+                                    cached.data.chordsUrl ?? atual.chordsUrl,
                               )
                             : cached.data.hasLyrics
                                 ? LyricsText(lyrics: cached.data.lyrics!)
@@ -1564,6 +1711,20 @@ class _SongLyricsScreenState extends ConsumerState<SongLyricsScreen> {
                     : null,
                 title: widget.chordMode ? 'Cifra' : 'Letra',
                 url: widget.chordMode && !song.hasChords ? null : url,
+                chordVersion: !widget.chordMode
+                    ? null
+                    : _chordVersionAction(
+                        context,
+                        ref,
+                        song: song,
+                        selectedId: version?.id,
+                        manageTeamId: widget.manageTeamId,
+                        onPicked: (id, updated) => setState(() {
+                          _song = updated;
+                          _versionId = id;
+                          _steps = null;
+                        }),
+                      ),
                 onMetronome: tempo == null
                     ? null
                     : () => showMetronomeSheet(
@@ -1603,17 +1764,6 @@ class _SongLyricsScreenState extends ConsumerState<SongLyricsScreen> {
                               song.subtitle,
                               myNote: song.myNote,
                             ),
-                            if (widget.chordMode)
-                              _ChordVersionButton(
-                                song: song,
-                                selectedId: version?.id,
-                                manageTeamId: widget.manageTeamId,
-                                onPicked: (id, updated) => setState(() {
-                                  _song = updated;
-                                  _versionId = id;
-                                  _steps = null;
-                                }),
-                              ),
                             if (widget.chordMode)
                               ChordSheetView(
                                 baseChords:

@@ -299,8 +299,10 @@ void main() {
 
     expect(find.byType(SongLyricsScreen), findsOneWidget);
     expect(find.textContaining('verso 12'), findsOneWidget);
-    // O link do site continua a um toque, agora na tela da letra.
-    expect(find.byTooltip('Abrir no site'), findsOneWidget);
+    // O link do site continua na tela da letra, no ⋮.
+    await tester.tap(find.byTooltip('Mais opções da leitura'));
+    await tester.pumpAndSettle();
+    expect(find.text('Abrir no site'), findsOneWidget);
   });
 
   testWidgets('Cifra abre o texto guardado no tom da equipe', (tester) async {

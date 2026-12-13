@@ -26,6 +26,14 @@ abstract final class AppButtonStyles {
     shape: _compactShape,
   );
 
+  /// `TextButton` destrutivo (excluir, desativar, sair sem salvar): texto
+  /// vermelho sobre o vermelho-claro. Na caixa azul suave do tema, o
+  /// vermelho parecia engano.
+  static ButtonStyle dangerText(ColorScheme scheme) => TextButton.styleFrom(
+        foregroundColor: scheme.error,
+        backgroundColor: scheme.errorContainer,
+      );
+
   /// O canto do botão grande na mesma proporção: com o raio de 14 num botão
   /// de 40, o compacto virava pílula e parecia de outra família.
   static final _compactShape = RoundedRectangleBorder(

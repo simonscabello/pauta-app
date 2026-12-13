@@ -503,7 +503,7 @@ class _PositionEditorSheetState extends ConsumerState<_PositionEditorSheet> {
               const SizedBox(height: AppSpacing.xs),
               TextButton(
                 onPressed: _saving ? null : _deactivate,
-                style: TextButton.styleFrom(foregroundColor: scheme.error),
+                style: AppButtonStyles.dangerText(scheme),
                 child: const Text('Desativar função'),
               ),
             ],

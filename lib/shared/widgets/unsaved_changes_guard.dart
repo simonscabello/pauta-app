@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_spacing.dart';
+import 'app_button_styles.dart';
 import 'unsaved_changes_unload_stub.dart'
     if (dart.library.js_interop) 'unsaved_changes_unload_web.dart';
 
@@ -178,7 +179,7 @@ Future<bool> showDiscardChangesDialog(
       ),
       actions: [
         TextButton(
-          style: TextButton.styleFrom(foregroundColor: scheme.error),
+          style: AppButtonStyles.dangerText(scheme),
           onPressed: () => Navigator.pop(dialogContext, true),
           child: Text(leaveLabel),
         ),

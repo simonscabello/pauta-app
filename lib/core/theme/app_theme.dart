@@ -117,9 +117,10 @@ class AppTheme {
       // A hierarquia dos botões, de cima para baixo:
       //
       //   primária    `FilledButton`        azul cheio — uma por tela
-      //   secundária  `FilledButton.tonal`  ardósia — alternativa de igual peso
-      //   terciária   `TextButton`          só texto — ação de apoio
-      //   destrutiva  vermelho, e só onde já houve confirmação
+      //   secundária  `FilledButton.tonal`  azul suave — alternativa de igual peso
+      //   terciária   `TextButton`          azul suave — ação de apoio
+      //   destrutiva  vermelho (`AppButtonStyles.dangerText`), e só onde já
+      //               houve confirmação
       //
       // Contornado saiu do caminho principal: borda sem preenchimento fica
       // entre o tonal e o texto sem ser melhor que nenhum dos dois, e três
@@ -156,17 +157,18 @@ class AppTheme {
       ),
       // **Todo botão de texto tem caixa** (12/2026): só o texto azul, sem
       // fundo, parecia link e só respondia em cima da palavra ("Descartar
-      // alterações" no diálogo). O fundo é o mesmo neutro da trilha do
-      // `AppChoiceBar`; a cor do texto continua dizendo o tom (cobalto,
-      // vermelho para o destrutivo). A hierarquia continua: cheio para a
-      // ação principal, este para as outras.
+      // alterações" no diálogo). A caixa é o azul suave da marca: o neutro
+      // da trilha do `AppChoiceBar`, que ela teve antes, era quase a cor da
+      // página e o botão sumia no fundo ("Editar", "Modo culto", a faixa do
+      // leitor). A hierarquia continua: cheio para a ação principal, este
+      // para as outras.
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(0, AppSpacing.touchTarget),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          backgroundColor: scheme.surfaceContainerHigh,
+          backgroundColor: scheme.primaryContainer,
           disabledBackgroundColor:
-              scheme.surfaceContainerHigh.withValues(alpha: 0.5),
+              scheme.primaryContainer.withValues(alpha: 0.5),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           ),
