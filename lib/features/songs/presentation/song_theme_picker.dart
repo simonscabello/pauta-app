@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../domain/song_themes.dart';
@@ -412,8 +413,9 @@ class SongThemeChips extends StatelessWidget {
             ),
             for (final tema in themes)
               DecoratedBox(
+                // Etiqueta de contorno, como o selo neutro.
                 decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHigh,
+                  border: Border.all(color: AppColors.raisedEdge(scheme)),
                   borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
                 ),
                 child: Padding(

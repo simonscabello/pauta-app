@@ -952,10 +952,7 @@ class _SlotChip extends StatelessWidget {
                 )
               : null,
       label: Text(empty ? 'Vaga vazia' : slot.name ?? ''),
-      labelStyle: TextStyle(
-        color: empty ? scheme.onSurfaceVariant : null,
-        fontStyle: empty ? FontStyle.italic : null,
-      ),
+      labelStyle: TextStyle(fontStyle: empty ? FontStyle.italic : null),
       tooltip: slot.reason,
     );
   }
@@ -1015,7 +1012,7 @@ class _SlotSheet extends StatelessWidget {
               ),
             ],
             const SizedBox(height: AppSpacing.lg),
-            FilledButton.tonalIcon(
+            TextButton.icon(
               onPressed: () => Navigator.pop(context, _SlotAction.pick),
               icon: const Icon(AppIcons.arrowsLeftRight),
               label: Text(empty ? 'Escolher quem' : 'Trocar por outra pessoa'),

@@ -4,10 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/date/civil_date.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/domain/person_fields.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_options_sheet.dart';
 import '../../../shared/widgets/app_picker_field.dart';
 import '../../../shared/widgets/app_submit_button.dart';
@@ -163,34 +165,44 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
-                controller: _name,
-                enabled: !_saving,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'Nome'),
-                validator: (v) => (v == null || v.trim().length < 2)
-                    ? 'Informe seu nome.'
-                    : null,
+              AppLabeledField(
+                label: 'Nome',
+                child: TextFormField(
+                  controller: _name,
+                  enabled: !_saving,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    hintText: 'Seu nome',
+                    prefixIcon: Icon(AppIcons.user),
+                  ),
+                  validator: (v) => (v == null || v.trim().length < 2)
+                      ? 'Informe seu nome.'
+                      : null,
+                ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _email,
-                enabled: !_saving,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _save(),
-                decoration: const InputDecoration(
-                  labelText: 'E-mail',
-                  helperText: 'Você passa a entrar no app com ele',
+              AppLabeledField(
+                label: 'E-mail',
+                child: TextFormField(
+                  controller: _email,
+                  enabled: !_saving,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _save(),
+                  decoration: const InputDecoration(
+                    hintText: 'seu@email.com',
+                    helperText: 'Você passa a entrar no app com ele',
+                    prefixIcon: Icon(AppIcons.envelope),
+                  ),
+                  validator: (v) {
+                    final value = v?.trim() ?? '';
+                    final valid = value.contains('@') &&
+                        value.contains('.') &&
+                        !value.endsWith('@');
+                    return valid ? null : 'Informe um e-mail válido.';
+                  },
                 ),
-                validator: (v) {
-                  final value = v?.trim() ?? '';
-                  final valid = value.contains('@') &&
-                      value.contains('.') &&
-                      !value.endsWith('@');
-                  return valid ? null : 'Informe um e-mail válido.';
-                },
               ),
               const SizedBox(height: AppSpacing.lg),
               _BirthDateField(

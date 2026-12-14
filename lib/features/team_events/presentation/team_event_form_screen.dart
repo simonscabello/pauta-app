@@ -9,6 +9,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_date_picker.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_picker_field.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/form_scaffold.dart';
@@ -266,18 +267,20 @@ class _TeamEventFormScreenState extends ConsumerState<TeamEventFormScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
-                controller: _title,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Nome do evento',
-                  hintText: 'Churrasco da equipe',
+              AppLabeledField(
+                label: 'Nome do evento',
+                child: TextFormField(
+                  controller: _title,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Churrasco da equipe',
+                  ),
+                  // Obrigatório, ao contrário do título da escala: "quinta, 17"
+                  // não diz se é reunião de liderança ou churrasco.
+                  validator: (value) => (value ?? '').trim().isEmpty
+                      ? 'Dê um nome ao evento.'
+                      : null,
                 ),
-                // Obrigatório, ao contrário do título da escala: "quinta, 17"
-                // não diz se é reunião de liderança ou churrasco.
-                validator: (value) => (value ?? '').trim().isEmpty
-                    ? 'Dê um nome ao evento.'
-                    : null,
               ),
               const SizedBox(height: AppSpacing.lg),
               // Campos inteiros tocáveis (o campo de escolha do app): antes só
@@ -312,24 +315,27 @@ class _TeamEventFormScreenState extends ConsumerState<TeamEventFormScreen>
                 clearTooltip: 'Tirar a hora de término',
               ),
               const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _location,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Local (opcional)',
-                  hintText: 'Salão da igreja',
+              AppLabeledField(
+                label: 'Local (opcional)',
+                child: TextFormField(
+                  controller: _location,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Salão da igreja',
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _notes,
-                textCapitalization: TextCapitalization.sentences,
-                minLines: 3,
-                maxLines: 6,
-                decoration: const InputDecoration(
-                  labelText: 'Recado (opcional)',
-                  hintText: 'Cada um leva uma coisa.',
-                  alignLabelWithHint: true,
+              AppLabeledField(
+                label: 'Recado (opcional)',
+                child: TextFormField(
+                  controller: _notes,
+                  textCapitalization: TextCapitalization.sentences,
+                  minLines: 3,
+                  maxLines: 6,
+                  decoration: const InputDecoration(
+                    hintText: 'Cada um leva uma coisa.',
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.xxl),

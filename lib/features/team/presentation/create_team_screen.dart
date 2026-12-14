@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/form_scaffold.dart';
 import '../../auth/application/auth_controller.dart';
@@ -70,19 +71,21 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
       children: [
         Form(
           key: _formKey,
-          child: TextFormField(
-            controller: _name,
-            decoration: const InputDecoration(
-              labelText: 'Nome da equipe',
-              hintText: 'Ministério de Louvor',
+          child: AppLabeledField(
+            label: 'Nome da equipe',
+            child: TextFormField(
+              controller: _name,
+              decoration: const InputDecoration(
+                hintText: 'Ministério de Louvor',
+              ),
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.done,
+              enabled: !_loading,
+              onFieldSubmitted: (_) => _submit(),
+              validator: (v) => (v == null || v.trim().length < 2)
+                  ? 'Informe o nome da equipe.'
+                  : null,
             ),
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.done,
-            enabled: !_loading,
-            onFieldSubmitted: (_) => _submit(),
-            validator: (v) => (v == null || v.trim().length < 2)
-                ? 'Informe o nome da equipe.'
-                : null,
           ),
         ),
         const SizedBox(height: AppSpacing.xl),

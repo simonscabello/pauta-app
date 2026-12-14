@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/app_button_styles.dart';
 import '../application/auth_controller.dart';
 import '../domain/biometric_texts.dart';
 import 'login_screen.dart';
@@ -120,7 +121,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                     // texto branco.
                     backgroundColor: Colors.white.withValues(alpha: 0.12),
                     minimumSize: const Size.fromHeight(48),
-                  ),
+                  ).merge(AppButtonStyles.flat),
                   onPressed: () => context.go('/login'),
                   child: const Text(BiometricTexts.usePassword),
                 ),

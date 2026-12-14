@@ -11,15 +11,17 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/domain/person_fields.dart';
 import '../../../shared/widgets/app_badge.dart';
+import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_picker_field.dart';
 import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/form_scaffold.dart';
-import '../../../shared/widgets/unsaved_changes_guard.dart';
 import '../../../shared/widgets/position_icon.dart';
 import '../../../shared/widgets/section_header.dart';
+import '../../../shared/widgets/unsaved_changes_guard.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/auth_models.dart';
 import '../../event_reviews/presentation/member_reviews_section.dart';
@@ -294,39 +296,46 @@ class _MemberFormScreenState extends ConsumerState<MemberFormScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
-                controller: _name,
-                decoration: const InputDecoration(labelText: 'Nome'),
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                enabled: !_loading,
-                validator: (v) => (v == null || v.trim().length < 2)
-                    ? 'Informe o nome.'
-                    : null,
+              AppLabeledField(
+                label: 'Nome',
+                child: TextFormField(
+                  controller: _name,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(AppIcons.user),
+                  ),
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  enabled: !_loading,
+                  validator: (v) => (v == null || v.trim().length < 2)
+                      ? 'Informe o nome.'
+                      : null,
+                ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _phone,
-                decoration: const InputDecoration(
-                  labelText: 'Telefone (opcional)',
+              AppLabeledField(
+                label: 'Telefone (opcional)',
+                child: TextFormField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                  enabled: !_loading,
                 ),
-                keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.next,
-                enabled: !_loading,
               ),
               const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _notes,
-                decoration: const InputDecoration(
-                  labelText: 'Observações (opcional)',
-                  helperText: 'Só quem lidera vê. Ex.: "chega depois das 9h"',
-                  // Em 375px a ajuda saía cortada com reticências.
-                  helperMaxLines: 2,
+              AppLabeledField(
+                label: 'Observações (opcional)',
+                child: TextFormField(
+                  controller: _notes,
+                  decoration: const InputDecoration(
+                    helperText: 'Só quem lidera vê. Ex.: "chega depois das 9h"',
+                    // Em 375px a ajuda saía cortada com reticências.
+                    helperMaxLines: 2,
+                  ),
+                  textCapitalization: TextCapitalization.sentences,
+                  maxLines: 3,
+                  maxLength: 500,
+                  enabled: !_loading,
                 ),
-                textCapitalization: TextCapitalization.sentences,
-                maxLines: 3,
-                maxLength: 500,
-                enabled: !_loading,
               ),
               // Convidado não tem conta nem convite: falar de aniversário
               // com ele seria prometer uma tela que nunca chega.
@@ -596,14 +605,16 @@ class _LeaveField extends StatelessWidget {
             clearTooltip: 'Remover previsão',
           ),
           const SizedBox(height: AppSpacing.lg),
-          TextFormField(
-            controller: reason,
-            enabled: enabled,
-            textCapitalization: TextCapitalization.sentences,
-            maxLength: 120,
-            decoration: const InputDecoration(
-              labelText: 'Motivo (opcional)',
-              hintText: 'Licença, intercâmbio, saúde...',
+          AppLabeledField(
+            label: 'Motivo (opcional)',
+            child: TextFormField(
+              controller: reason,
+              enabled: enabled,
+              textCapitalization: TextCapitalization.sentences,
+              maxLength: 120,
+              decoration: const InputDecoration(
+                hintText: 'Licença, intercâmbio, saúde...',
+              ),
             ),
           ),
         ],
@@ -652,7 +663,7 @@ class _InlineError extends StatelessWidget {
             style: TextButton.styleFrom(
               foregroundColor: palette.onContainer,
               backgroundColor: palette.onContainer.withValues(alpha: 0.08),
-            ),
+            ).merge(AppButtonStyles.flat),
             child: const Text('Tentar de novo'),
           ),
         ],

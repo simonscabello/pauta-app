@@ -7,6 +7,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/form_scaffold.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/auth_models.dart';
@@ -157,29 +158,32 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
       ],
       Form(
         key: _formKey,
-        child: TextFormField(
-          controller: _password,
-          enabled: !_deleting,
-          obscureText: _obscure,
-          autofillHints: const [AutofillHints.password],
-          textInputAction: TextInputAction.done,
-          onFieldSubmitted: (_) => _delete(preview),
-          decoration: InputDecoration(
-            labelText: 'Sua senha',
-            helperText: 'Para confirmar que é você',
-            errorText: _passwordError,
-            suffixIcon: IconButton(
-              tooltip: _obscure ? 'Mostrar senha' : 'Esconder senha',
-              icon: Icon(
-                _obscure
-                    ? AppIcons.eyeSlash
-                    : AppIcons.eye,
+        child: AppLabeledField(
+          label: 'Sua senha',
+          child: TextFormField(
+            controller: _password,
+            enabled: !_deleting,
+            obscureText: _obscure,
+            autofillHints: const [AutofillHints.password],
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (_) => _delete(preview),
+            decoration: InputDecoration(
+              helperText: 'Para confirmar que é você',
+              errorText: _passwordError,
+              prefixIcon: const Icon(AppIcons.lock),
+              suffixIcon: IconButton(
+                tooltip: _obscure ? 'Mostrar senha' : 'Esconder senha',
+                icon: Icon(
+                  _obscure
+                      ? AppIcons.eyeSlash
+                      : AppIcons.eye,
+                ),
+                onPressed: () => setState(() => _obscure = !_obscure),
               ),
-              onPressed: () => setState(() => _obscure = !_obscure),
             ),
+            validator: (v) =>
+                (v == null || v.isEmpty) ? 'Informe sua senha.' : null,
           ),
-          validator: (v) =>
-              (v == null || v.isEmpty) ? 'Informe sua senha.' : null,
         ),
       ),
       const SizedBox(height: AppSpacing.xxl),

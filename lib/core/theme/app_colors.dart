@@ -87,8 +87,8 @@ class AppColors {
 
   static const Color lightSecondary = Color(0xFF4C546D);
   static const Color lightOnSecondary = Color(0xFFFFFFFF);
-  /// O `FilledButton.tonal`: o azul suave do botão de texto, e não mais a
-  /// ardósia (#E4E7F1), que sumia na página e no cartão (12/2026).
+  /// O azul suave, e não mais a ardósia (#E4E7F1), que sumia na página e
+  /// no cartão (12/2026). O app não usa `FilledButton.tonal`: ver o tema.
   static const Color lightSecondaryContainer = brandSoft;
   static const Color lightOnSecondaryContainer = brandInk;
 
@@ -156,10 +156,36 @@ class AppColors {
   /// da página dá a mesma separação do cartão branco, mas no sentido de
   /// "rebaixado". No escuro o `surfaceContainerLow` já fica entre a página e o
   /// cartão, e continua.
+  ///
+  /// **No claro ele é azul, e não bege** (12/2026): o cinza de antes era a
+  /// última coisa sem cor da marca na tela. É um passo abaixo do azul suave
+  /// dos avisos, o bastante para a separação de 1,1:1 da página.
   static Color sunken(ColorScheme scheme) =>
       scheme.brightness == Brightness.light
-          ? scheme.surfaceContainerHigh
+          ? lightSunken
           : scheme.surfaceContainerLow;
+
+  static const Color lightSunken = Color(0xFFD4DCFB);
+
+  /// O que se toca e não está escolhido, **em relevo** (12/2026): chip,
+  /// botão secundário, trilho da barra de escolha. Branco sobre o papel e,
+  /// no escuro, um degrau acima do cartão. O azul suave de antes fazia toda
+  /// opção parecer escolhida; o cobalto cheio fica só para a escolhida e
+  /// para a ação principal.
+  static Color raised(ColorScheme scheme) =>
+      scheme.brightness == Brightness.light
+          ? scheme.surfaceContainerLowest
+          : scheme.surfaceContainer;
+
+  /// O fio azulado da peça em relevo. Decorativo: quem diz o que a peça é
+  /// são o texto e o preenchimento da escolhida, então não precisa dos 3:1.
+  static Color raisedEdge(ColorScheme scheme) =>
+      scheme.primary.withValues(alpha: 0.28);
+
+  /// A sombra da peça em relevo: tinta no claro, porque o preto sujava o
+  /// papel.
+  static Color raisedShadow(ColorScheme scheme) =>
+      scheme.brightness == Brightness.light ? brandInk : scheme.shadow;
 
   /// Borda de controle: campo, botão contornado, o que se toca. 3:1.
   static const Color lightOutline = Color(0xFF7A8196);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
 import '../../../shared/widgets/app_picker_field.dart';
@@ -149,9 +150,17 @@ class _KeyCell extends StatelessWidget {
       selected: selected,
       label: musicalKeySpokenLabel(musicalKey),
       excludeSemantics: true,
+      // Em relevo, como o chip; o escolhido em cobalto.
       child: Material(
-        color: selected ? scheme.primary : scheme.surfaceContainerHigh,
-        borderRadius: radius,
+        color: selected ? AppColors.brandCobalt : AppColors.raised(scheme),
+        elevation: selected ? 0 : 1,
+        shadowColor: AppColors.raisedShadow(scheme),
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: selected
+              ? BorderSide.none
+              : BorderSide(color: AppColors.raisedEdge(scheme)),
+        ),
         child: InkWell(
           borderRadius: radius,
           onTap: () => Navigator.pop<MusicalKeyChoice>(
@@ -172,7 +181,7 @@ class _KeyCell extends StatelessWidget {
                     maxLines: 1,
                     style: theme.textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: selected ? scheme.onPrimary : scheme.onSurface,
+                      color: selected ? Colors.white : scheme.onSurface,
                     ),
                   ),
                 ),

@@ -340,7 +340,7 @@ class _WorkloadRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
               child: Container(
                 height: 6,
-                color: scheme.surfaceContainerHigh,
+                color: scheme.primaryContainer,
                 alignment: Alignment.centerLeft,
                 child: maximum == 0
                     ? null

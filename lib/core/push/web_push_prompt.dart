@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/application/auth_controller.dart';
 import '../../features/auth/data/auth_repository.dart';
+import '../../shared/widgets/app_button_styles.dart';
 import '../../shared/widgets/app_notice.dart';
 import '../storage/shared_preferences_provider.dart';
 import '../theme/app_icons.dart';
@@ -99,7 +100,13 @@ class _WebPushPromptState extends ConsumerState<WebPushPrompt> {
         ref.watch(authControllerProvider).user?.pushEnabled ?? true;
     if (!contaAceita) return const SizedBox.shrink();
 
-    final dispensar = TextButton(onPressed: _dismiss, child: const Text('Agora não'));
+    // Link, sem caixa: ao lado do "Ativar avisos" a caixa fazia dois botões
+    // disputarem a vez.
+    final dispensar = TextButton(
+      style: AppButtonStyles.link,
+      onPressed: _dismiss,
+      child: const Text('Agora não'),
+    );
 
     if (PushService.needsInstallForPush) {
       return AppNotice(

@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/app_primary_action.dart';
 import '../../../shared/widgets/app_skeleton.dart';
@@ -412,21 +413,23 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
               style: theme.textTheme.titleLarge,
             ),
             const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: _name,
-              autofocus: !_isEditing,
-              textCapitalization: TextCapitalization.words,
-              maxLength: 40,
-              onSubmitted: (_) => _save(),
-              decoration: InputDecoration(
-                labelText: 'Nome',
-                hintText: 'Santa Ceia, Apelo, Batismo...',
-                // Renomear muda o nome em todas as escalas que já o usam —
-                // vale dizer antes.
-                helperText: moment != null
-                    ? 'O novo nome vale também nas escalas que já o usam.'
-                    : null,
-                counterText: '',
+            AppLabeledField(
+              label: 'Nome',
+              child: TextField(
+                controller: _name,
+                autofocus: !_isEditing,
+                textCapitalization: TextCapitalization.words,
+                maxLength: 40,
+                onSubmitted: (_) => _save(),
+                decoration: InputDecoration(
+                  hintText: 'Santa Ceia, Apelo, Batismo...',
+                  // Renomear muda o nome em todas as escalas que já o usam —
+                  // vale dizer antes.
+                  helperText: moment != null
+                      ? 'O novo nome vale também nas escalas que já o usam.'
+                      : null,
+                  counterText: '',
+                ),
               ),
             ),
             if (_error != null) ...[

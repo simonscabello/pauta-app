@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_options_sheet.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/form_scaffold.dart';
@@ -221,14 +222,16 @@ class _ChordVersionFormScreenState
         ],
       ),
       children: [
-        TextField(
-          controller: _name,
-          enabled: !_saving,
-          maxLength: 60,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            labelText: 'Nome da versão',
-            hintText: 'Correção, Arranjo do ensaio 22/11',
+        AppLabeledField(
+          label: 'Nome da versão',
+          child: TextField(
+            controller: _name,
+            enabled: !_saving,
+            maxLength: 60,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              hintText: 'Correção, Arranjo do ensaio 22/11',
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -240,18 +243,19 @@ class _ChordVersionFormScreenState
           onChanged: (key) => setState(() => _key = key),
         ),
         const SizedBox(height: AppSpacing.lg),
-        TextField(
-          controller: _chords,
-          enabled: !_saving,
-          minLines: 8,
-          maxLines: 20,
-          maxLength: maxChordSheetLength,
-          autocorrect: false,
-          decoration: const InputDecoration(
-            labelText: 'Cifra',
-            alignLabelWithHint: true,
-            helperText: 'Acordes entre colchetes, na sílaba: [G]Santo',
-            helperMaxLines: 2,
+        AppLabeledField(
+          label: 'Cifra',
+          child: TextField(
+            controller: _chords,
+            enabled: !_saving,
+            minLines: 8,
+            maxLines: 20,
+            maxLength: maxChordSheetLength,
+            autocorrect: false,
+            decoration: const InputDecoration(
+              helperText: 'Acordes entre colchetes, na sílaba: [G]Santo',
+              helperMaxLines: 2,
+            ),
           ),
         ),
         if (editing) ...[

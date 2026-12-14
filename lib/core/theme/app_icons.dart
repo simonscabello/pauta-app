@@ -72,6 +72,7 @@ abstract final class AppIcons {
   static const dotsThreeVertical =
       IconData(0xe208, fontFamily: 'PhosphorRegular');
   static const downloadSimple = IconData(0xe20c, fontFamily: 'PhosphorRegular');
+  static const envelope = IconData(0xe214, fontFamily: 'PhosphorRegular');
   static const eye = IconData(0xe220, fontFamily: 'PhosphorRegular');
   static const eyeSlash = IconData(0xe224, fontFamily: 'PhosphorRegular');
   static const fingerprint = IconData(0xe23e, fontFamily: 'PhosphorRegular');

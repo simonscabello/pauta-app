@@ -5,6 +5,7 @@ import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/features/songs/data/hymnal_repository.dart';
 import 'package:louvor_app/features/songs/domain/hymnal_models.dart';
 import 'package:louvor_app/features/songs/presentation/hymnal_refs_field.dart';
+import 'package:louvor_app/shared/widgets/app_labeled_field.dart';
 
 /// A seção "Hinários" do cadastro de uma música.
 ///
@@ -68,7 +69,7 @@ void main() {
     await tester.tap(find.text('Adicionar referência'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextField, 'Número'), '314');
+    await tester.enterText(_campo('Número'), '314');
     await tester.tap(find.text('Aplicar'));
     await tester.pumpAndSettle();
 
@@ -89,7 +90,7 @@ void main() {
     await tester.tap(find.text('Adicionar referência'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextField, 'Número'), '600');
+    await tester.enterText(_campo('Número'), '600');
     await tester.tap(find.text('Aplicar'));
     await tester.pumpAndSettle();
 
@@ -113,7 +114,7 @@ void main() {
     await tester.tap(find.text('Hinário para o Culto Cristão').last);
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextField, 'Número'), '900');
+    await tester.enterText(_campo('Número'), '900');
     await tester.tap(find.text('Aplicar'));
     await tester.pumpAndSettle();
 
@@ -164,7 +165,7 @@ void main() {
 
     await tester.tap(find.text('Adicionar referência'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, 'Número'), '12');
+    await tester.enterText(_campo('Número'), '12');
     await tester.tap(find.text('Aplicar'));
     await tester.pumpAndSettle();
 
@@ -232,3 +233,9 @@ void main() {
     expect(gravadas.single.isPrimary, isTrue);
   });
 }
+
+/// O campo pelo rótulo, que fica em cima dele ([AppLabeledField]).
+Finder _campo(String label, [Type type = TextField]) => find.descendant(
+      of: find.widgetWithText(AppLabeledField, label),
+      matching: find.byType(type),
+    );

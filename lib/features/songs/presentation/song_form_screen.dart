@@ -11,6 +11,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_picker_field.dart';
 import '../../../shared/widgets/quarter_hour_picker.dart';
 import '../../../shared/widgets/section_header.dart';
@@ -455,25 +456,31 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
         ],
       ),
       children: [
-        TextField(
-          controller: _title,
-          enabled: !_saving,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Nome da música'),
+        AppLabeledField(
+          label: 'Nome da música',
+          child: TextField(
+            controller: _title,
+            enabled: !_saving,
+            textCapitalization: TextCapitalization.words,
+          ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        TextField(
-          controller: _artist,
-          enabled: !_saving,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Artista'),
+        AppLabeledField(
+          label: 'Artista',
+          child: TextField(
+            controller: _artist,
+            enabled: !_saving,
+            textCapitalization: TextCapitalization.words,
+          ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        TextField(
-          controller: _composer,
-          enabled: !_saving,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Compositor'),
+        AppLabeledField(
+          label: 'Compositor',
+          child: TextField(
+            controller: _composer,
+            enabled: !_saving,
+            textCapitalization: TextCapitalization.words,
+          ),
         ),
         const SizedBox(height: AppSpacing.xl),
         _ChipField(
@@ -551,23 +558,25 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen>
         ),
         const SizedBox(height: AppSpacing.lg),
         // O BPM do click no leitor; o da gravação fica de dica, como o tom.
-        TextField(
-          controller: _tempo,
-          enabled: !_saving,
-          keyboardType: TextInputType.number,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(3),
-          ],
-          decoration: InputDecoration(
-            labelText: 'BPM',
-            hintText: '72',
-            helperText:
-                song.bpm != null ? 'A gravação tem ${song.bpm} bpm' : null,
-            suffixIcon: IconButton(
-              tooltip: 'Bater o tempo',
-              icon: const Icon(AppIcons.handTap),
-              onPressed: _saving ? null : _tapTempo,
+        AppLabeledField(
+          label: 'BPM',
+          child: TextField(
+            controller: _tempo,
+            enabled: !_saving,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(3),
+            ],
+            decoration: InputDecoration(
+              hintText: '72',
+              helperText:
+                  song.bpm != null ? 'A gravação tem ${song.bpm} bpm' : null,
+              suffixIcon: IconButton(
+                tooltip: 'Bater o tempo',
+                icon: const Icon(AppIcons.handTap),
+                onPressed: _saving ? null : _tapTempo,
+              ),
             ),
           ),
         ),
@@ -703,17 +712,18 @@ class _ChordsAndLinks extends StatelessWidget {
             title: 'Cifra e letra',
             padding: EdgeInsets.only(bottom: AppSpacing.sm),
           ),
-          TextField(
-            controller: chords,
-            enabled: enabled,
-            onChanged: onChordsChanged,
-            minLines: 4,
-            maxLines: 12,
-            autocorrect: false,
-            decoration: const InputDecoration(
-              labelText: 'Cifra',
-              alignLabelWithHint: true,
-              hintText: 'Acordes em cima da letra, ou ChordPro',
+          AppLabeledField(
+            label: 'Cifra',
+            child: TextField(
+              controller: chords,
+              enabled: enabled,
+              onChanged: onChordsChanged,
+              minLines: 4,
+              maxLines: 12,
+              autocorrect: false,
+              decoration: const InputDecoration(
+                hintText: 'Acordes em cima da letra, ou ChordPro',
+              ),
             ),
           ),
           // "Abrir no site" acompanha o link da cifra, que fica mais abaixo.
@@ -784,14 +794,13 @@ class _ChordsAndLinks extends StatelessWidget {
             chordsFooter!,
           ],
           const SizedBox(height: AppSpacing.lg),
-          TextField(
-            controller: lyrics,
-            enabled: enabled,
-            maxLines: 12,
-            minLines: 4,
-            decoration: const InputDecoration(
-              labelText: 'Letra',
-              alignLabelWithHint: true,
+          AppLabeledField(
+            label: 'Letra',
+            child: TextField(
+              controller: lyrics,
+              enabled: enabled,
+              maxLines: 12,
+              minLines: 4,
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
@@ -862,12 +871,12 @@ class _ChordsDeclaration extends StatelessWidget {
           onChanged: enabled ? onBasisChanged : null,
         ),
         const SizedBox(height: AppSpacing.md),
-        TextField(
-          controller: note,
-          enabled: enabled,
-          maxLength: 300,
-          decoration: const InputDecoration(
-            labelText: 'Detalhes (opcional)',
+        AppLabeledField(
+          label: 'Detalhes (opcional)',
+          child: TextField(
+            controller: note,
+            enabled: enabled,
+            maxLength: 300,
           ),
         ),
         CheckboxListTile(
@@ -930,15 +939,17 @@ class _LinkField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      enabled: enabled,
-      keyboardType: TextInputType.url,
-      autocorrect: false,
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon, size: 20),
-        hintText: 'https://',
+    return AppLabeledField(
+      label: label,
+      child: TextField(
+        controller: controller,
+        enabled: enabled,
+        keyboardType: TextInputType.url,
+        autocorrect: false,
+        decoration: InputDecoration(
+          prefixIcon: Icon(icon, size: 20),
+          hintText: 'https://',
+        ),
       ),
     );
   }

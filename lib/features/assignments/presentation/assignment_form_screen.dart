@@ -17,6 +17,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_group.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_options_sheet.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
@@ -382,8 +383,8 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
               ].join(' ')
             : 'Escolha quem entra no lugar e salve. ${_vagas(event, id)}',
         action: aindaEsta
-            ? FilledButton.tonalIcon(
-                style: AppButtonStyles.compact,
+            ? TextButton.icon(
+                style: AppButtonStyles.compactText,
                 onPressed: () => _tirarDeTudo(id),
                 icon: const Icon(AppIcons.userMinus, size: 18),
                 label: const Text('Tirar de todas as funções'),
@@ -1375,7 +1376,7 @@ class _SelectedChip extends StatelessWidget {
         ? AppTone.danger
         : outsideRegistration
             ? AppTone.warning
-            : AppTone.neutral;
+            : AppTone.primary;
     final palette = status.resolve(tone, scheme);
 
     final hint = [
@@ -1496,16 +1497,18 @@ class _NoteSheetState extends State<_NoteSheet> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: _controller,
-              autofocus: true,
-              minLines: 2,
-              maxLines: 4,
-              maxLength: 500,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Recado individual',
-                hintText: 'Ex.: trazer o violão reserva',
+            AppLabeledField(
+              label: 'Recado individual',
+              child: TextField(
+                controller: _controller,
+                autofocus: true,
+                minLines: 2,
+                maxLines: 4,
+                maxLength: 500,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  hintText: 'Ex.: trazer o violão reserva',
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -2101,12 +2104,18 @@ class _GuestSheetState extends State<_GuestSheet> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: _controller,
-              autofocus: true,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Nome'),
-              onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
+            AppLabeledField(
+              label: 'Nome',
+              child: TextField(
+                controller: _controller,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(AppIcons.user),
+                ),
+                onSubmitted: (value) =>
+                    Navigator.of(context).pop(value.trim()),
+              ),
             ),
             const SizedBox(height: AppSpacing.lg),
             FilledButton(

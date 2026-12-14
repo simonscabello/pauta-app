@@ -9,6 +9,7 @@ import '../../../core/responsive/adaptive_dialog.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/report_content_sheet.dart';
 import '../../../shared/widgets/app_bottom_action_bar.dart';
 import '../../../shared/widgets/app_group.dart';
@@ -575,24 +576,27 @@ class _ManualSongSheetState extends State<_ManualSongSheet> {
                     ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _title,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'Nome da música'),
-                validator: (value) => value == null || value.trim().length < 2
-                    ? 'Informe o nome da música.'
-                    : null,
+              AppLabeledField(
+                label: 'Nome da música',
+                child: TextFormField(
+                  controller: _title,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  validator: (value) =>
+                      value == null || value.trim().length < 2
+                          ? 'Informe o nome da música.'
+                          : null,
+                ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _artist,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _submit(),
-                decoration: const InputDecoration(
-                  labelText: 'Artista (opcional)',
+              AppLabeledField(
+                label: 'Artista (opcional)',
+                child: TextFormField(
+                  controller: _artist,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _submit(),
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),

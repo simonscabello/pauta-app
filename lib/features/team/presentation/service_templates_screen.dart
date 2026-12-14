@@ -12,6 +12,7 @@ import '../../../shared/widgets/app_choice_bar.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_group.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/app_picker_field.dart';
 import '../../../shared/widgets/app_skeleton.dart';
@@ -606,14 +607,16 @@ class _TemplateEditorSheetState extends ConsumerState<_TemplateEditorSheet> {
             ),
             if (_other) ...[
               const SizedBox(height: AppSpacing.md),
-              TextField(
-                controller: _label,
-                autofocus: _focusOther,
-                enabled: !_saving,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Nome do culto',
-                  hintText: 'Quinta, Jovens, Santa Ceia...',
+              AppLabeledField(
+                label: 'Nome do culto',
+                child: TextField(
+                  controller: _label,
+                  autofocus: _focusOther,
+                  enabled: !_saving,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    hintText: 'Quinta, Jovens, Santa Ceia...',
+                  ),
                 ),
               ),
             ],

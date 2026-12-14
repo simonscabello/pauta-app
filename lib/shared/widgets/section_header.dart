@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_spacing.dart';
+import 'app_button_styles.dart';
 
 /// O título de um bloco da tela.
 ///
@@ -63,7 +64,16 @@ class SectionHeader extends StatelessWidget {
               ),
               if (trailing != null) ...[
                 const SizedBox(width: AppSpacing.sm),
-                trailing!,
+                // A ação do cabeçalho é link, e não botão em relevo: o bloco
+                // logo abaixo já tem os seus botões, e "Editar" em caixa ao
+                // lado do título pesava como eles.
+                TextButtonTheme(
+                  data: TextButtonThemeData(
+                    style: AppButtonStyles.link
+                        .merge(TextButtonTheme.of(context).style),
+                  ),
+                  child: trailing!,
+                ),
               ],
             ],
           ),

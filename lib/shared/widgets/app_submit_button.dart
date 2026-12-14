@@ -28,6 +28,7 @@ class AppSubmitButton extends StatelessWidget {
     required this.onPressed,
     this.loading = false,
     this.icon,
+    this.trailingIcon,
     this.loadingLabel = 'Salvando',
   });
 
@@ -36,13 +37,14 @@ class AppSubmitButton extends StatelessWidget {
   final bool loading;
   final IconData? icon;
 
+  /// Ícone depois do rótulo, como a seta do "Entrar".
+  final IconData? trailingIcon;
+
   /// O que o leitor de tela anuncia enquanto a requisição está no ar.
   final String loadingLabel;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     final content = Stack(
       alignment: Alignment.center,
       children: [
@@ -62,16 +64,24 @@ class AppSubmitButton extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (trailingIcon != null) ...[
+                const SizedBox(width: 8),
+                Icon(trailingIcon, size: 18),
+              ],
             ],
           ),
         ),
         if (loading)
-          SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: scheme.onPrimary,
+          // A cor do texto do botão, que o tema pode ter trocado (o cobalto
+          // com branco no escuro): `onPrimary` ali é o azul-escuro.
+          Builder(
+            builder: (context) => SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: IconTheme.of(context).color,
+              ),
             ),
           ),
       ],

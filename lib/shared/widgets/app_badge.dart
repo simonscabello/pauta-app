@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_status_colors.dart';
 
@@ -42,7 +43,14 @@ class AppBadge extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = AppStatusColors.of(context).resolve(tone, theme.colorScheme);
     final solid = emphasis == BadgeEmphasis.solid;
-    final background = solid ? palette.foreground : palette.container;
+    // O neutro é etiqueta de contorno: preenchido, ficava perto demais do
+    // selo azul ("tom da equipe" contra "tom da gravação").
+    final outlined = !solid && tone == AppTone.neutral;
+    final background = solid
+        ? palette.foreground
+        : outlined
+            ? Colors.transparent
+            : palette.container;
     final foreground = solid ? palette.onForeground : palette.onContainer;
 
     return Semantics(
@@ -55,6 +63,9 @@ class AppBadge extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: background,
+          border: outlined
+              ? Border.all(color: AppColors.raisedEdge(theme.colorScheme))
+              : null,
           borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
         ),
         child: Row(

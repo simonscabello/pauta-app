@@ -20,6 +20,7 @@ import '../../../shared/widgets/app_fact_list.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_hero_card.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_month_grid.dart';
 import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/app_options_sheet.dart';
@@ -589,13 +590,14 @@ class _StyleGuideScreenState extends State<StyleGuideScreen> {
         (
           group: 'Componentes',
           title: 'Campos',
-          api: 'TextField · AppPickerField · AppChoiceBar',
+          api: 'AppLabeledField · AppPickerField · AppChoiceBar',
           build: (c) => [
                 _specimen(
                   c,
                   'Texto',
-                  const TextField(
-                    decoration: InputDecoration(labelText: 'Título'),
+                  const AppLabeledField(
+                    label: 'Título',
+                    child: TextField(),
                   ),
                   maxWidth: AppSpacing.formMaxWidth,
                 ),

@@ -8,6 +8,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_group.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/form_scaffold.dart';
@@ -135,11 +136,13 @@ class _TeamSettingsScreenState extends ConsumerState<TeamSettingsScreen>
       appBar: AppBar(title: const Text('Dados da equipe')),
       subtitle: 'O nome aparece na agenda e nos convites.',
       children: [
-        TextField(
-          controller: _name,
-          enabled: !_saving,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Nome da equipe'),
+        AppLabeledField(
+          label: 'Nome da equipe',
+          child: TextField(
+            controller: _name,
+            enabled: !_saving,
+            textCapitalization: TextCapitalization.words,
+          ),
         ),
         const SizedBox(height: AppSpacing.xxl),
         if (_error != null) FormErrorBanner(message: _error!),

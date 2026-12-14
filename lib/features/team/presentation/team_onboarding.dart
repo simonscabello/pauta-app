@@ -188,7 +188,7 @@ class _OnboardingCard extends StatelessWidget {
           if (filled)
             FilledButton(onPressed: onAction, child: Text(actionLabel))
           else
-            FilledButton.tonal(onPressed: onAction, child: Text(actionLabel)),
+            TextButton(onPressed: onAction, child: Text(actionLabel)),
         ],
       ),
     );

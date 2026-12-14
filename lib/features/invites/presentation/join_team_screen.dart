@@ -9,6 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/form_scaffold.dart';
 import '../../auth/application/auth_controller.dart';
@@ -160,23 +161,25 @@ class _JoinTeamScreenState extends ConsumerState<JoinTeamScreen> {
       appBar: AppBar(title: const Text('Entrar com convite')),
       subtitle: 'Cole o código que o líder da sua equipe enviou.',
       children: [
-        TextField(
-          controller: _code,
-          decoration: InputDecoration(
-            labelText: 'Código do convite',
-            hintText: 'ABCDE-FGHIJ-KLMNO-PQRST',
-            suffixIcon: IconButton(
-              tooltip: 'Colar',
-              icon: const Icon(AppIcons.clipboard),
-              onPressed: busy ? null : _pasteFromClipboard,
+        AppLabeledField(
+          label: 'Código do convite',
+          child: TextField(
+            controller: _code,
+            decoration: InputDecoration(
+              hintText: 'ABCDE-FGHIJ-KLMNO-PQRST',
+              suffixIcon: IconButton(
+                tooltip: 'Colar',
+                icon: const Icon(AppIcons.clipboard),
+                onPressed: busy ? null : _pasteFromClipboard,
+              ),
             ),
-          ),
-          textCapitalization: TextCapitalization.characters,
-          autocorrect: false,
-          enabled: !busy,
-          style: theme.textTheme.titleMedium?.copyWith(
-            letterSpacing: 1.2,
-            fontWeight: FontWeight.w600,
+            textCapitalization: TextCapitalization.characters,
+            autocorrect: false,
+            enabled: !busy,
+            style: theme.textTheme.titleMedium?.copyWith(
+              letterSpacing: 1.2,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.xl),

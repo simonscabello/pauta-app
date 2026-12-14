@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/form_scaffold.dart';
 import '../application/auth_controller.dart';
@@ -101,45 +103,55 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
-                controller: _current,
-                decoration: InputDecoration(
-                  labelText: widget.forced
-                      ? 'Senha atual (a que você recebeu)'
-                      : 'Senha atual',
+              AppLabeledField(
+                label: widget.forced
+                    ? 'Senha atual (a que você recebeu)'
+                    : 'Senha atual',
+                child: TextFormField(
+                  controller: _current,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(AppIcons.lock),
+                  ),
+                  obscureText: true,
+                  textInputAction: TextInputAction.next,
+                  enabled: !_loading,
+                  validator: (v) => (v == null || v.isEmpty)
+                      ? 'Informe a senha atual.'
+                      : null,
                 ),
-                obscureText: true,
-                textInputAction: TextInputAction.next,
-                enabled: !_loading,
-                validator: (v) =>
-                    (v == null || v.isEmpty) ? 'Informe a senha atual.' : null,
               ),
               const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _next,
-                decoration: const InputDecoration(
-                  labelText: 'Nova senha',
-                  helperText: 'Ao menos 8 caracteres',
+              AppLabeledField(
+                label: 'Nova senha',
+                child: TextFormField(
+                  controller: _next,
+                  decoration: const InputDecoration(
+                    helperText: 'Ao menos 8 caracteres',
+                    prefixIcon: Icon(AppIcons.lock),
+                  ),
+                  obscureText: true,
+                  textInputAction: TextInputAction.next,
+                  enabled: !_loading,
+                  validator: (v) => (v == null || v.length < 8)
+                      ? 'A senha precisa ter ao menos 8 caracteres.'
+                      : null,
                 ),
-                obscureText: true,
-                textInputAction: TextInputAction.next,
-                enabled: !_loading,
-                validator: (v) => (v == null || v.length < 8)
-                    ? 'A senha precisa ter ao menos 8 caracteres.'
-                    : null,
               ),
               const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _confirm,
-                decoration: const InputDecoration(
-                  labelText: 'Confirme a nova senha',
+              AppLabeledField(
+                label: 'Confirme a nova senha',
+                child: TextFormField(
+                  controller: _confirm,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(AppIcons.lock),
+                  ),
+                  obscureText: true,
+                  textInputAction: TextInputAction.done,
+                  enabled: !_loading,
+                  onFieldSubmitted: (_) => _submit(),
+                  validator: (v) =>
+                      v != _next.text ? 'As senhas não conferem.' : null,
                 ),
-                obscureText: true,
-                textInputAction: TextInputAction.done,
-                enabled: !_loading,
-                onFieldSubmitted: (_) => _submit(),
-                validator: (v) =>
-                    v != _next.text ? 'As senhas não conferem.' : null,
               ),
             ],
           ),

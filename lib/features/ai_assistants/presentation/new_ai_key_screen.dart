@@ -10,6 +10,7 @@ import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
 import '../../../shared/widgets/app_group.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/copy_with_feedback.dart';
 import '../../../shared/widgets/form_scaffold.dart';
@@ -214,21 +215,24 @@ class _NewAiKeyScreenState extends ConsumerState<NewAiKeyScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
-                controller: _name,
-                enabled: !_submitting,
-                maxLength: _nameMaxLength,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Nome da chave',
-                  hintText: 'Ex.: Claude no notebook',
-                  helperText: 'Para reconhecer depois, na lista de chaves.',
-                  counterText: '',
+              AppLabeledField(
+                label: 'Nome da chave',
+                child: TextFormField(
+                  controller: _name,
+                  enabled: !_submitting,
+                  maxLength: _nameMaxLength,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    hintText: 'Ex.: Claude no notebook',
+                    helperText: 'Para reconhecer depois, na lista de chaves.',
+                    counterText: '',
+                  ),
+                  validator: (value) =>
+                      (value == null || value.trim().isEmpty)
+                          ? 'Dê um nome para a chave.'
+                          : null,
                 ),
-                validator: (value) => (value == null || value.trim().isEmpty)
-                    ? 'Dê um nome para a chave.'
-                    : null,
               ),
               const SizedBox(height: AppSpacing.xl),
               Semantics(
@@ -291,30 +295,33 @@ class _NewAiKeyScreenState extends ConsumerState<NewAiKeyScreen> {
                 ),
                 const SizedBox(height: AppSpacing.xl),
               ],
-              TextFormField(
-                controller: _password,
-                enabled: !_submitting,
-                obscureText: _obscure,
-                autofillHints: const [AutofillHints.password],
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _submit(),
-                decoration: InputDecoration(
-                  labelText: 'Sua senha',
-                  helperText: 'Para confirmar que é você',
-                  errorText: _passwordError,
-                  suffixIcon: IconButton(
-                    tooltip: _obscure ? 'Mostrar senha' : 'Esconder senha',
-                    icon: Icon(
-                      _obscure
-                          ? AppIcons.eyeSlash
-                          : AppIcons.eye,
+              AppLabeledField(
+                label: 'Sua senha',
+                child: TextFormField(
+                  controller: _password,
+                  enabled: !_submitting,
+                  obscureText: _obscure,
+                  autofillHints: const [AutofillHints.password],
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _submit(),
+                  decoration: InputDecoration(
+                    helperText: 'Para confirmar que é você',
+                    errorText: _passwordError,
+                    prefixIcon: const Icon(AppIcons.lock),
+                    suffixIcon: IconButton(
+                      tooltip: _obscure ? 'Mostrar senha' : 'Esconder senha',
+                      icon: Icon(
+                        _obscure
+                            ? AppIcons.eyeSlash
+                            : AppIcons.eye,
+                      ),
+                      onPressed: () => setState(() => _obscure = !_obscure),
                     ),
-                    onPressed: () => setState(() => _obscure = !_obscure),
                   ),
+                  validator: (value) => (value == null || value.isEmpty)
+                      ? 'Informe sua senha.'
+                      : null,
                 ),
-                validator: (value) => (value == null || value.isEmpty)
-                    ? 'Informe sua senha.'
-                    : null,
               ),
             ],
           ),

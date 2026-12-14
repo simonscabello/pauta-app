@@ -9,6 +9,7 @@ import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../events/domain/event_models.dart';
@@ -269,18 +270,19 @@ class _RepertoireCopilotSheetState
             ),
             const SizedBox(height: AppSpacing.lg),
             if (result == null) ...[
-              TextField(
-                controller: _theme,
-                enabled: !_busy,
-                textCapitalization: TextCapitalization.sentences,
-                maxLength: 600,
-                minLines: 2,
-                maxLines: 5,
-                decoration: const InputDecoration(
-                  labelText: 'Tema e ideia central',
-                  hintText:
-                      'Fidelidade de Deus, a partir de Romanos 8. Começar alegre e terminar contemplativo.',
-                  alignLabelWithHint: true,
+              AppLabeledField(
+                label: 'Tema e ideia central',
+                child: TextField(
+                  controller: _theme,
+                  enabled: !_busy,
+                  textCapitalization: TextCapitalization.sentences,
+                  maxLength: 600,
+                  minLines: 2,
+                  maxLines: 5,
+                  decoration: const InputDecoration(
+                    hintText:
+                        'Fidelidade de Deus, a partir de Romanos 8. Começar alegre e terminar contemplativo.',
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -399,26 +401,28 @@ class _RepertoireCopilotSheetState
                   ],
                 ),
               const SizedBox(height: AppSpacing.lg),
-              TextField(
-                controller: _refine,
-                enabled: !_busy,
-                textCapitalization: TextCapitalization.sentences,
-                maxLength: 500,
-                decoration: InputDecoration(
-                  labelText: 'Pedir um ajuste',
-                  hintText: 'Algo mais congregacional · terminar com um hino',
-                  helperText: switch (_pinned.length) {
-                    0 => null,
-                    1 => 'A fixada fica.',
-                    final n => 'As $n fixadas ficam.',
-                  },
-                  suffixIcon: IconButton(
-                    tooltip: 'Pedir ajuste',
-                    onPressed: _busy ? null : _ask,
-                    icon: const Icon(AppIcons.paperPlaneRight),
+              AppLabeledField(
+                label: 'Pedir um ajuste',
+                child: TextField(
+                  controller: _refine,
+                  enabled: !_busy,
+                  textCapitalization: TextCapitalization.sentences,
+                  maxLength: 500,
+                  decoration: InputDecoration(
+                    hintText: 'Algo mais congregacional · terminar com um hino',
+                    helperText: switch (_pinned.length) {
+                      0 => null,
+                      1 => 'A fixada fica.',
+                      final n => 'As $n fixadas ficam.',
+                    },
+                    suffixIcon: IconButton(
+                      tooltip: 'Pedir ajuste',
+                      onPressed: _busy ? null : _ask,
+                      icon: const Icon(AppIcons.paperPlaneRight),
+                    ),
                   ),
+                  onSubmitted: (_) => _ask(),
                 ),
-                onSubmitted: (_) => _ask(),
               ),
             ],
             if (_error != null) ...[

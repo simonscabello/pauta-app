@@ -418,7 +418,7 @@ class _MemberTableRow extends ConsumerWidget {
                   ),
                   if (member.role != 'MEMBER') ...[
                     const SizedBox(width: AppSpacing.sm),
-                    AppBadge(label: member.roleLabel),
+                    AppBadge(label: member.roleLabel, tone: AppTone.primary),
                   ],
                   if (member.onLeave) ...[
                     const SizedBox(width: AppSpacing.sm),
@@ -610,7 +610,7 @@ class _MemberRow extends ConsumerWidget {
             ),
             if (member.role != 'MEMBER') ...[
               const SizedBox(width: AppSpacing.sm),
-              AppBadge(label: member.roleLabel),
+              AppBadge(label: member.roleLabel, tone: AppTone.primary),
             ],
             // A versão curta: a longa ("Em afastamento · até 12 de março ·
             // licença") dividia a linha com o nome e o espremia num celular

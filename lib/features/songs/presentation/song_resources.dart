@@ -139,9 +139,10 @@ class _GridTile extends StatelessWidget {
       excludeSemantics: true,
       child: AppCard(
         onTap: resource.onTap,
-        // Sem nada para abrir, o ladrilho afunda na página: sem borda e sem
-        // seta, lê-se como vaga, não como botão que não responde.
-        surface: available ? CardSurface.plain : CardSurface.sunken,
+        // Sem nada para abrir, o ladrilho é uma vaga: só o fio, sem
+        // preenchimento e sem seta. Lê-se como lugar vazio, não como botão
+        // que não responde (nem como escolhido, que é o que o azul diria).
+        color: available ? null : Colors.transparent,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,
@@ -221,7 +222,8 @@ class _RowTile extends StatelessWidget {
       excludeSemantics: true,
       child: AppCard(
         onTap: resource.onTap,
-        surface: available ? CardSurface.plain : CardSurface.sunken,
+        // A vaga, como na grade: só o fio. Azul cheio diria "escolhido".
+        color: available ? null : Colors.transparent,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.xs,
           vertical: AppSpacing.md,

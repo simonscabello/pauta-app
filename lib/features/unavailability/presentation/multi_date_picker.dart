@@ -6,6 +6,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_button_styles.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_month_grid.dart';
 import '../../../shared/widgets/app_notice.dart';
 
@@ -427,18 +428,20 @@ class UnavailabilityReasonField extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          TextField(
-            controller: controller,
-            autofocus: autofocus,
-            maxLength: 120,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Motivo (opcional)',
-              hintText: 'Viagem, trabalho...',
-              // Dito onde se escreve: o motivo pode ser "cirurgia", e quem
-              // escreve precisa saber que o resto da equipe não lê.
-              helperText: 'Só quem lidera a equipe vê o motivo.',
-              counterText: '',
+          AppLabeledField(
+            label: 'Motivo (opcional)',
+            child: TextField(
+              controller: controller,
+              autofocus: autofocus,
+              maxLength: 120,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                hintText: 'Viagem, trabalho...',
+                // Dito onde se escreve: o motivo pode ser "cirurgia", e quem
+                // escreve precisa saber que o resto da equipe não lê.
+                helperText: 'Só quem lidera a equipe vê o motivo.',
+                counterText: '',
+              ),
             ),
           ),
         ],

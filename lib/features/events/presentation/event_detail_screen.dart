@@ -1098,8 +1098,8 @@ class _DeclinedBandState extends ConsumerState<_DeclinedBand> {
               icon: AppIcons.handHeart,
               title: '${p.name} não pode servir neste dia',
               message: 'Você pode cobrir $roles? Quem lidera aprova a troca.',
-              action: FilledButton.tonal(
-                style: AppButtonStyles.compact,
+              action: TextButton(
+                style: AppButtonStyles.compactText,
                 onPressed: when(() => _run((r, e, f) => r.offerCover(e, f))),
                 child: const Text('Posso cobrir'),
               ),
@@ -1126,8 +1126,8 @@ class _DeclinedBandState extends ConsumerState<_DeclinedBand> {
           ? '${p.name} ${event.rolesPhraseFor(p.id) ?? ''}'.trim()
           : '${offer.name} se ofereceu para cobrir $roles.',
       action: offer == null
-          ? FilledButton.tonalIcon(
-              style: AppButtonStyles.compact,
+          ? TextButton.icon(
+              style: AppButtonStyles.compactText,
               onPressed: substituir,
               icon: const Icon(AppIcons.arrowsLeftRight, size: 18),
               label: Text('Substituir ${_firstName(p.name)}'),
@@ -1136,8 +1136,8 @@ class _DeclinedBandState extends ConsumerState<_DeclinedBand> {
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.xs,
               children: [
-                FilledButton.tonal(
-                  style: AppButtonStyles.compact,
+                TextButton(
+                  style: AppButtonStyles.compactText,
                   onPressed:
                       when(() => _run((r, e, f) => r.approveCover(e, f))),
                   child: Text('Aprovar ${_firstName(offer.name)}'),
@@ -1222,8 +1222,8 @@ class _UnavailableWarningBand extends StatelessWidget {
               runSpacing: AppSpacing.xs,
               children: [
                 for (final p in people)
-                  FilledButton.tonalIcon(
-                    style: AppButtonStyles.compact,
+                  TextButton.icon(
+                    style: AppButtonStyles.compactText,
                     onPressed: () => context.push(
                       '/agenda/${event.id}/escalar?substituir=${p.membershipId}',
                     ),
@@ -1281,8 +1281,8 @@ class _TeamSection extends StatelessWidget {
                 ? 'Ninguém escalado ainda.'
                 : 'A equipe desta escala ainda não foi definida.',
             action: canManage
-                ? FilledButton.tonalIcon(
-                    style: AppButtonStyles.compact,
+                ? TextButton.icon(
+                    style: AppButtonStyles.compactText,
                     onPressed: () =>
                         context.push('/agenda/${event.id}/escalar'),
                     icon: const Icon(AppIcons.userPlus, size: 18),
@@ -1524,7 +1524,7 @@ class _MoreMembersButton extends StatelessWidget {
       style: TextButton.styleFrom(
         // Largura inteira: a linha inteira é o alvo, como nas listas do app.
         minimumSize: const Size.fromHeight(AppSpacing.touchTarget),
-      ),
+      ).merge(AppButtonStyles.link),
     );
   }
 }
@@ -1831,8 +1831,8 @@ class _SongsSection extends StatelessWidget {
               (false, false) => 'O repertório ainda não foi definido.',
             },
             action: switch ((event.isRepertoireOnTheFly, canManage)) {
-              (false, true) => FilledButton.tonalIcon(
-                  style: AppButtonStyles.compact,
+              (false, true) => TextButton.icon(
+                  style: AppButtonStyles.compactText,
                   onPressed: () => context.push(
                     '/agenda/${event.id}/repertorio',
                     extra: event,

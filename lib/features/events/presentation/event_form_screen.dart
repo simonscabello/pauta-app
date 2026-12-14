@@ -9,10 +9,12 @@ import '../../../core/responsive/adaptive_dialog.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
 import '../../../shared/widgets/app_date_picker.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_picker_field.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
@@ -831,17 +833,20 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen>
                   onTap: () => _chooseRehearsal(_rehearsalDay),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                TextField(
-                  controller: _rehearsalNotes,
-                  enabled: !_loading,
-                  minLines: 2,
-                  maxLines: 5,
-                  maxLength: 1000,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Pauta do ensaio (opcional)',
-                    hintText: 'O que vamos passar, quem chega antes, o que levar',
-                    counterText: '',
+                AppLabeledField(
+                  label: 'Pauta do ensaio (opcional)',
+                  child: TextField(
+                    controller: _rehearsalNotes,
+                    enabled: !_loading,
+                    minLines: 2,
+                    maxLines: 5,
+                    maxLength: 1000,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      hintText:
+                          'O que vamos passar, quem chega antes, o que levar',
+                      counterText: '',
+                    ),
                   ),
                 ),
               ],
@@ -855,14 +860,17 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen>
               // Fica na tela principal, e não com o título: é combinado da
               // equipe para aquele dia ("todos de preto"), e quem monta a
               // escala precisa vê-lo sem procurar.
-              TextFormField(
-                controller: _colorPalette,
-                enabled: !_loading,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Paleta de roupas (opcional)',
-                  hintText: 'Preto e dourado',
-                  helperText: 'A combinação de cores que a equipe vai vestir.',
+              AppLabeledField(
+                label: 'Paleta de roupas (opcional)',
+                child: TextFormField(
+                  controller: _colorPalette,
+                  enabled: !_loading,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Preto e dourado',
+                    helperText:
+                        'A combinação de cores que a equipe vai vestir.',
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -879,41 +887,44 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen>
                   // Opcional e sem validação: o domingo comum não precisa de
                   // nome, e exigir um produzia "Domingo" ao lado de um selo que
                   // já dizia DOM 9 AGO. Só culto especial tem o que nomear.
-                  TextFormField(
-                    controller: _title,
-                    enabled: !_loading,
-                    textCapitalization: TextCapitalization.sentences,
-                    textInputAction: TextInputAction.next,
-                    // O resumo recolhido conta quais campos têm algo dentro;
-                    // sem isto ele só mudaria no próximo `setState` de outra
-                    // coisa.
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'Título (opcional)',
-                      hintText: 'Páscoa, Ceia, Batismo...',
-                      helperText: 'Deixe vazio no culto comum.',
+                  AppLabeledField(
+                    label: 'Título (opcional)',
+                    child: TextFormField(
+                      controller: _title,
+                      enabled: !_loading,
+                      textCapitalization: TextCapitalization.sentences,
+                      textInputAction: TextInputAction.next,
+                      // O resumo recolhido conta quais campos têm algo dentro;
+                      // sem isto ele só mudaria no próximo `setState` de outra
+                      // coisa.
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        hintText: 'Páscoa, Ceia, Batismo...',
+                        helperText: 'Deixe vazio no culto comum.',
+                      ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  TextFormField(
-                    controller: _location,
-                    enabled: !_loading,
-                    textCapitalization: TextCapitalization.sentences,
-                    textInputAction: TextInputAction.next,
-                    onChanged: (_) => setState(() {}),
-                    decoration:
-                        const InputDecoration(labelText: 'Local (opcional)'),
+                  AppLabeledField(
+                    label: 'Local (opcional)',
+                    child: TextFormField(
+                      controller: _location,
+                      enabled: !_loading,
+                      textCapitalization: TextCapitalization.sentences,
+                      textInputAction: TextInputAction.next,
+                      onChanged: (_) => setState(() {}),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  TextFormField(
-                    controller: _notes,
-                    enabled: !_loading,
-                    textCapitalization: TextCapitalization.sentences,
-                    minLines: 3,
-                    maxLines: 5,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'Observações (opcional)',
+                  AppLabeledField(
+                    label: 'Observações (opcional)',
+                    child: TextFormField(
+                      controller: _notes,
+                      enabled: !_loading,
+                      textCapitalization: TextCapitalization.sentences,
+                      minLines: 3,
+                      maxLines: 5,
+                      onChanged: (_) => setState(() {}),
                     ),
                   ),
                 ],
@@ -1204,6 +1215,7 @@ class _ServicesSection extends StatelessWidget {
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
+            style: AppButtonStyles.link,
             onPressed: enabled ? onAdd : null,
             icon: const Icon(AppIcons.plus, size: 18),
             label: const Text('Adicionar culto'),
@@ -1335,12 +1347,14 @@ class _ExtraServiceSheetState extends State<_ExtraServiceSheet> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: _label,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Nome',
-                hintText: 'Vigília, Especial...',
+            AppLabeledField(
+              label: 'Nome',
+              child: TextField(
+                controller: _label,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  hintText: 'Vigília, Especial...',
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),

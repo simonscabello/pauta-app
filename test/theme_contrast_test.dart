@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:louvor_app/core/theme/app_colors.dart';
 import 'package:louvor_app/core/theme/app_status_colors.dart';
+import 'package:louvor_app/core/theme/app_theme.dart';
 
 /// Contraste é a parte da acessibilidade que se mede.
 ///
@@ -119,17 +120,36 @@ void main() {
         expectContrast('erro', s.onErrorContainer, s.errorContainer, 4.5);
       });
 
-      // A caixa azul suave dos botões de texto e tonais, e a vermelha do
-      // destrutivo (`AppButtonStyles.dangerText`).
-      test('texto dos botões sobre a caixa deles', () {
-        expectContrast('texto', s.primary, s.primaryContainer, 4.5);
-        expectContrast(
-          'tonal',
-          s.onSecondaryContainer,
-          s.secondaryContainer,
-          4.5,
+      // As peças em relevo (`AppColors.raised`): o botão secundário e o
+      // destrutivo, a opção do chip e da barra de escolha, e a escolhida em
+      // cobalto.
+      test('texto dos botões e das opções sobre o fundo deles', () {
+        final relevo = AppColors.raised(s);
+        expectContrast('secundário', s.primary, relevo, 4.5);
+        expectContrast('destrutivo', s.error, relevo, 4.5);
+        expectContrast('opção', s.onSurface, relevo, 4.5);
+        // O botão cheio, o flutuante e a opção escolhida são cobalto com
+        // branco nos dois temas.
+        expectContrast('cheio', Colors.white, AppColors.brandCobalt, 4.5);
+        // O relevo se separa da página: no escuro ele é um degrau acima do
+        // cartão, e o fio e a sombra fazem o resto.
+        expect(
+          relevo,
+          isNot(s.surface),
+          reason: 'a peça em relevo tem a cor da página',
         );
-        expectContrast('destrutivo', s.error, s.errorContainer, 4.5);
+        // A bolinha do interruptor desligado mostra o estado: 3:1 contra o
+        // trilho em relevo.
+        final interruptor = (s.brightness == Brightness.light
+                ? AppTheme.light
+                : AppTheme.dark)
+            .switchTheme;
+        expectContrast(
+          'interruptor',
+          interruptor.thumbColor!.resolve(<WidgetState>{})!,
+          interruptor.trackColor!.resolve(<WidgetState>{})!,
+          3,
+        );
       });
 
       // O que falhava antes: a borda do campo e do chip, que é o que diz onde

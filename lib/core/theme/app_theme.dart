@@ -114,17 +114,18 @@ class AppTheme {
           borderSide: BorderSide(color: scheme.error, width: 2),
         ),
       ),
-      // A hierarquia dos botões, de cima para baixo:
+      // A hierarquia dos botões, de cima para baixo (12/2026):
       //
-      //   primária    `FilledButton`        azul cheio — uma por tela
-      //   secundária  `FilledButton.tonal`  azul suave — alternativa de igual peso
-      //   terciária   `TextButton`          azul suave — ação de apoio
-      //   destrutiva  vermelho (`AppButtonStyles.dangerText`), e só onde já
-      //               houve confirmação
+      //   primária    `FilledButton`   cobalto cheio — uma por tela
+      //   secundária  `TextButton`     em relevo: branco sobre o papel, fio
+      //                                azulado, texto cobalto
+      //   terciária   `TextButton` com `AppButtonStyles.link` — só o texto
+      //               (cabeçalho de seção, "Ver mais", links)
+      //   destrutiva  `AppButtonStyles.dangerText`, e só onde já houve
+      //               confirmação
       //
-      // Contornado saiu do caminho principal: borda sem preenchimento fica
-      // entre o tonal e o texto sem ser melhor que nenhum dos dois, e três
-      // níveis intermediários é o que apaga a hierarquia.
+      // **Não use `FilledButton.tonal`**: o tema do `FilledButton` vale para
+      // as duas variantes, e o tonal sai cobalto cheio, como o principal.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           // Só altura mínima. `Size.fromHeight` significa largura infinita, e
@@ -134,6 +135,11 @@ class AppTheme {
           // `CrossAxisAlignment.stretch` do FormScaffold.
           minimumSize: const Size(0, AppSpacing.buttonHeight),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+          // Cobalto com texto branco nos dois temas (12/2026). No escuro o
+          // `primary` é o azul claro, e o botão principal com texto escuro
+          // parecia apagado; o cobalto é a cor da marca, a do "Entrar".
+          backgroundColor: AppColors.brandCobalt,
+          foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           ),
@@ -155,29 +161,37 @@ class AppTheme {
           ),
         ),
       ),
-      // **Todo botão de texto tem caixa** (12/2026): só o texto azul, sem
-      // fundo, parecia link e só respondia em cima da palavra ("Descartar
-      // alterações" no diálogo). A caixa é o azul suave da marca: o neutro
-      // da trilha do `AppChoiceBar`, que ela teve antes, era quase a cor da
-      // página e o botão sumia no fundo ("Editar", "Modo culto", a faixa do
-      // leitor). A hierarquia continua: cheio para a ação principal, este
-      // para as outras.
+      // **O botão secundário fica em relevo** (12/2026). Já foi só texto
+      // (parecia link), a caixa neutra (sumia no fundo) e o azul suave (toda
+      // ação parecia escolhida). Branco com fio e sombra é objeto que se toca,
+      // e o cobalto cheio continua sendo só da ação principal.
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(0, AppSpacing.touchTarget),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          backgroundColor: scheme.primaryContainer,
+          backgroundColor: AppColors.raised(scheme),
           disabledBackgroundColor:
-              scheme.primaryContainer.withValues(alpha: 0.5),
+              AppColors.raised(scheme).withValues(alpha: 0.5),
+          shadowColor: AppColors.raisedShadow(scheme),
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           ),
           textStyle: textTheme.labelLarge,
-        ).copyWith(side: _focusRing(scheme.primary)),
+        ).copyWith(
+          elevation: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled) ? 0 : 1,
+          ),
+          side: _focusRing(
+            scheme.primary,
+            otherwise: BorderSide(color: AppColors.raisedEdge(scheme)),
+          ),
+        ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
+        // O mesmo cobalto do botão cheio: os dois são a ação principal.
+        backgroundColor: AppColors.brandCobalt,
+        foregroundColor: Colors.white,
         // O botão flutuante é uma das poucas coisas que **de fato** flutua, e
         // por isso continua sendo uma das poucas com sombra.
         elevation: 3,
@@ -213,19 +227,60 @@ class AppTheme {
           );
         }),
       ),
+      // **Chip em relevo, e o escolhido em cobalto com o visto em lima**
+      // (12/2026). O azul suave para todas as opções fazia "Sem ensaio /
+      // Véspera" parecerem todas escolhidas. A letra diz o papel: tinta na
+      // opção, branco na escolhida.
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
         ),
-        // `outline` e não `outlineVariant`: chip aqui é sempre tocável
-        // (escolher tipo, andamento, abrir a cifra), e a borda é o que diz onde
-        // ele começa. Isso pede os 3:1 do WCAG 1.4.11, que o fio decorativo
-        // não tem.
-        side: BorderSide(color: scheme.outline),
-        selectedColor: scheme.primaryContainer,
-        checkmarkColor: scheme.onPrimaryContainer,
-        labelStyle: textTheme.labelMedium,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.brandCobalt
+                : AppColors.raisedEdge(scheme),
+          ),
+        ),
+        color: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return scheme.onSurface.withValues(alpha: 0.08);
+          }
+          return states.contains(WidgetState.selected)
+              ? AppColors.brandCobalt
+              : AppColors.raised(scheme);
+        }),
+        elevation: 1,
+        pressElevation: 1,
+        shadowColor: AppColors.raisedShadow(scheme),
+        selectedShadowColor: AppColors.raisedShadow(scheme),
+        surfaceTintColor: Colors.transparent,
+        checkmarkColor: AppColors.brandLime,
+        // O "x" do tema escolhido: cobalto sobre cobalto sumia.
+        deleteIconColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? Colors.white
+              : scheme.primary,
+        ),
+        iconTheme: IconThemeData(color: scheme.primary, size: 18),
+        // A cor por estado vai na **cor**, e não no estilo: o chip junta o
+        // estilo do tema com o do widget e só resolve o estado da cor.
+        labelStyle: textTheme.labelMedium!.copyWith(
+          fontWeight: FontWeight.w600,
+          color: WidgetStateColor.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? scheme.onSurface.withValues(alpha: 0.38)
+                : states.contains(WidgetState.selected)
+                    ? Colors.white
+                    : scheme.onSurface,
+          ),
+        ),
+        // Mais alto que o padrão: o chip do ensaio tinha uns 28px e ficava
+        // apertado ao lado do campo de 52.
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.sm + 2,
+        ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
@@ -328,25 +383,31 @@ class AppTheme {
           borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         ),
       ),
-      // Desligado, o interruptor do Material era a peça mais pesada da tela:
-      // trilho com borda escura e bolinha cor de chumbo. Sem a borda, a
-      // bolinha em `outline` (3:1) é que mostra o estado.
+      // Desligado, o interruptor fica em relevo como as outras peças
+      // (12/2026): trilho branco com o fio azulado e a bolinha num cobalto
+      // aguado (3:1 contra o trilho), no lugar do bege e do chumbo. Ligado,
+      // é o cobalto cheio.
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.disabled)) return null;
           return states.contains(WidgetState.selected)
               ? scheme.onPrimary
-              : scheme.outline;
+              : Color.alphaBlend(
+                  scheme.primary.withValues(alpha: 0.7),
+                  AppColors.raised(scheme),
+                );
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.disabled)) return null;
           return states.contains(WidgetState.selected)
               ? scheme.primary
-              : scheme.surfaceContainerHigh;
+              : AppColors.raised(scheme);
         }),
         trackOutlineColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.disabled)) return null;
-          return Colors.transparent;
+          return states.contains(WidgetState.selected)
+              ? Colors.transparent
+              : AppColors.raisedEdge(scheme);
         }),
       ),
       tooltipTheme: TooltipThemeData(

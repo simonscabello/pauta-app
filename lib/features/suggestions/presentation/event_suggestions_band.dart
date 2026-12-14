@@ -338,8 +338,8 @@ class _SuggestionRow extends StatelessWidget {
                 child: const Text('Marcar como aceita'),
               ),
               if (!s.canGoToSetlist)
-                FilledButton.tonalIcon(
-                  style: AppButtonStyles.compact,
+                TextButton.icon(
+                  style: AppButtonStyles.compactText,
                   onPressed: onRegister,
                   icon: const Icon(AppIcons.plus, size: 18),
                   label: const Text('Cadastrar no repertório'),
@@ -352,8 +352,8 @@ class _SuggestionRow extends StatelessWidget {
                   ),
                 )
               else
-                FilledButton.tonalIcon(
-                  style: AppButtonStyles.compact,
+                TextButton.icon(
+                  style: AppButtonStyles.compactText,
                   onPressed: onAdd,
                   icon: const Icon(AppIcons.listPlus, size: 18),
                   label: const Text('Adicionar ao culto'),

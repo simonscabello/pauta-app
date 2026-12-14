@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_spacing.dart';
 
@@ -18,7 +19,7 @@ class AppChoice<T> {
 /// alturas, três raios, três jeitos de mostrar o que está escolhido — e a
 /// pessoa reaprendendo o controle a cada tela.
 ///
-/// A escolhida fica **preenchida no azul da marca**, e não só com uma borda:
+/// A escolhida fica **preenchida no cobalto da marca**, e não só com uma borda:
 /// borda sozinha é o tipo de sinal que se perde num celular ao sol, e que
 /// desaparece de vez para quem enxerga pouco contraste. O `Semantics` marca a
 /// opção como selecionada, então o leitor de tela anuncia o estado em vez de
@@ -72,33 +73,42 @@ class AppChoiceBar<T> extends StatelessWidget {
   Widget _bar(BuildContext context, {required bool stacked}) {
     final scheme = Theme.of(context).colorScheme;
 
-    final bar = Container(
-      padding: const EdgeInsets.all(_barPadding),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
+    // Trilho em relevo, como o chip e o botão secundário (12/2026): o
+    // neutro era quase a cor da página, e o azul suave fazia a barra inteira
+    // parecer escolhida. Só o segmento escolhido é cobalto.
+    final bar = Material(
+      color: AppColors.raised(scheme),
+      elevation: 1,
+      shadowColor: AppColors.raisedShadow(scheme),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        side: BorderSide(color: AppColors.raisedEdge(scheme)),
       ),
-      child: Row(
-        mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
-        children: [
-          for (final option in options)
-            if (expanded)
-              Expanded(
-                child: _Segment(
+      child: Padding(
+        padding: const EdgeInsets.all(_barPadding),
+        child: Row(
+          mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
+          children: [
+            for (final option in options)
+              if (expanded)
+                Expanded(
+                  child: _Segment(
+                    option: option,
+                    selected: option.value == value,
+                    expanded: true,
+                    stacked: stacked,
+                    onTap: () => onChanged(option.value),
+                  ),
+                )
+              else
+                _Segment(
                   option: option,
                   selected: option.value == value,
-                  expanded: true,
-                  stacked: stacked,
                   onTap: () => onChanged(option.value),
                 ),
-              )
-            else
-              _Segment(
-                option: option,
-                selected: option.value == value,
-                onTap: () => onChanged(option.value),
-              ),
-        ],
+          ],
+        ),
       ),
     );
 
@@ -172,11 +182,17 @@ class _Segment<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final foreground = selected ? scheme.onPrimary : scheme.onSurfaceVariant;
+    // A letra diz o papel: tinta na opção, branco na escolhida; o ícone da
+    // opção fica em cobalto, como o do botão.
+    final foreground = selected ? Colors.white : scheme.onSurface;
 
     final icon = option.icon == null
         ? null
-        : Icon(option.icon, size: _iconSize, color: foreground);
+        : Icon(
+            option.icon,
+            size: _iconSize,
+            color: selected ? Colors.white : scheme.primary,
+          );
     final label = Text(
       option.label,
       textAlign: TextAlign.center,
@@ -197,7 +213,7 @@ class _Segment<T> extends StatelessWidget {
         duration: AppMotion.fast,
         curve: AppMotion.standard,
         decoration: BoxDecoration(
-          color: selected ? scheme.primary : Colors.transparent,
+          color: selected ? AppColors.brandCobalt : Colors.transparent,
           // O raio de fora menos o respiro da barra: os cantos correm juntos.
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
         ),

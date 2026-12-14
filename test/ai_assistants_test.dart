@@ -17,6 +17,7 @@ import 'package:louvor_app/features/auth/application/auth_controller.dart';
 import 'package:louvor_app/features/auth/domain/auth_models.dart';
 import 'package:louvor_app/shared/widgets/form_scaffold.dart';
 import 'package:louvor_app/shared/widgets/unsaved_changes_guard.dart';
+import 'package:louvor_app/shared/widgets/app_labeled_field.dart';
 
 /// Perfil › Assistentes de IA: as chaves com que Claude, Cursor e VS Code
 /// leem o Pauta. O que se protege aqui é o que não tem volta — a chave aparece
@@ -797,10 +798,10 @@ Future<void> _preencher(
   required String senha,
 }) async {
   await tester.enterText(
-    find.widgetWithText(TextFormField, 'Nome da chave'),
+    _campo('Nome da chave', TextFormField),
     nome,
   );
-  await tester.enterText(find.widgetWithText(TextFormField, 'Sua senha'), senha);
+  await tester.enterText(_campo('Sua senha', TextFormField), senha);
   await tester.pump();
 }
 
@@ -933,3 +934,9 @@ class _FakeAuthController extends AuthController {
     state = _initial;
   }
 }
+
+/// O campo pelo rótulo, que fica em cima dele ([AppLabeledField]).
+Finder _campo(String label, [Type type = TextField]) => find.descendant(
+      of: find.widgetWithText(AppLabeledField, label),
+      matching: find.byType(type),
+    );

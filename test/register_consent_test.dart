@@ -11,13 +11,13 @@ void main() {
       const ProviderScope(child: MaterialApp(home: RegisterScreen())),
     );
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Nome'), 'Ana');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Seu nome'), 'Ana');
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'E-mail'),
+      find.widgetWithText(TextFormField, 'seu@email.com'),
       'ana@teste.com',
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Senha'),
+      find.widgetWithText(TextFormField, 'Ao menos 8 caracteres'),
       'senhaLonga1',
     );
     await tester.ensureVisible(find.byType(AppSubmitButton));

@@ -840,8 +840,8 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                           spacing: AppSpacing.xs,
                           runSpacing: AppSpacing.xs,
                           children: [
-                            FilledButton.tonal(
-                              style: AppButtonStyles.compact,
+                            TextButton(
+                              style: AppButtonStyles.compactText,
                               onPressed: _busy
                                   ? null
                                   : () => _choose(ImageSource.gallery),
@@ -881,8 +881,8 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  FilledButton.tonal(
-                    style: AppButtonStyles.compact,
+                  TextButton(
+                    style: AppButtonStyles.compactText,
                     onPressed: _busy ? null : widget.onEditData,
                     child: const Text('Preencher agora'),
                   ),

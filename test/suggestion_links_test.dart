@@ -8,6 +8,7 @@ import 'package:louvor_app/features/songs/domain/song_models.dart';
 import 'package:louvor_app/features/suggestions/data/suggestion_repository.dart';
 import 'package:louvor_app/features/suggestions/domain/song_suggestion.dart';
 import 'package:louvor_app/features/suggestions/presentation/suggest_song_sheet.dart';
+import 'package:louvor_app/shared/widgets/app_labeled_field.dart';
 
 /// Os links na folha de sugerir.
 ///
@@ -119,8 +120,9 @@ Future<_SuggestionsFake> _montar(
 }
 
 /// O campo de link, achado pelo rótulo — é o mesmo gesto de quem usa a tela.
-Finder campo(String rotulo) => find.ancestor(
-      of: find.text(rotulo),
+/// O rótulo fica em cima do campo ([AppLabeledField]), e não dentro dele.
+Finder campo(String rotulo) => find.descendant(
+      of: find.widgetWithText(AppLabeledField, rotulo),
       matching: find.byType(TextField),
     );
 

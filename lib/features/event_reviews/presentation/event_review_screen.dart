@@ -9,6 +9,7 @@ import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_group.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/form_scaffold.dart';
@@ -248,17 +249,17 @@ class _EventReviewScreenState extends ConsumerState<EventReviewScreen>
           const SizedBox(height: AppSpacing.lg),
         ],
         const SizedBox(height: AppSpacing.sm),
-        TextField(
-          controller: _text,
-          enabled: !_saving,
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            labelText: 'O que deu certo e o que melhorar (opcional)',
+        AppLabeledField(
+          label: 'O que deu certo e o que melhorar (opcional)',
+          child: TextField(
+            controller: _text,
+            enabled: !_saving,
+            onChanged: (_) => setState(() {}),
+            textCapitalization: TextCapitalization.sentences,
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 2000,
           ),
-          textCapitalization: TextCapitalization.sentences,
-          minLines: 3,
-          maxLines: 6,
-          maxLength: 2000,
         ),
         if (people.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xl),
@@ -275,17 +276,17 @@ class _EventReviewScreenState extends ConsumerState<EventReviewScreen>
               onChanged: (v) => setState(() => _scores[p.id] = v),
             ),
             const SizedBox(height: AppSpacing.sm),
-            TextField(
-              controller: _noteFor(p.id),
-              enabled: !_saving,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: 'Nota sobre ${p.name} (opcional)',
+            AppLabeledField(
+              label: 'Nota sobre ${p.name} (opcional)',
+              child: TextField(
+                controller: _noteFor(p.id),
+                enabled: !_saving,
+                onChanged: (_) => setState(() {}),
+                textCapitalization: TextCapitalization.sentences,
+                minLines: 1,
+                maxLines: 4,
+                maxLength: 500,
               ),
-              textCapitalization: TextCapitalization.sentences,
-              minLines: 1,
-              maxLines: 4,
-              maxLength: 500,
             ),
             const SizedBox(height: AppSpacing.md),
           ],

@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/app_states.dart';
@@ -440,13 +441,15 @@ class _PositionEditorSheetState extends ConsumerState<_PositionEditorSheet> {
               style: theme.textTheme.titleLarge,
             ),
             const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: _name,
-              autofocus: !_isEditing,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Nome',
-                hintText: 'Sax, Cello, Backing vocal...',
+            AppLabeledField(
+              label: 'Nome',
+              child: TextField(
+                controller: _name,
+                autofocus: !_isEditing,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  hintText: 'Sax, Cello, Backing vocal...',
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),

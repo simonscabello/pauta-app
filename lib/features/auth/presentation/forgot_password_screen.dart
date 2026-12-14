@@ -8,6 +8,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/form_scaffold.dart';
 import '../application/auth_controller.dart';
@@ -151,17 +152,23 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     return [
       Form(
         key: _emailForm,
-        child: TextFormField(
-          controller: _email,
-          decoration: const InputDecoration(labelText: 'E-mail'),
-          keyboardType: TextInputType.emailAddress,
-          autofillHints: const [AutofillHints.email],
-          textInputAction: TextInputAction.done,
-          enabled: !_loading,
-          onFieldSubmitted: (_) => _requestCode(),
-          validator: (v) => (v == null || !v.contains('@'))
-              ? 'Informe um e-mail válido.'
-              : null,
+        child: AppLabeledField(
+          label: 'E-mail',
+          child: TextFormField(
+            controller: _email,
+            decoration: const InputDecoration(
+              hintText: 'seu@email.com',
+              prefixIcon: Icon(AppIcons.envelope),
+            ),
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            textInputAction: TextInputAction.done,
+            enabled: !_loading,
+            onFieldSubmitted: (_) => _requestCode(),
+            validator: (v) => (v == null || !v.contains('@'))
+                ? 'Informe um e-mail válido.'
+                : null,
+          ),
         ),
       ),
       const SizedBox(height: AppSpacing.xl),
@@ -185,56 +192,65 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
-                controller: _code,
-                decoration: const InputDecoration(labelText: 'Código'),
-                keyboardType: TextInputType.number,
-                autofillHints: const [AutofillHints.oneTimeCode],
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(6),
-                ],
-                textInputAction: TextInputAction.next,
-                enabled: !_loading,
-                validator: (v) => (v == null || v.length != 6)
-                    ? 'O código tem 6 números.'
-                    : null,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _password,
-                decoration: InputDecoration(
-                  labelText: 'Nova senha',
-                  helperText: 'Ao menos 8 caracteres',
-                  suffixIcon: IconButton(
-                    tooltip: _obscure ? 'Mostrar senha' : 'Ocultar senha',
-                    icon: Icon(
-                      _obscure
-                          ? AppIcons.eyeSlash
-                          : AppIcons.eye,
-                    ),
-                    onPressed: () => setState(() => _obscure = !_obscure),
-                  ),
+              AppLabeledField(
+                label: 'Código',
+                child: TextFormField(
+                  controller: _code,
+                  keyboardType: TextInputType.number,
+                  autofillHints: const [AutofillHints.oneTimeCode],
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(6),
+                  ],
+                  textInputAction: TextInputAction.next,
+                  enabled: !_loading,
+                  validator: (v) => (v == null || v.length != 6)
+                      ? 'O código tem 6 números.'
+                      : null,
                 ),
-                obscureText: _obscure,
-                autofillHints: const [AutofillHints.newPassword],
-                textInputAction: TextInputAction.next,
-                enabled: !_loading,
-                validator: (v) => (v == null || v.length < 8)
-                    ? 'A senha precisa ter ao menos 8 caracteres.'
-                    : null,
               ),
               const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _confirm,
-                decoration:
-                    const InputDecoration(labelText: 'Confirme a nova senha'),
-                obscureText: _obscure,
-                textInputAction: TextInputAction.done,
-                enabled: !_loading,
-                onFieldSubmitted: (_) => _reset(),
-                validator: (v) =>
-                    v != _password.text ? 'As senhas não conferem.' : null,
+              AppLabeledField(
+                label: 'Nova senha',
+                child: TextFormField(
+                  controller: _password,
+                  decoration: InputDecoration(
+                    helperText: 'Ao menos 8 caracteres',
+                    prefixIcon: const Icon(AppIcons.lock),
+                    suffixIcon: IconButton(
+                      tooltip: _obscure ? 'Mostrar senha' : 'Ocultar senha',
+                      icon: Icon(
+                        _obscure
+                            ? AppIcons.eyeSlash
+                            : AppIcons.eye,
+                      ),
+                      onPressed: () => setState(() => _obscure = !_obscure),
+                    ),
+                  ),
+                  obscureText: _obscure,
+                  autofillHints: const [AutofillHints.newPassword],
+                  textInputAction: TextInputAction.next,
+                  enabled: !_loading,
+                  validator: (v) => (v == null || v.length < 8)
+                      ? 'A senha precisa ter ao menos 8 caracteres.'
+                      : null,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              AppLabeledField(
+                label: 'Confirme a nova senha',
+                child: TextFormField(
+                  controller: _confirm,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(AppIcons.lock),
+                  ),
+                  obscureText: _obscure,
+                  textInputAction: TextInputAction.done,
+                  enabled: !_loading,
+                  onFieldSubmitted: (_) => _reset(),
+                  validator: (v) =>
+                      v != _password.text ? 'As senhas não conferem.' : null,
+                ),
               ),
             ],
           ),

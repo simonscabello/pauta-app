@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_notice.dart';
 import '../data/song_repository.dart';
 import '../domain/chord_import.dart';
@@ -105,16 +106,18 @@ class _ChordImportSheetState extends ConsumerState<ChordImportSheet> {
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: AppSpacing.md),
-              TextField(
-                controller: _url,
-                enabled: !_loading,
-                keyboardType: TextInputType.url,
-                autocorrect: false,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _fetch(),
-                decoration: InputDecoration(
-                  labelText: 'Link da cifra',
-                  helperText: 'Funciona com: $names',
+              AppLabeledField(
+                label: 'Link da cifra',
+                child: TextField(
+                  controller: _url,
+                  enabled: !_loading,
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _fetch(),
+                  decoration: InputDecoration(
+                    helperText: 'Funciona com: $names',
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.md),

@@ -58,7 +58,7 @@ class AppDateBadge extends StatelessWidget {
 
     final (background, foreground, dayColor) = switch (tone) {
       DateBadgeTone.normal => (
-          scheme.surfaceContainerHigh,
+          AppColors.sunken(scheme),
           scheme.onSurfaceVariant,
           scheme.onSurface,
         ),

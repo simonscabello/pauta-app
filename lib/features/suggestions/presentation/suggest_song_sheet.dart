@@ -9,6 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_date_picker.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../core/theme/app_status_colors.dart';
@@ -384,19 +385,21 @@ class _SuggestSongSheetState extends ConsumerState<SuggestSongSheet> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextField(
-            controller: _titleController,
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'Nome da música'),
+          AppLabeledField(
+            label: 'Nome da música',
+            child: TextField(
+              controller: _titleController,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              onChanged: (_) => setState(() {}),
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
-          TextField(
-            controller: _artistController,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Artista (opcional)',
+          AppLabeledField(
+            label: 'Artista (opcional)',
+            child: TextField(
+              controller: _artistController,
+              textCapitalization: TextCapitalization.words,
             ),
           ),
           Align(
@@ -493,36 +496,42 @@ class _SuggestSongSheetState extends ConsumerState<SuggestSongSheet> {
       children: [
         Text('Onde encontrar a música', style: theme.textTheme.titleSmall),
         const SizedBox(height: AppSpacing.sm),
-        TextField(
-          controller: _lyricsController,
-          keyboardType: TextInputType.url,
-          autocorrect: false,
-          decoration: const InputDecoration(
-            labelText: 'Link da letra ou cifra (opcional)',
-            hintText: 'https://www.cifraclub.com.br/...',
-            prefixIcon: Icon(AppIcons.article),
+        AppLabeledField(
+          label: 'Link da letra ou cifra (opcional)',
+          child: TextField(
+            controller: _lyricsController,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            decoration: const InputDecoration(
+              hintText: 'https://www.cifraclub.com.br/...',
+              prefixIcon: Icon(AppIcons.article),
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        TextField(
-          controller: _spotifyController,
-          keyboardType: TextInputType.url,
-          autocorrect: false,
-          decoration: const InputDecoration(
-            labelText: 'Spotify (opcional)',
-            hintText: 'https://open.spotify.com/track/...',
-            prefixIcon: Icon(AppIcons.headphones),
+        AppLabeledField(
+          label: 'Spotify (opcional)',
+          child: TextField(
+            controller: _spotifyController,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            decoration: const InputDecoration(
+              hintText: 'https://open.spotify.com/track/...',
+              prefixIcon: Icon(AppIcons.headphones),
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        TextField(
-          controller: _youtubeController,
-          keyboardType: TextInputType.url,
-          autocorrect: false,
-          decoration: const InputDecoration(
-            labelText: 'YouTube (opcional)',
-            hintText: 'https://www.youtube.com/watch?v=...',
-            prefixIcon: Icon(AppIcons.playCircle),
+        AppLabeledField(
+          label: 'YouTube (opcional)',
+          child: TextField(
+            controller: _youtubeController,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            decoration: const InputDecoration(
+              hintText: 'https://www.youtube.com/watch?v=...',
+              prefixIcon: Icon(AppIcons.playCircle),
+            ),
           ),
         ),
       ],

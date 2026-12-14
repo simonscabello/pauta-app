@@ -10,6 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_avatar.dart';
 import '../../../shared/widgets/app_badge.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_content_width.dart';
@@ -1038,16 +1039,18 @@ class _DeclineSheetState extends State<_DeclineSheet> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: _controller,
-              maxLines: 3,
-              maxLength: 500,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Motivo (opcional)',
-                helperText: 'Quem sugeriu vai ler. Pode deixar em branco e '
-                    'conversar pessoalmente.',
-                helperMaxLines: 3,
+            AppLabeledField(
+              label: 'Motivo (opcional)',
+              child: TextField(
+                controller: _controller,
+                maxLines: 3,
+                maxLength: 500,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  helperText: 'Quem sugeriu vai ler. Pode deixar em branco e '
+                      'conversar pessoalmente.',
+                  helperMaxLines: 3,
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),

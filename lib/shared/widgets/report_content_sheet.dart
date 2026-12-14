@@ -8,6 +8,7 @@ import '../../core/responsive/adaptive_dialog.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_status_colors.dart';
 import 'app_feedback.dart';
+import 'app_labeled_field.dart';
 import 'app_notice.dart';
 import 'app_submit_button.dart';
 
@@ -124,14 +125,14 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: _reason,
-              maxLength: 500,
-              minLines: 2,
-              maxLines: 5,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'O que há de errado? (opcional)',
+            AppLabeledField(
+              label: 'O que há de errado? (opcional)',
+              child: TextField(
+                controller: _reason,
+                maxLength: 500,
+                minLines: 2,
+                maxLines: 5,
+                textCapitalization: TextCapitalization.sentences,
               ),
             ),
             if (_error != null) ...[

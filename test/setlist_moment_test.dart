@@ -14,6 +14,7 @@ import 'package:louvor_app/features/suggestions/data/suggestion_repository.dart'
 import 'package:louvor_app/features/suggestions/domain/song_suggestion.dart';
 import 'package:louvor_app/features/team/data/team_repository.dart';
 import 'package:louvor_app/shared/widgets/app_badge.dart';
+import 'package:louvor_app/shared/widgets/app_labeled_field.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 /// O momento do culto na tela de montar o repertório.
@@ -183,12 +184,14 @@ void main() {
     // resposta.
     expect(find.text('Qual momento'), findsNothing);
 
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Outro'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Outro'));
     await tester.pumpAndSettle();
     expect(find.text('Qual momento'), findsOneWidget);
 
     await tester.enterText(
-      find.widgetWithText(TextField, 'Qual momento'),
+      _campo('Qual momento'),
       'Santa Ceia',
     );
     await tester.tap(find.text('Aplicar'));
@@ -246,7 +249,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(
-      find.widgetWithText(TextField, 'Nome do novo momento'),
+      _campo('Nome do novo momento'),
       'Apelo',
     );
     await tester.ensureVisible(find.text('Adicionar'));
@@ -273,3 +276,9 @@ class _FakeTeamRepository extends TeamRepository {
   Future<TeamMoment> addServiceMoment(String teamId, String name) async =>
       TeamMoment(id: 'm-novo', name: name, sortOrder: 7);
 }
+
+/// O campo pelo rótulo, que fica em cima dele ([AppLabeledField]).
+Finder _campo(String label, [Type type = TextField]) => find.descendant(
+      of: find.widgetWithText(AppLabeledField, label),
+      matching: find.byType(type),
+    );

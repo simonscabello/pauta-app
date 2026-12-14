@@ -6,10 +6,11 @@ import '../../../core/config/app_config.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../shared/widgets/app_submit_button.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/form_scaffold.dart';
 import '../../../shared/widgets/open_link.dart';
 import '../application/auth_controller.dart';
+import 'auth_form_parts.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -60,64 +61,78 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return FormScaffold(
-      appBar: AppBar(title: const Text('Criar conta')),
-      showBrand: true,
-      subtitle: 'Leva menos de um minuto.',
       children: [
+        const AuthHeader(
+          title: 'Criar conta',
+          subtitle: 'Leva menos de um minuto.',
+        ),
         Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
-                controller: _name,
-                decoration: const InputDecoration(labelText: 'Nome'),
-                textCapitalization: TextCapitalization.words,
-                autofillHints: const [AutofillHints.name],
-                textInputAction: TextInputAction.next,
-                enabled: !_loading,
-                validator: (v) => (v == null || v.trim().length < 2)
-                    ? 'Informe seu nome.'
-                    : null,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _email,
-                decoration: const InputDecoration(labelText: 'E-mail'),
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
-                textInputAction: TextInputAction.next,
-                enabled: !_loading,
-                validator: (v) => (v == null || !v.contains('@'))
-                    ? 'Informe um e-mail válido.'
-                    : null,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _password,
-                decoration: InputDecoration(
-                  labelText: 'Senha',
-                  helperText: 'Ao menos 8 caracteres',
-                  // Com descrição, como no login: sem ela o leitor de tela
-                  // anunciava só "botão".
-                  suffixIcon: IconButton(
-                    tooltip: _obscure ? 'Mostrar senha' : 'Ocultar senha',
-                    icon: Icon(
-                      _obscure
-                          ? AppIcons.eyeSlash
-                          : AppIcons.eye,
-                    ),
-                    onPressed: () => setState(() => _obscure = !_obscure),
+              AppLabeledField(
+                label: 'Nome',
+                child: TextFormField(
+                  controller: _name,
+                  decoration: const InputDecoration(
+                    hintText: 'Seu nome',
+                    prefixIcon: Icon(AppIcons.user),
                   ),
+                  textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.name],
+                  textInputAction: TextInputAction.next,
+                  enabled: !_loading,
+                  validator: (v) => (v == null || v.trim().length < 2)
+                      ? 'Informe seu nome.'
+                      : null,
                 ),
-                obscureText: _obscure,
-                autofillHints: const [AutofillHints.newPassword],
-                textInputAction: TextInputAction.done,
-                enabled: !_loading,
-                onFieldSubmitted: (_) => _submit(),
-                validator: (v) => (v == null || v.length < 8)
-                    ? 'A senha precisa ter ao menos 8 caracteres.'
-                    : null,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              AppLabeledField(
+                label: 'E-mail',
+                child: TextFormField(
+                  controller: _email,
+                  decoration: const InputDecoration(
+                    hintText: 'seu@email.com',
+                    prefixIcon: Icon(AppIcons.envelope),
+                  ),
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  textInputAction: TextInputAction.next,
+                  enabled: !_loading,
+                  validator: (v) => (v == null || !v.contains('@'))
+                      ? 'Informe um e-mail válido.'
+                      : null,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              AppLabeledField(
+                label: 'Senha',
+                child: TextFormField(
+                  controller: _password,
+                  decoration: InputDecoration(
+                    hintText: 'Ao menos 8 caracteres',
+                    prefixIcon: const Icon(AppIcons.lock),
+                    // Com descrição, como no login: sem ela o leitor de tela
+                    // anunciava só "botão".
+                    suffixIcon: IconButton(
+                      tooltip: _obscure ? 'Mostrar senha' : 'Ocultar senha',
+                      icon: Icon(
+                        _obscure ? AppIcons.eyeSlash : AppIcons.eye,
+                      ),
+                      onPressed: () => setState(() => _obscure = !_obscure),
+                    ),
+                  ),
+                  obscureText: _obscure,
+                  autofillHints: const [AutofillHints.newPassword],
+                  textInputAction: TextInputAction.done,
+                  enabled: !_loading,
+                  onFieldSubmitted: (_) => _submit(),
+                  validator: (v) => (v == null || v.length < 8)
+                      ? 'A senha precisa ter ao menos 8 caracteres.'
+                      : null,
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               // Caixa, e não aviso: a LGPD (art. 11, I) pede consentimento
@@ -153,7 +168,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ),
         const SizedBox(height: AppSpacing.xl),
         if (_error != null) FormErrorBanner(message: _error!),
-        AppSubmitButton(
+        AuthSubmitButton(
           label: 'Criar conta',
           loading: _loading,
           loadingLabel: 'Criando sua conta',
@@ -172,19 +187,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           alignment: WrapAlignment.center,
           children: [
             TextButton(
+              style: authLinkStyle,
               onPressed: () => openExternalLink(context, AppConfig.termsUrl),
               child: const Text('Termos de uso'),
             ),
             TextButton(
+              style: authLinkStyle,
               onPressed: () => openExternalLink(context, AppConfig.privacyUrl),
               child: const Text('Política de privacidade'),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
-        TextButton(
+        AuthSwitchPrompt(
+          question: 'Já tem conta?',
+          action: 'Entrar',
           onPressed: _loading ? null : () => context.go('/login'),
-          child: const Text('Já tenho conta. Entrar'),
         ),
       ],
     );

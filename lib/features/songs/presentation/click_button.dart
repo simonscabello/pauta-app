@@ -93,8 +93,8 @@ class _ClickButtonState extends ConsumerState<ClickButton> {
                   : TextButton.styleFrom(
                       animationDuration: Duration.zero,
                       // O primeiro tempo em lima, como o pulso do metrônomo.
-                      // Os outros em cobalto cheio: parado, o botão já é o
-                      // azul suave do tema.
+                      // Os outros em cobalto cheio: parado, é o botão em
+                      // relevo do tema.
                       backgroundColor:
                           first ? AppColors.brandLime : scheme.primary,
                       foregroundColor:

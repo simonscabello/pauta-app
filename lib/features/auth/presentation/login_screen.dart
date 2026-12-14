@@ -6,12 +6,12 @@ import 'package:flutter/services.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../shared/widgets/app_submit_button.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/form_scaffold.dart';
 import '../application/auth_controller.dart';
 import '../domain/auth_models.dart';
 import '../domain/biometric_texts.dart';
-import 'splash_frame.dart';
+import 'auth_form_parts.dart';
 
 /// Um aviso para a próxima abertura do login — hoje, só "sua sessão expirou",
 /// vindo da `UnlockScreen`. Quem o põe já foi desmontado quando o login abre,
@@ -134,92 +134,113 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final error = _error ?? ref.watch(loginNoticeProvider);
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormScaffold(
-      showBrand: true,
-      title: 'Que bom te ver por aqui!',
-      subtitle: SplashFrame.defaultSubtitle,
       children: [
+        const AuthHeader(title: 'Que bom te ver por aqui!'),
         AutofillGroup(
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextFormField(
-                  controller: _email,
-                  decoration: const InputDecoration(labelText: 'E-mail'),
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [
-                    AutofillHints.username,
-                    AutofillHints.email,
-                  ],
-                  textInputAction: TextInputAction.next,
-                  enabled: !_loading,
-                  validator: (v) => (v == null || !v.contains('@'))
-                      ? 'Informe um e-mail válido.'
-                      : null,
+                AppLabeledField(
+                  label: 'E-mail',
+                  child: TextFormField(
+                    controller: _email,
+                    decoration: const InputDecoration(
+                      hintText: 'seu@email.com',
+                      prefixIcon: Icon(AppIcons.envelope),
+                    ),
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [
+                      AutofillHints.username,
+                      AutofillHints.email,
+                    ],
+                    textInputAction: TextInputAction.next,
+                    enabled: !_loading,
+                    validator: (v) => (v == null || !v.contains('@'))
+                        ? 'Informe um e-mail válido.'
+                        : null,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                TextFormField(
-                  controller: _password,
-                  decoration: InputDecoration(
-                    labelText: 'Senha',
-                    suffixIcon: IconButton(
-                      // Sem `tooltip` o leitor de tela anunciava só "botão": não
-                      // dizia o que ele faz nem em que estado a senha está.
-                      tooltip: _obscure ? 'Mostrar senha' : 'Ocultar senha',
-                      icon: Icon(
-                        _obscure
-                            ? AppIcons.eyeSlash
-                            : AppIcons.eye,
+                AppLabeledField(
+                  label: 'Senha',
+                  child: TextFormField(
+                    controller: _password,
+                    decoration: InputDecoration(
+                      hintText: 'Sua senha',
+                      prefixIcon: const Icon(AppIcons.lock),
+                      suffixIcon: IconButton(
+                        // Sem `tooltip` o leitor de tela anunciava só "botão":
+                        // não dizia o que ele faz nem em que estado a senha está.
+                        tooltip: _obscure ? 'Mostrar senha' : 'Ocultar senha',
+                        icon: Icon(
+                          _obscure ? AppIcons.eyeSlash : AppIcons.eye,
+                        ),
+                        onPressed: () => setState(() => _obscure = !_obscure),
                       ),
-                      onPressed: () => setState(() => _obscure = !_obscure),
                     ),
+                    obscureText: _obscure,
+                    autofillHints: const [AutofillHints.password],
+                    textInputAction: TextInputAction.done,
+                    enabled: !_loading,
+                    onFieldSubmitted: (_) => _submit(),
+                    validator: (v) =>
+                        (v == null || v.isEmpty) ? 'Informe sua senha.' : null,
                   ),
-                  obscureText: _obscure,
-                  autofillHints: const [AutofillHints.password],
-                  textInputAction: TextInputAction.done,
-                  enabled: !_loading,
-                  onFieldSubmitted: (_) => _submit(),
-                  validator: (v) =>
-                      (v == null || v.isEmpty) ? 'Informe sua senha.' : null,
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.xl),
+        // Colado à senha, que é onde se percebe o esquecimento.
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            style: authLinkStyle,
+            onPressed: _loading
+                ? null
+                : () => context.push('/esqueci-senha', extra: _email.text),
+            child: const Text('Esqueci minha senha'),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
         if (error != null) FormErrorBanner(message: error),
-        AppSubmitButton(
+        AuthSubmitButton(
           label: 'Entrar',
           loading: _loading,
           loadingLabel: 'Entrando',
           onPressed: _submit,
         ),
-        // Logo abaixo do "Entrar", que é onde se percebe o esquecimento.
-        TextButton(
-          onPressed: _loading
-              ? null
-              : () => context.push('/esqueci-senha', extra: _email.text),
-          child: const Text('Esqueci minha senha'),
-        ),
         if (_biometricAvailable &&
-            ref.watch(authControllerProvider).status == AuthStatus.locked)
-          TextButton.icon(
-            onPressed: _unlocking ? null : _unlock,
-            icon: const Icon(AppIcons.fingerprint, size: 19),
-            label: const Text(BiometricTexts.unlockButton),
+            ref.watch(authControllerProvider).status == AuthStatus.locked) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Center(
+            child: TextButton.icon(
+              style: authLinkStyle,
+              onPressed: _unlocking ? null : _unlock,
+              icon: const Icon(AppIcons.fingerprint, size: 19),
+              label: const Text(BiometricTexts.unlockButton),
+            ),
           ),
-        const SizedBox(height: AppSpacing.sm),
-        TextButton(
+        ],
+        AuthSwitchPrompt(
+          question: 'Ainda não tem conta?',
+          action: 'Cadastre-se',
           onPressed: _loading ? null : () => context.go('/cadastro'),
-          child: const Text('Não tenho conta. Criar agora'),
         ),
-        const SizedBox(height: AppSpacing.xl),
-        TextButton.icon(
-          onPressed: () => context.push('/diagnostico'),
-          icon: const Icon(AppIcons.broadcast, size: 18),
-          label: const Text('Problemas para conectar?'),
+        const SizedBox(height: AppSpacing.md),
+        Center(
+          child: TextButton.icon(
+            style: authLinkStyle.copyWith(
+              foregroundColor: WidgetStatePropertyAll(muted),
+            ),
+            onPressed: () => context.push('/diagnostico'),
+            icon: const Icon(AppIcons.question, size: 20),
+            label: const Text('Problemas para conectar?'),
+          ),
         ),
       ],
     );

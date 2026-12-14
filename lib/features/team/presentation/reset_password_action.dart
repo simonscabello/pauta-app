@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
@@ -110,7 +111,7 @@ class _TemporaryPasswordDialog extends StatelessWidget {
               vertical: AppSpacing.md,
             ),
             decoration: BoxDecoration(
-              color: scheme.surfaceContainerHigh,
+              color: AppColors.sunken(scheme),
               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             ),
             child: SelectableText(

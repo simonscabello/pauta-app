@@ -17,7 +17,7 @@ void main() {
     expect(auth.unlocks, 1);
     expect(find.byType(AppWordmark), findsOneWidget);
     // Nada de formulário por trás do pedido.
-    expect(find.widgetWithText(TextFormField, 'E-mail'), findsNothing);
+    expect(find.widgetWithText(TextFormField, 'seu@email.com'), findsNothing);
     // Cancelado, as duas saídas aparecem.
     expect(find.text('Confirme que é você para continuar.'), findsOneWidget);
     expect(find.text('Entrar com biometria'), findsOneWidget);
@@ -39,7 +39,7 @@ void main() {
     await tester.tap(find.text('Usar e-mail e senha'));
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(TextFormField, 'E-mail'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'seu@email.com'), findsOneWidget);
     expect(auth.unlocks, 1);
     // O login continua oferecendo a biometria enquanto a sessão existir.
     expect(find.text('Entrar com biometria'), findsOneWidget);
@@ -52,7 +52,7 @@ void main() {
       find.textContaining('Não foi possível conectar ao servidor'),
       findsOneWidget,
     );
-    expect(find.widgetWithText(TextFormField, 'E-mail'), findsNothing);
+    expect(find.widgetWithText(TextFormField, 'seu@email.com'), findsNothing);
   });
 
   testWidgets('bloqueio por tentativas explica e mantém as duas saídas',
@@ -64,13 +64,13 @@ void main() {
     expect(find.text(BiometricTexts.usePassword), findsOneWidget);
     // Continua no desbloqueio: a sessão não foi descartada.
     expect(auth.state.status, AuthStatus.locked);
-    expect(find.widgetWithText(TextFormField, 'E-mail'), findsNothing);
+    expect(find.widgetWithText(TextFormField, 'seu@email.com'), findsNothing);
   });
 
   testWidgets('sessão expirada vai para o login com o motivo', (tester) async {
     await _pumpApp(tester, BiometricUnlock.expired);
 
-    expect(find.widgetWithText(TextFormField, 'E-mail'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'seu@email.com'), findsOneWidget);
     expect(
       find.text('Sua sessão expirou. Entre com seu e-mail e senha.'),
       findsOneWidget,

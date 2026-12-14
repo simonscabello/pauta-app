@@ -6,6 +6,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../data/hymnal_repository.dart';
 import '../domain/hymnal_models.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 
 /// A seção "Hinários" do cadastro de uma música.
 ///
@@ -317,32 +318,36 @@ class _HymnalRefDialogState extends State<_HymnalRefDialog> {
               style: theme.textTheme.titleLarge,
             ),
             const SizedBox(height: AppSpacing.lg),
-            DropdownButtonFormField<Hymnal>(
-              initialValue: _hymnal,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Hinário'),
-              items: [
-                for (final hymnal in widget.hymnals)
-                  DropdownMenuItem(value: hymnal, child: Text(hymnal.name)),
-              ],
-              onChanged: (value) => setState(() {
-                _hymnal = value;
-                _erro = null;
-              }),
+            AppLabeledField(
+              label: 'Hinário',
+              child: DropdownButtonFormField<Hymnal>(
+                initialValue: _hymnal,
+                isExpanded: true,
+                items: [
+                  for (final hymnal in widget.hymnals)
+                    DropdownMenuItem(value: hymnal, child: Text(hymnal.name)),
+                ],
+                onChanged: (value) => setState(() {
+                  _hymnal = value;
+                  _erro = null;
+                }),
+              ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: _number,
-              keyboardType: TextInputType.number,
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: 'Número',
-                errorText: _erro,
-                helperText: _hymnal?.maxNumber != null
-                    ? 'De 1 a ${_hymnal!.maxNumber}'
-                    : null,
+            AppLabeledField(
+              label: 'Número',
+              child: TextField(
+                controller: _number,
+                keyboardType: TextInputType.number,
+                autofocus: true,
+                decoration: InputDecoration(
+                  errorText: _erro,
+                  helperText: _hymnal?.maxNumber != null
+                      ? 'De 1 a ${_hymnal!.maxNumber}'
+                      : null,
+                ),
+                onSubmitted: (_) => _confirmar(),
               ),
-              onSubmitted: (_) => _confirmar(),
             ),
             const SizedBox(height: AppSpacing.xl),
             FilledButton(onPressed: _confirmar, child: const Text('Aplicar')),

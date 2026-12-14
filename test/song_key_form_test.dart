@@ -13,6 +13,7 @@ import 'package:louvor_app/features/songs/domain/chord_import.dart';
 import 'package:louvor_app/features/songs/domain/song_models.dart';
 import 'package:louvor_app/features/songs/presentation/musical_key_picker.dart';
 import 'package:louvor_app/features/songs/presentation/song_form_screen.dart';
+import 'package:louvor_app/shared/widgets/app_labeled_field.dart';
 
 /// O tom na edição da música.
 ///
@@ -134,7 +135,7 @@ void main() {
       (tester) async {
     final repo = await _abrir(tester, defaultKey: 'D', originalKey: 'G');
     await tester.pumpAndSettle();
-    final cifra = find.widgetWithText(TextField, 'Cifra');
+    final cifra = _texto('Cifra');
     await tester.ensureVisible(cifra);
     await tester.enterText(cifra, 'D   A\nCanto');
     await _salvar(tester);
@@ -175,7 +176,7 @@ void main() {
       (tester) async {
     await _abrir(tester, defaultKey: 'D');
     await tester.pumpAndSettle();
-    final cifra = find.widgetWithText(TextField, 'Cifra');
+    final cifra = _texto('Cifra');
     await tester.ensureVisible(cifra);
     await tester.enterText(cifra, '{title: Canção}\n{key: A}\n{soc}\n[A]Canto');
     await tester.pumpAndSettle();
@@ -226,7 +227,7 @@ void main() {
   testWidgets('apagar a cifra limpa também o tom escrito', (tester) async {
     final repo = await _abrir(tester, chords: '[D]Canto', chordsKey: 'D');
     await tester.pumpAndSettle();
-    final cifra = find.widgetWithText(TextField, 'Cifra');
+    final cifra = _texto('Cifra');
     await tester.ensureVisible(cifra);
     await tester.enterText(cifra, '');
     await _salvar(tester);
@@ -448,7 +449,7 @@ void main() {
       await tester.tap(find.text('Trazer de um link'));
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(TextField, 'Link da cifra').last,
+        _texto('Link da cifra').last,
         link,
       );
       await tester.tap(find.text('Buscar cifra'));
@@ -485,7 +486,7 @@ void main() {
     }
 
     String campoCifra(WidgetTester tester) => tester
-        .widget<TextField>(find.widgetWithText(TextField, 'Cifra'))
+        .widget<TextField>(_texto('Cifra'))
         .controller!
         .text;
 
@@ -528,7 +529,7 @@ void main() {
       await abrirDados(tester);
       expect(find.text('Abrir no Cifra Club'), findsOneWidget);
 
-      final link = find.widgetWithText(TextField, 'Link da cifra');
+      final link = _texto('Link da cifra');
       await tester.ensureVisible(link);
       await tester.enterText(link, 'https://www.exemplo.com/cifra/');
       await tester.pump();
@@ -541,3 +542,9 @@ void main() {
     });
   });
 }
+
+/// O campo pelo rótulo, que fica em cima dele ([AppLabeledField]).
+Finder _texto(String label, [Type type = TextField]) => find.descendant(
+      of: find.widgetWithText(AppLabeledField, label),
+      matching: find.byType(type),
+    );

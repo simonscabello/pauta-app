@@ -79,23 +79,7 @@ class AppCard extends StatelessWidget {
     final padded =
         padding == null ? child : Padding(padding: padding!, child: child);
 
-    // No claro o bloco rebaixado é um tom abaixo da página ([AppColors.sunken]),
-    // e o botão tonal ("Escolher músicas", "Pôr no culto") tem quase esse
-    // mesmo tom: dentro dele o botão perdia a forma. Aqui dentro ele fica
-    // branco, como a superfície do cartão — o mesmo degrau que tem sobre a
-    // página.
-    final content = surface == CardSurface.sunken &&
-            color == null &&
-            scheme.brightness == Brightness.light
-        ? Theme(
-            data: Theme.of(context).copyWith(
-              colorScheme: scheme.copyWith(
-                secondaryContainer: scheme.surfaceContainerLowest,
-              ),
-            ),
-            child: padded,
-          )
-        : padded;
+    final content = padded;
 
     return Container(
       margin: margin ?? EdgeInsets.zero,

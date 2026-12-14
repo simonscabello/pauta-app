@@ -7,6 +7,25 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.66.0 — 14/12/2026
+
+### Melhorias
+- Entrar e Cadastrar de cara nova: o logotipo no centro, o nome de cada campo
+  em cima dele, o botão "Entrar" em azul e "Cadastre-se" logo abaixo. No tema
+  escuro, a tela ficou mais leve.
+- Em todos os formulários, o nome do campo fica em cima, sempre visível, com
+  um exemplo dentro.
+- Botões e opções redesenhados: o que se pode tocar aparece em branco, em
+  relevo sobre o fundo, e o que está escolhido fica azul, com o visto em lima.
+  Dá para ver na hora o que já está escolhido. "Editar", "Ver mais" e
+  "Adicionar culto" viraram links.
+- O botão principal e o botão flutuante saem no azul da marca também no tema
+  escuro.
+- Saiu o cinza: etiquetas, selos, nomes na escalação e o interruptor
+  desligado usam o azul da marca.
+- Cifra, Letra, YouTube e Spotify sem link aparecem vazados, para não
+  parecerem disponíveis.
+
 ## 0.65.2 — 13/12/2026
 
 ### Melhorias

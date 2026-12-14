@@ -734,10 +734,8 @@ class _PillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return TextButton.icon(
       style: TextButton.styleFrom(
-        backgroundColor: scheme.primary.withValues(alpha: 0.08),
         shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,

@@ -17,6 +17,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/form_scaffold.dart';
@@ -667,8 +668,8 @@ class _ServiceSetlist extends StatelessWidget {
                   ),
                   if (copyFrom case final fonte? when onCopy != null) ...[
                     const SizedBox(height: AppSpacing.md),
-                    FilledButton.tonalIcon(
-                      style: AppButtonStyles.compact,
+                    TextButton.icon(
+                      style: AppButtonStyles.compactText,
                       onPressed: saving ? null : () => onCopy!(fonte),
                       icon: const Icon(AppIcons.copy, size: 18),
                       label: Text('Copiar de ${fonte.label}'),
@@ -1186,37 +1187,41 @@ class _SongSettingsDialogState extends ConsumerState<_SongSettingsDialog> {
             ),
             if (outroMarcado) ...[
               const SizedBox(height: AppSpacing.md),
-              TextField(
-                controller: _momentLabel,
-                textCapitalization: TextCapitalization.words,
-                maxLength: 40,
-                decoration: const InputDecoration(
-                  labelText: 'Qual momento',
-                  hintText: 'Ex.: Santa Ceia',
-                  helperText: 'Só nesta escala. Para repetir, use '
-                      '"Novo momento".',
-                  // O contador de 40 seria a única coisa numerada da folha,
-                  // para um campo de duas palavras.
-                  counterText: '',
+              AppLabeledField(
+                label: 'Qual momento',
+                child: TextField(
+                  controller: _momentLabel,
+                  textCapitalization: TextCapitalization.words,
+                  maxLength: 40,
+                  decoration: const InputDecoration(
+                    hintText: 'Ex.: Santa Ceia',
+                    helperText: 'Só nesta escala. Para repetir, use '
+                        '"Novo momento".',
+                    // O contador de 40 seria a única coisa numerada da folha,
+                    // para um campo de duas palavras.
+                    counterText: '',
+                  ),
                 ),
               ),
             ],
             if (_criando) ...[
               const SizedBox(height: AppSpacing.md),
-              TextField(
-                controller: _novoNome,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                maxLength: 40,
-                enabled: !_salvandoNovo,
-                onSubmitted: (_) => _cadastrarMomento(),
-                decoration: InputDecoration(
-                  labelText: 'Nome do novo momento',
-                  hintText: 'Ex.: Apelo',
-                  helperText: 'Fica na lista da equipe para as próximas '
-                      'escalas.',
-                  errorText: _erroNovo,
-                  counterText: '',
+              AppLabeledField(
+                label: 'Nome do novo momento',
+                child: TextField(
+                  controller: _novoNome,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.words,
+                  maxLength: 40,
+                  enabled: !_salvandoNovo,
+                  onSubmitted: (_) => _cadastrarMomento(),
+                  decoration: InputDecoration(
+                    hintText: 'Ex.: Apelo',
+                    helperText: 'Fica na lista da equipe para as próximas '
+                        'escalas.',
+                    errorText: _erroNovo,
+                    counterText: '',
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -1235,20 +1240,22 @@ class _SongSettingsDialogState extends ConsumerState<_SongSettingsDialog> {
                     child: const Text('Cancelar'),
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  FilledButton.tonal(
+                  TextButton(
                     onPressed: _salvandoNovo ? null : _cadastrarMomento,
-                    style: AppButtonStyles.compact,
+                    style: AppButtonStyles.compactText,
                     child: Text(_salvandoNovo ? 'Adicionando…' : 'Adicionar'),
                   ),
                 ],
               ),
             ],
             const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: _note,
-              decoration: const InputDecoration(
-                labelText: 'Recado',
-                hintText: 'Ex.: entra só o teclado',
+            AppLabeledField(
+              label: 'Recado',
+              child: TextField(
+                controller: _note,
+                decoration: const InputDecoration(
+                  hintText: 'Ex.: entra só o teclado',
+                ),
               ),
             ),
           ],

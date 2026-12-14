@@ -145,11 +145,16 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
   /// É o ponto único de "que cores este elemento usa": o selo, a faixa e o
   /// snackbar perguntam aqui em vez de cada um montar a sua combinação.
   StatusPalette resolve(AppTone tone, ColorScheme scheme) => switch (tone) {
+        // Um véu do azul da marca, e não o cinza (12/2026): o neutro é "sem
+        // destaque", não "sem cor".
         AppTone.neutral => StatusPalette(
             foreground: scheme.onSurfaceVariant,
             onForeground: scheme.surface,
-            container: scheme.surfaceContainerHighest,
-            onContainer: scheme.onSurfaceVariant,
+            container: Color.alphaBlend(
+              scheme.primary.withValues(alpha: 0.08),
+              scheme.surfaceContainerLowest,
+            ),
+            onContainer: scheme.onSurface,
           ),
         AppTone.primary => StatusPalette(
             foreground: scheme.primary,
