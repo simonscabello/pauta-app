@@ -55,7 +55,7 @@ class PendingAttendanceNotice extends ConsumerWidget {
             onPressed: entry.sending ? null : onChange,
             child: Text(
               service
-                  ? (yes ? 'Surgiu um imprevisto' : 'Agora posso')
+                  ? (yes ? 'Imprevisto' : 'Agora posso')
                   : (yes ? 'Não vou mais' : 'Agora vou'),
             ),
           ),

@@ -12,6 +12,7 @@ class AppFact {
     required this.label,
     required this.value,
     required this.icon,
+    this.moreIcons = const [],
     this.hint,
     this.highlight = false,
     this.status,
@@ -23,6 +24,10 @@ class AppFact {
   /// O valor. Com `\n`, uma linha por item (um culto por linha).
   final String value;
   final IconData icon;
+
+  /// Os ícones depois do primeiro ("Vocal · Baixo"): o quadrado vira uma
+  /// pílula com todos, lado a lado, separados por uma barra fina.
+  final List<IconData> moreIcons;
 
   /// Linha de apoio embaixo do valor ("equipe: G", "domingo").
   final String? hint;
@@ -98,6 +103,7 @@ class _FactRow extends StatelessWidget {
     final multiline =
         fact.value.contains('\n') || fact.hint != null || fact.status != null;
 
+    final iconColor = fact.highlight ? AppColors.brandInk : scheme.primary;
     final valueStyle = theme.textTheme.titleMedium?.copyWith(
       fontWeight: FontWeight.w700,
       color: fact.highlight ? scheme.primary : scheme.onSurface,
@@ -119,18 +125,37 @@ class _FactRow extends StatelessWidget {
           // `surfaceContainerHigh` sumia contra o cartão (visto num celular em
           // 12/2026). O que é seu vai na lima, como na manchete da Início.
           Container(
-            width: badgeSize,
-            height: badgeSize,
+            constraints: const BoxConstraints(
+              minWidth: badgeSize,
+              minHeight: badgeSize,
+            ),
+            padding: fact.moreIcons.isEmpty
+                ? null
+                : const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: fact.highlight
                   ? AppColors.brandLime
                   : scheme.primaryContainer,
               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
             ),
-            child: Icon(
-              fact.icon,
-              size: 20,
-              color: fact.highlight ? AppColors.brandInk : scheme.primary,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (i, icon)
+                    in [fact.icon, ...fact.moreIcons].indexed) ...[
+                  if (i > 0)
+                    Container(
+                      width: 1,
+                      height: 16,
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xs + 2,
+                      ),
+                      color: iconColor.withValues(alpha: 0.25),
+                    ),
+                  Icon(icon, size: 20, color: iconColor),
+                ],
+              ],
             ),
           ),
           const SizedBox(width: AppSpacing.md),

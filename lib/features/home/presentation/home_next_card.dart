@@ -14,7 +14,6 @@ import '../../events/domain/event_models.dart';
 import '../../events/presentation/event_detail_screen.dart';
 import '../../events/presentation/event_schedule_facts.dart';
 import '../../team/domain/position_visuals.dart';
-import '../domain/home_summary.dart';
 
 /// A sobrancelha da manchete: "HOJE · MINHA PRÓXIMA ESCALA".
 ///
@@ -44,11 +43,13 @@ String heroEyebrow({required int? daysAway, required bool isDraft}) {
 ///
 /// Mesma casca da manchete da agenda ([AppHeroCard]), outro conteúdo. O que
 /// entra aqui é o que a pessoa precisa para se preparar, na ordem em que ela
-/// pergunta: quando, onde eu entro, quantas músicas, quando é o ensaio.
+/// pergunta: quando, onde eu entro, quando é o ensaio e quem ministra.
 ///
 /// **Nada é inventado para preencher a linha.** Sem ensaio, não há linha de
-/// ensaio; sem saber o repertório, não há linha de repertório — ver
-/// [scheduleSongCount].
+/// ensaio; sem ministrante, não há linha de ministrante.
+///
+/// A contagem de músicas saiu daqui em 12/2026: "Músicas 1" não ajudava a se
+/// preparar, e a escala mostra as músicas a um toque.
 class MyNextScheduleCard extends StatelessWidget {
   const MyNextScheduleCard({
     super.key,
@@ -58,7 +59,12 @@ class MyNextScheduleCard extends StatelessWidget {
     this.daysAway,
     this.sameDay = const [],
     this.needsAnswer = false,
+    this.myMembershipId,
   });
+
+  /// O vínculo de quem vê o cartão: quando é a própria pessoa quem ministra,
+  /// o cartão diz "Você".
+  final String? myMembershipId;
 
   /// Ainda falta responder se vem. A resposta é dada na tela da escala.
   final bool needsAnswer;
@@ -92,7 +98,12 @@ class MyNextScheduleCard extends StatelessWidget {
     final timezone =
         event.timezone.isEmpty ? 'America/Sao_Paulo' : event.timezone;
     final facts = ScheduleFacts.of(event, timezone);
-    final songs = _songsValue(event);
+    final minister = event.minister;
+    final ministerValue = minister == null
+        ? null
+        : minister.membershipId == myMembershipId
+            ? 'Você'
+            : minister.displayName;
     final rehearsal = _rehearsalValue(event, timezone);
     final pattern = {
       for (final name in positions) PositionVisuals.lineIcon(name),
@@ -185,7 +196,7 @@ class MyNextScheduleCard extends StatelessWidget {
               children: [
                 // Cada fato com a largura que precisa. Em três colunas iguais o
                 // "Noite 19:00" não cabia num terço do celular estreito e era
-                // cortado, com espaço sobrando ao lado do ensaio e das músicas.
+                // cortado, com espaço sobrando ao lado do ensaio.
                 // O que não couber desce para a linha de baixo, inteiro.
                 Wrap(
                   spacing: AppSpacing.xl,
@@ -197,7 +208,8 @@ class MyNextScheduleCard extends StatelessWidget {
                     ),
                     if (rehearsal != null)
                       _Fact(label: 'Ensaio', value: rehearsal),
-                    if (songs != null) _Fact(label: 'Músicas', value: songs),
+                    if (ministerValue != null)
+                      _Fact(label: 'Ministrante', value: ministerValue),
                   ],
                 ),
                 if (sameDay.isNotEmpty) ...[
@@ -228,21 +240,6 @@ class MyNextScheduleCard extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  /// "5", "A definir", "Na hora", ou nada quando o app não sabe.
-  static String? _songsValue(Event event) {
-    // A escala em que as músicas saem no culto não tem nada a definir: dizer
-    // que tem transformaria o combinado da equipe em cobrança na primeira tela
-    // que a pessoa abre.
-    if (event.isRepertoireOnTheFly) return 'Na hora';
-
-    final count = scheduleSongCount(event);
-    return switch (count) {
-      null => null,
-      0 => 'A definir',
-      _ => '$count',
-    };
   }
 
   /// "sábado · 19:30", ou "No dia · 19:30". Nulo quando não há ensaio — e a

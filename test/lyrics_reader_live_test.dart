@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:louvor_app/core/storage/read_cache.dart';
@@ -46,7 +47,13 @@ class _Escala extends EventRepository {
   }
 }
 
-Future<_Escala> _openReader(WidgetTester tester, {required String role}) async {
+Future<_Escala> _openReader(
+  WidgetTester tester, {
+  required String role,
+  List<EventSong> songs = const [
+    EventSong(songId: '1', serviceId: 'culto', title: 'Primeira', key: 'D'),
+  ],
+}) async {
   SharedPreferences.setMockInitialValues({});
   final escala = _Escala(ReadCache(await SharedPreferences.getInstance()));
   await tester.pumpWidget(
@@ -89,12 +96,10 @@ Future<_Escala> _openReader(WidgetTester tester, {required String role}) async {
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const EventLyricsScreen(
+        home: EventLyricsScreen(
           teamId: 'equipe',
           eventId: 'escala',
-          songs: [
-            EventSong(songId: '1', serviceId: 'culto', title: 'Primeira', key: 'D'),
-          ],
+          songs: songs,
           initialIndex: 0,
           chordMode: true,
         ),
@@ -191,5 +196,72 @@ void main() {
     await toque.up();
     expect(offset(), rolou);
     expect(find.byTooltip('Rolar sozinho'), findsOneWidget);
+  });
+
+  testWidgets('click, velocidade e rolar são um grupo só, sem fio sobrando',
+      (tester) async {
+    const channel = MethodChannel('pauta/metronome');
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+    Future<void> open({required bool engine}) async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        channel,
+        (call) async => call.method == 'supported' ? engine : null,
+      );
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      await tester.pumpWidget(
+        ProviderScope(
+          // Uma ProviderScope nova por abertura: o "tem motor?" é lido uma vez.
+          key: UniqueKey(),
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const SongLyricsScreen(
+              song: Song(
+                id: '1',
+                title: 'Com click',
+                lyrics: 'Linha',
+                tempoBpm: 72,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await open(engine: true);
+    expect(find.byTooltip('Tocar o click'), findsOneWidget);
+    expect(find.byType(VerticalDivider), findsNWidgets(2));
+
+    await open(engine: false);
+    expect(find.byTooltip('Tocar o click'), findsNothing);
+    expect(find.byTooltip('Velocidade da rolagem'), findsOneWidget);
+    expect(find.byTooltip('Rolar sozinho'), findsOneWidget);
+    expect(find.byType(VerticalDivider), findsOneWidget);
+  });
+
+  testWidgets('"Próxima" tem a altura do grupo ao lado', (tester) async {
+    await _openReader(
+      tester,
+      role: 'MEMBER',
+      songs: const [
+        EventSong(songId: '1', serviceId: 'culto', title: 'Primeira', key: 'D'),
+        EventSong(songId: '2', serviceId: 'culto', title: 'Segunda', key: 'G'),
+      ],
+    );
+    final proxima = find.ancestor(
+      of: find.text('Próxima: Segunda'),
+      matching: find.byType(TextButton),
+    );
+    final grupo = find.ancestor(
+      of: find.byType(VerticalDivider),
+      matching: find.byType(IntrinsicHeight),
+    );
+    expect(tester.getSize(proxima).height, tester.getSize(grupo).height);
   });
 }

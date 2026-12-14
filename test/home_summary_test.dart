@@ -236,47 +236,6 @@ void main() {
     });
   });
 
-  group('o repertório contado', () {
-    test('soma os cultos quando o servidor disse quantas são', () {
-      final event = _event(
-        id: 'e1',
-        startsAt: '2026-09-13T12:00:00.000Z',
-        services: [
-          _service(id: 's1', label: 'Manhã', startsAt: '2026-09-13T12:00:00.000Z', songCount: 3),
-          _service(id: 's2', label: 'Noite', startsAt: '2026-09-13T23:00:00.000Z', songCount: 2),
-        ],
-      );
-
-      expect(scheduleSongCount(event), 5);
-    });
-
-    test('zero é resposta: "músicas a definir"', () {
-      final event = _event(
-        id: 'e1',
-        startsAt: '2026-09-13T12:00:00.000Z',
-        services: [
-          _service(id: 's1', label: 'Culto', startsAt: '2026-09-13T12:00:00.000Z', songCount: 0),
-        ],
-      );
-
-      expect(scheduleSongCount(event), 0);
-    });
-
-    test('sem saber, cala — cache gravado antes do campo existir', () {
-      // `songCount` ausente é o cache antigo. Chutar "0" ali marcaria como
-      // pendente toda escala montada que o app ainda não recarregou.
-      final event = _event(
-        id: 'e1',
-        startsAt: '2026-09-13T12:00:00.000Z',
-        services: [
-          _service(id: 's1', label: 'Culto', startsAt: '2026-09-13T12:00:00.000Z'),
-        ],
-      );
-
-      expect(scheduleSongCount(event), isNull);
-    });
-  });
-
   group('quantos dias faltam', () {
     test('conta dias civis no fuso da equipe, não horas', () {
       // Culto às 09:00 de 13/09 em São Paulo, consultado às 20:00 de 12/09:

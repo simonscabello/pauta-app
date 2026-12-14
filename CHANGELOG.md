@@ -7,6 +7,25 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.67.0 — 14/12/2026
+
+### Novidades
+- Editar música em quatro abas: Música, Tom, Cifra e Links. Um erro ao
+  salvar leva direto à aba do campo.
+- No cartão da sua próxima escala, no Início, aparece quem ministra ("Você",
+  quando é você) no lugar da contagem de músicas.
+
+### Melhorias
+- Os campos de texto ficaram brancos, como os botões, em todo o app.
+- Em Editar música, "Adicionar referência" do hinário só aparece para hino, e
+  BPM e Duração ficam lado a lado.
+- No leitor de cifra e letra, o click, a velocidade e o rolar viraram um botão
+  só, separado por fios, da mesma altura do "Próxima".
+- Na escala, quem serve em duas funções vê os dois ícones em "Sua função"; o
+  recado de cada pessoa ("Responsável") vem ao lado do nome; e as músicas
+  ganharam folga, com o tom longe da borda.
+- O aviso de presença ficou só com a pergunta e os botões.
+
 ## 0.66.0 — 14/12/2026
 
 ### Melhorias

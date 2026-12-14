@@ -34,6 +34,8 @@ void main() {
               ),
               AppFact(
                 icon: AppIcons.starFill,
+                // Três funções, três ícones na mesma pílula.
+                moreIcons: [AppIcons.clock, AppIcons.church],
                 label: 'Sua função',
                 value: 'Ministra · Vocal · Violão',
                 highlight: true,
@@ -47,6 +49,10 @@ void main() {
     expect(find.text('Manhã 08:30'), findsOneWidget);
     expect(find.text('Noite 19:00'), findsOneWidget);
     expect(find.text('Ministra · Vocal · Violão'), findsOneWidget);
+    expect(find.byIcon(AppIcons.starFill), findsOneWidget);
+    // Uma vez na própria linha (Ensaio, Cultos), outra na pílula.
+    expect(find.byIcon(AppIcons.clock), findsNWidgets(2));
+    expect(find.byIcon(AppIcons.church), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 }

@@ -11,6 +11,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../../core/metronome/metronome.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -242,6 +243,11 @@ class _AutoScrollListState extends ConsumerState<_AutoScrollList>
   Widget build(BuildContext context) {
     final speed = ref.watch(lyricsScrollSpeedProvider);
     final scheme = Theme.of(context).colorScheme;
+    final divider = VerticalDivider(
+      width: 1,
+      thickness: 1,
+      color: AppColors.raisedEdge(scheme),
+    );
 
     return Column(
       children: [
@@ -276,25 +282,63 @@ class _AutoScrollListState extends ConsumerState<_AutoScrollList>
             child: Row(
               children: [
                 Expanded(child: widget.navigation ?? const SizedBox.shrink()),
-                if (widget.click != null) widget.click!,
-                Tooltip(
-                  message: 'Velocidade da rolagem',
-                  child: TextButton.icon(
-                    onPressed:
-                        ref.read(lyricsScrollSpeedProvider.notifier).next,
-                    icon: const Icon(AppIcons.gauge),
-                    label: Text(
-                      '${speed + 1}',
-                      semanticsLabel: 'Velocidade da rolagem: ${speed + 1} de '
-                          '${LyricsScrollSpeedController.levels.length}',
-                    ),
+                // Click, velocidade e rolar num botão só, partido por fios
+                // (12/2026): soltos, eram três caixas disputando a faixa. O
+                // trilho é o do AppChoiceBar; rolar, a ação da faixa, é a
+                // ponta em cobalto.
+                Material(
+                  color: AppColors.raised(scheme),
+                  elevation: 1,
+                  shadowColor: AppColors.raisedShadow(scheme),
+                  surfaceTintColor: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                    side: BorderSide(color: AppColors.raisedEdge(scheme)),
                   ),
-                ),
-                IconButton.filled(
-                  tooltip: _playing ? 'Pausar a rolagem' : 'Rolar sozinho',
-                  onPressed: () => _playing ? _stop() : setState(_start),
-                  icon: Icon(
-                    _playing ? AppIcons.pause : AppIcons.play,
+                  clipBehavior: Clip.antiAlias,
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Sem motor o ClickButton não ocupa lugar; sem esta
+                        // conta sobraria o fio dele.
+                        if (widget.click != null &&
+                            (ref.watch(metronomeSupportedProvider).valueOrNull ??
+                                false)) ...[
+                          widget.click!,
+                          divider,
+                        ],
+                        Tooltip(
+                          message: 'Velocidade da rolagem',
+                          child: TextButton.icon(
+                            style: readerBarPart,
+                            onPressed: ref
+                                .read(lyricsScrollSpeedProvider.notifier)
+                                .next,
+                            icon: const Icon(AppIcons.gauge),
+                            label: Text(
+                              '${speed + 1}',
+                              semanticsLabel:
+                                  'Velocidade da rolagem: ${speed + 1} de '
+                                  '${LyricsScrollSpeedController.levels.length}',
+                            ),
+                          ),
+                        ),
+                        divider,
+                        IconButton(
+                          style: IconButton.styleFrom(
+                            backgroundColor: scheme.primary,
+                            foregroundColor: scheme.onPrimary,
+                          ).merge(readerBarPart),
+                          tooltip:
+                              _playing ? 'Pausar a rolagem' : 'Rolar sozinho',
+                          onPressed: () => _playing ? _stop() : setState(_start),
+                          icon: Icon(
+                            _playing ? AppIcons.pause : AppIcons.play,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -1331,6 +1375,12 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
               if (proxima != null)
                 Flexible(
                   child: TextButton.icon(
+                    // Desenhado com o alvo inteiro (48), da altura do grupo
+                    // de click, velocidade e rolar ao lado.
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, AppSpacing.touchTarget),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     onPressed: () => _move(1),
                     iconAlignment: IconAlignment.end,
                     icon: const Icon(AppIcons.caretRight),

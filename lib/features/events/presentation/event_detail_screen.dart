@@ -759,6 +759,10 @@ class _EventHeader extends ConsumerWidget {
                 // O ícone da função, como no cartão da Início; a estrela não
                 // dizia nada que o destaque já não diga.
                 icon: PositionVisuals.lineIcon(youPositions.first),
+                moreIcons: [
+                  for (final position in youPositions.skip(1))
+                    PositionVisuals.lineIcon(position),
+                ],
                 label: 'Sua função',
                 value: youPositions.join(' · '),
                 highlight: true,
@@ -885,7 +889,7 @@ class YouAssignmentBanner extends StatelessWidget {
       YouHighlight(positionNames: positionNames);
 }
 
-/// Responde à presença no culto. "Surgiu um imprevisto" pergunta antes: avisa
+/// Responde à presença no culto. "Imprevisto" pergunta antes: avisa
 /// quem lidera. É exceção, e não a outra metade de uma escolha: a escala já é
 /// montada com a indisponibilidade de cada um (decisão de 04/12/2026).
 Future<void> respondToService(
@@ -929,7 +933,7 @@ Future<void> changeServiceAnswer(
       AppOption(value: true, label: 'Confirmo', icon: AppIcons.check),
       AppOption(
         value: false,
-        label: 'Surgiu um imprevisto',
+        label: 'Imprevisto',
         icon: AppIcons.calendarX,
       ),
     ],
@@ -989,11 +993,13 @@ class _PresenceBandState extends ConsumerState<_PresenceBand> {
           tone: AppTone.primary,
           icon: AppIcons.userCheck,
           title: 'Você confirma presença?',
-          message: 'Quem lidera vê a sua resposta.',
-          // O imprevisto embaixo, como botão de texto: é exceção, e não a
-          // outra metade de uma escolha.
-          action: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // O imprevisto ao lado, como botão de texto: é exceção, e não a
+          // outra metade de uma escolha. Lado a lado o aviso fica mais baixo
+          // (por isso "Imprevisto", e não "Surgiu um imprevisto", que só
+          // cabia acima de 400px); com letra grande, ele desce.
+          action: Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
             children: [
               // Cheio: é a resposta esperada. O tonal sumia no fundo do aviso,
               // e o imprevisto, com caixa, parecia o botão principal.
@@ -1003,11 +1009,10 @@ class _PresenceBandState extends ConsumerState<_PresenceBand> {
                 icon: const Icon(AppIcons.check, size: 18),
                 label: const Text('Confirmo'),
               ),
-              const SizedBox(height: AppSpacing.xs),
               TextButton(
                 style: AppButtonStyles.compactText,
                 onPressed: onTap == null ? null : () => onTap(false),
-                child: const Text('Surgiu um imprevisto'),
+                child: const Text('Imprevisto'),
               ),
             ],
           ),
@@ -1019,7 +1024,7 @@ class _PresenceBandState extends ConsumerState<_PresenceBand> {
           action: TextButton(
             style: AppButtonStyles.compactText,
             onPressed: onTap == null ? null : () => onTap(false),
-            child: const Text('Surgiu um imprevisto'),
+            child: const Text('Imprevisto'),
           ),
         ),
       false => AppNotice(
@@ -1695,70 +1700,70 @@ class _AssignedMemberRow extends StatelessWidget {
 
     return Padding(
       padding: EdgeInsets.only(bottom: isLast ? 0 : AppSpacing.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              // A foto da conta quando ela existe, a inicial quando não.
-              // Quem monta o endereço, mostra a inicial enquanto a imagem
-              // carrega e volta para ela se o carregamento falhar é o próprio
-              // [AppAvatar] — a lista não pode ficar com buraco nem com ícone
-              // quebrado quando a rede da igreja oscila.
-              AppAvatar(
-                name: member.displayName,
-                imageUrl: member.avatarUrl,
-                radius: 14,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  isMe ? '${member.displayName} (você)' : member.displayName,
-                  style: isMe
-                      ? theme.textTheme.bodyLarge?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w700,
-                        )
-                      : theme.textTheme.bodyLarge,
-                ),
-              ),
-              // A etiqueta ao lado do nome diz *quem*; a faixa acima diz que
-              // há um problema. Uma sem a outra obriga a procurar.
-              if (isUnavailable)
-                UnavailableBadge(reason: unavailableReason)
-              else if (confirmed == false)
-                const AppBadge(label: 'Não pode', tone: AppTone.danger)
-              else if (confirmed == true)
-                // Ícone, e não selo: oito "Confirmou" em fila pesam mais que
-                // o único "Não pode" que importa.
-                Tooltip(
-                  message: 'Confirmou presença',
-                  child: Icon(
-                    AppIcons.checkCircleFill,
-                    size: 18,
-                    color: AppStatusColors.of(context)
-                        .resolve(AppTone.success, scheme)
-                        .foreground,
-                  ),
-                )
-              else if (showRegistryBadge && !member.isRegisteredForPosition)
-                AppBadge(
-                  label: 'Fora do cadastro',
-                  tone: AppTone.warning,
-                  semanticsLabel: '${member.displayName} não tem esta função '
-                      'no cadastro da equipe',
-                ),
-            ],
+          // A foto da conta quando ela existe, a inicial quando não.
+          // Quem monta o endereço, mostra a inicial enquanto a imagem
+          // carrega e volta para ela se o carregamento falhar é o próprio
+          // [AppAvatar] — a lista não pode ficar com buraco nem com ícone
+          // quebrado quando a rede da igreja oscila.
+          AppAvatar(
+            name: member.displayName,
+            imageUrl: member.avatarUrl,
+            radius: 14,
           ),
-          if (hasNote)
-            Padding(
-              padding: const EdgeInsets.only(left: 36, top: 2),
-              child: Text(
-                member.note!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+          const SizedBox(width: AppSpacing.sm),
+          // O recado na mesma linha, depois do nome; o longo quebra para
+          // baixo, inteiro.
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                text:
+                    isMe ? '${member.displayName} (você)' : member.displayName,
+                style: isMe
+                    ? theme.textTheme.bodyLarge?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                      )
+                    : theme.textTheme.bodyLarge,
+                children: [
+                  if (hasNote)
+                    TextSpan(
+                      text: '  ${member.note!}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                ],
               ),
+            ),
+          ),
+          // A etiqueta ao lado do nome diz *quem*; a faixa acima diz que
+          // há um problema. Uma sem a outra obriga a procurar.
+          if (isUnavailable)
+            UnavailableBadge(reason: unavailableReason)
+          else if (confirmed == false)
+            const AppBadge(label: 'Não pode', tone: AppTone.danger)
+          else if (confirmed == true)
+            // Ícone, e não selo: oito "Confirmou" em fila pesam mais que
+            // o único "Não pode" que importa.
+            Tooltip(
+              message: 'Confirmou presença',
+              child: Icon(
+                AppIcons.checkCircleFill,
+                size: 18,
+                color: AppStatusColors.of(context)
+                    .resolve(AppTone.success, scheme)
+                    .foreground,
+              ),
+            )
+          else if (showRegistryBadge && !member.isRegisteredForPosition)
+            AppBadge(
+              label: 'Fora do cadastro',
+              tone: AppTone.warning,
+              semanticsLabel: '${member.displayName} não tem esta função '
+                  'no cadastro da equipe',
             ),
         ],
       ),
@@ -2004,7 +2009,8 @@ class _ServiceSongsSection extends StatelessWidget {
         // Modo culto: o leitor com a cifra, da primeira música que falta
         // tocar em diante. "Copiar letras" junta as letras do culto, na
         // ordem, para quem opera a projeção.
-        if (songs.isNotEmpty)
+        if (songs.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
           Wrap(
             spacing: AppSpacing.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -2036,6 +2042,7 @@ class _ServiceSongsSection extends StatelessWidget {
               _CopyServiceLyricsButton(teamId: teamId, songs: songs),
             ],
           ),
+        ],
         if (setlistDurationLabel(songs) case final total?)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.xs),
@@ -2178,7 +2185,12 @@ class _SongRow extends ConsumerWidget {
       type: MaterialType.transparency,
       child: ListTile(
         dense: true,
-        contentPadding: EdgeInsets.zero,
+        // Folga à direita e canto redondo: o realce do toque vira uma faixa
+        // dentro do cartão, e o selo do tom sai da borda.
+        contentPadding: const EdgeInsets.only(right: AppSpacing.sm),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        ),
         // O que faltava: o vocalista e o instrumentista viam título, tom e
         // recado, mas não alcançavam a cifra nem a letra -- que é justamente o
         // que se procura antes de tocar. Vale para MEMBER, não só para o líder.

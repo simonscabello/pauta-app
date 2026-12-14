@@ -5,10 +5,19 @@ import '../../../core/metronome/metronome.dart';
 import '../../../core/metronome/metronome_prefs.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
+import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_feedback.dart';
 
-/// O click da música, na faixa de baixo do leitor: o BPM no botão e, tocando,
-/// o número do tempo que soa, com o primeiro aceso na cor forte.
+/// Uma parte do grupo da faixa de baixo do leitor (click, velocidade,
+/// rolar): sem caixa nem canto próprios — o canto é o do grupo, e o
+/// preenchimento de uma parte vai até o fio da vizinha.
+final readerBarPart = AppButtonStyles.flat.copyWith(
+  shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
+);
+
+/// O click da música, a primeira parte do grupo da faixa de baixo do leitor:
+/// o BPM no botão e, tocando, o número do tempo que soa, com o primeiro aceso
+/// na cor forte.
 ///
 /// Uma instância por música (o leitor passa a chave): trocar de música ou
 /// sair do leitor para o click, e o andamento novo entra no próximo toque.
@@ -89,17 +98,17 @@ class _ClickButtonState extends ConsumerState<ClickButton> {
             child: TextButton.icon(
               // Acende sem transição: a tela acompanha o som, não o atrasa.
               style: !playing
-                  ? null
+                  ? readerBarPart
                   : TextButton.styleFrom(
                       animationDuration: Duration.zero,
                       // O primeiro tempo em lima, como o pulso do metrônomo.
-                      // Os outros em cobalto cheio: parado, é o botão em
-                      // relevo do tema.
+                      // Os outros em cobalto cheio: parado, é a parte sem
+                      // caixa do grupo.
                       backgroundColor:
                           first ? AppColors.brandLime : scheme.primary,
                       foregroundColor:
                           first ? AppColors.brandInk : scheme.onPrimary,
-                    ),
+                    ).merge(readerBarPart),
               onPressed: _toggle,
               icon: Icon(
                 playing ? AppIcons.stop : AppIcons.musicNote,

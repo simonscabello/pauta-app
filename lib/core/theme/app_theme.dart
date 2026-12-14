@@ -83,8 +83,11 @@ class AppTheme {
         clipBehavior: Clip.antiAlias,
       ),
       inputDecorationTheme: InputDecorationTheme(
+        // O campo tem o branco dos botões e das opções em relevo (12/2026):
+        // o `surfaceContainerLow` era quase a cor da página, e o formulário
+        // parecia ter ficado para trás dos botões.
         filled: true,
-        fillColor: scheme.surfaceContainerLow,
+        fillColor: AppColors.raised(scheme),
         // Campo mais alto: 12 de folga vertical dava um campo de ~44px, mais
         // baixo que o botão logo abaixo dele no mesmo formulário. Campo e botão
         // encostados com alturas diferentes é o detalhe que faz um formulário

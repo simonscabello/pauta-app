@@ -395,6 +395,7 @@ class _HomeBody extends ConsumerWidget {
               following: summary.myFollowing,
               daysAway: summary.myNextDaysAway,
               sameDay: summary.mySameDay,
+              myMembershipId: membershipId,
             ),
     );
 

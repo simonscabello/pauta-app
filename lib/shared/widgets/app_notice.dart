@@ -21,7 +21,7 @@ import '../../core/theme/app_status_colors.dart';
 class AppNotice extends StatelessWidget {
   const AppNotice({
     super.key,
-    required this.message,
+    this.message,
     this.title,
     this.tone = AppTone.info,
     this.icon,
@@ -30,7 +30,8 @@ class AppNotice extends StatelessWidget {
     this.margin,
   });
 
-  final String message;
+  /// Nulo só com [title]: a pergunta que se basta ("Você confirma presença?").
+  final String? message;
   final String? title;
   final AppTone tone;
 
@@ -100,15 +101,16 @@ class AppNotice extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  if (message != null) const SizedBox(height: 2),
                 ],
-                Text(
-                  message,
-                  style: (title == null
-                          ? theme.textTheme.bodyMedium
-                          : theme.textTheme.bodySmall)
-                      ?.copyWith(color: palette.onContainer),
-                ),
+                if (message != null)
+                  Text(
+                    message!,
+                    style: (title == null
+                            ? theme.textTheme.bodyMedium
+                            : theme.textTheme.bodySmall)
+                        ?.copyWith(color: palette.onContainer),
+                  ),
               ],
             );
             final acao = action == null

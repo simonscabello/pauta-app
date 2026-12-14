@@ -13,6 +13,7 @@ import 'package:louvor_app/features/songs/domain/chord_import.dart';
 import 'package:louvor_app/features/songs/domain/song_models.dart';
 import 'package:louvor_app/features/songs/presentation/musical_key_picker.dart';
 import 'package:louvor_app/features/songs/presentation/song_form_screen.dart';
+import 'package:louvor_app/shared/widgets/app_choice_bar.dart';
 import 'package:louvor_app/shared/widgets/app_labeled_field.dart';
 
 /// O tom na edição da música.
@@ -63,6 +64,9 @@ Future<_RepositorioFake> _abrir(
   String? chordsKey,
   Map<String, dynamic>? chordsSource,
   String? chordsUrl,
+  String? kind,
+  List<Map<String, dynamic>> hymnals = const [],
+  String? aba,
   _RepositorioFake? repositorioFake,
 }) async {
   tester.view.physicalSize = const Size(360, 800);
@@ -80,6 +84,8 @@ Future<_RepositorioFake> _abrir(
     'chordsSource': chordsSource,
     'chordsUrl': chordsUrl,
     'originalKey': originalKey,
+    'kind': kind,
+    'hymnals': hymnals,
   });
 
   final router = GoRouter(
@@ -110,7 +116,19 @@ Future<_RepositorioFake> _abrir(
     ),
   );
   await tester.pumpAndSettle();
+  if (aba != null) await _aba(tester, aba);
   return repositorio;
+}
+
+/// Toca numa aba de "Editar música" (Música, Tom, Cifra, Links).
+Future<void> _aba(WidgetTester tester, String label) async {
+  await tester.tap(
+    find.descendant(
+      of: find.byWidgetPredicate((w) => w is AppChoiceBar),
+      matching: find.text(label),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 Future<void> _salvar(WidgetTester tester) async {
@@ -133,7 +151,8 @@ void main() {
 
   testWidgets('colar cifra exige tom, aceita a sugestão e envia ChordPro',
       (tester) async {
-    final repo = await _abrir(tester, defaultKey: 'D', originalKey: 'G');
+    final repo =
+        await _abrir(tester, defaultKey: 'D', originalKey: 'G', aba: 'Cifra');
     await tester.pumpAndSettle();
     final cifra = _texto('Cifra');
     await tester.ensureVisible(cifra);
@@ -174,8 +193,7 @@ void main() {
 
   testWidgets('ChordPro colado sugere o tom do arquivo e mostra a prévia',
       (tester) async {
-    await _abrir(tester, defaultKey: 'D');
-    await tester.pumpAndSettle();
+    await _abrir(tester, defaultKey: 'D', aba: 'Cifra');
     final cifra = _texto('Cifra');
     await tester.ensureVisible(cifra);
     await tester.enterText(cifra, '{title: Canção}\n{key: A}\n{soc}\n[A]Canto');
@@ -212,6 +230,7 @@ void main() {
         'importedAt': '2026-11-20T15:00:00.000Z',
         'importedByName': 'Samuel',
       },
+      aba: 'Cifra',
     );
     await tester.pumpAndSettle();
     expect(
@@ -225,7 +244,12 @@ void main() {
   });
 
   testWidgets('apagar a cifra limpa também o tom escrito', (tester) async {
-    final repo = await _abrir(tester, chords: '[D]Canto', chordsKey: 'D');
+    final repo = await _abrir(
+      tester,
+      chords: '[D]Canto',
+      chordsKey: 'D',
+      aba: 'Cifra',
+    );
     await tester.pumpAndSettle();
     final cifra = _texto('Cifra');
     await tester.ensureVisible(cifra);
@@ -236,8 +260,9 @@ void main() {
   });
 
   testWidgets('o tom não tem teclado', (tester) async {
-    await _abrir(tester, defaultKey: 'G');
+    await _abrir(tester, defaultKey: 'G', aba: 'Tom');
 
+    expect(find.byType(MusicalKeyField), findsWidgets);
     expect(
       find.descendant(
         of: find.byType(MusicalKeyField),
@@ -248,7 +273,7 @@ void main() {
   });
 
   testWidgets('escolher um tom menor na folha e salvar', (tester) async {
-    final repositorio = await _abrir(tester, defaultKey: 'G');
+    final repositorio = await _abrir(tester, defaultKey: 'G', aba: 'Tom');
 
     await tester.ensureVisible(_campo('Nosso tom'));
     await tester.tap(_campo('Nosso tom'));
@@ -278,7 +303,8 @@ void main() {
 
   testWidgets('anotação antiga aparece e volta intacta ao servidor',
       (tester) async {
-    final repositorio = await _abrir(tester, defaultKey: 'G (capo 2)');
+    final repositorio =
+        await _abrir(tester, defaultKey: 'G (capo 2)', aba: 'Tom');
 
     expect(find.text('G (capo 2)'), findsOneWidget);
     expect(find.textContaining('Tom salvo antes da lista'), findsOneWidget);
@@ -289,7 +315,8 @@ void main() {
 
   testWidgets('anotação antiga: abrir a folha e fechar sem escolher não apaga',
       (tester) async {
-    final repositorio = await _abrir(tester, defaultKey: 'G (capo 2)');
+    final repositorio =
+        await _abrir(tester, defaultKey: 'G (capo 2)', aba: 'Tom');
 
     await tester.ensureVisible(_campo('Nosso tom'));
     await tester.tap(_campo('Nosso tom'));
@@ -310,7 +337,7 @@ void main() {
 
   testWidgets('tirar o tom manda vazio, que o servidor grava como nulo',
       (tester) async {
-    final repositorio = await _abrir(tester, defaultKey: 'A');
+    final repositorio = await _abrir(tester, defaultKey: 'A', aba: 'Tom');
 
     await tester.ensureVisible(_campo('Nosso tom'));
     await tester.tap(_campo('Nosso tom'));
@@ -323,7 +350,7 @@ void main() {
   });
 
   testWidgets('"Usar F#" copia o tom da gravação', (tester) async {
-    final repositorio = await _abrir(tester, originalKey: 'F#');
+    final repositorio = await _abrir(tester, originalKey: 'F#', aba: 'Tom');
 
     await tester.ensureVisible(find.text('Usar F#, o da gravação'));
     await tester.tap(find.text('Usar F#, o da gravação'));
@@ -337,8 +364,9 @@ void main() {
 
   testWidgets('tom digitado em minúscula é salvo na grafia da lista',
       (tester) async {
-    final repositorio = await _abrir(tester, defaultKey: 'bm');
+    final repositorio = await _abrir(tester, defaultKey: 'bm', aba: 'Tom');
 
+    expect(find.text('Bm'), findsOneWidget);
     expect(find.textContaining('Tom salvo antes da lista'), findsNothing);
 
     await _salvar(tester);
@@ -351,9 +379,7 @@ void main() {
     ];
     const link = 'https://www.cifraclub.com.br/banda/cristo-venceu/';
 
-    Future<void> abrirDados(WidgetTester tester) async {
-      await tester.pumpAndSettle();
-    }
+    Future<void> abrirDados(WidgetTester tester) => _aba(tester, 'Cifra');
 
     testWidgets('sem site liberado, o botão não aparece', (tester) async {
       await _abrir(
@@ -481,9 +507,7 @@ void main() {
       );
     }
 
-    Future<void> abrirDados(WidgetTester tester) async {
-      await tester.pumpAndSettle();
-    }
+    Future<void> abrirDados(WidgetTester tester) => _aba(tester, 'Cifra');
 
     String campoCifra(WidgetTester tester) => tester
         .widget<TextField>(_texto('Cifra'))
@@ -529,16 +553,63 @@ void main() {
       await abrirDados(tester);
       expect(find.text('Abrir no Cifra Club'), findsOneWidget);
 
-      final link = _texto('Link da cifra');
-      await tester.ensureVisible(link);
-      await tester.enterText(link, 'https://www.exemplo.com/cifra/');
-      await tester.pump();
+      // O link fica na aba "Links"; o botão, na aba "Cifra".
+      await _aba(tester, 'Links');
+      await tester.enterText(
+        _texto('Link da cifra'),
+        'https://www.exemplo.com/cifra/',
+      );
+      await _aba(tester, 'Cifra');
       expect(find.text('Abrir no site'), findsOneWidget);
 
-      await tester.enterText(link, '');
-      await tester.pump();
+      await _aba(tester, 'Links');
+      await tester.enterText(_texto('Link da cifra'), '');
+      await _aba(tester, 'Cifra');
       expect(find.text('Abrir no site'), findsNothing);
       expect(find.text('Abrir no Cifra Club'), findsNothing);
+    });
+  });
+
+  group('abas', () {
+    testWidgets('hinário só aparece para hino ou com referência',
+        (tester) async {
+      await _abrir(tester, kind: 'SONG');
+      expect(find.text('Adicionar referência'), findsNothing);
+
+      await tester.tap(find.text('Hino'));
+      await tester.pumpAndSettle();
+      expect(find.text('Adicionar referência'), findsOneWidget);
+    });
+
+    testWidgets('cântico com referência continua mostrando o hinário',
+        (tester) async {
+      await _abrir(
+        tester,
+        kind: 'SONG',
+        hymnals: [
+          {
+            'hymnalId': 'h1',
+            'slug': 'cc',
+            'name': 'Cantor Cristão',
+            'abbreviation': 'CC',
+            'number': 314,
+            'isPrimary': true,
+          },
+        ],
+      );
+      expect(find.textContaining('314'), findsWidgets);
+    });
+
+    testWidgets('BPM inválido leva de volta à aba Tom', (tester) async {
+      final repo = await _abrir(tester, aba: 'Tom');
+      await tester.enterText(_texto('BPM'), '10');
+      await _aba(tester, 'Links');
+      expect(find.byType(MusicalKeyField), findsNothing);
+
+      await _salvar(tester);
+      expect(repo.enviado, isNull);
+      expect(find.text('Informe um BPM entre 30 e 300.'), findsOneWidget);
+      expect(find.byType(MusicalKeyField), findsWidgets);
     });
   });
 }

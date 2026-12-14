@@ -52,6 +52,7 @@ void main() {
             _service(id: 's1', startsAt: '2026-09-20T12:00:00.000Z', songs: 5),
           ],
           rehearsalAt: '2026-09-19T22:30:00.000Z',
+          minister: 'Ana',
         ),
       ],
     );
@@ -61,8 +62,10 @@ void main() {
     // Uma função, um selo.
     expect(find.text('Vocal'), findsOneWidget);
     expect(find.text('Violão'), findsOneWidget);
-    expect(find.text('MÚSICAS'), findsOneWidget);
-    expect(find.text('5'), findsOneWidget);
+    // Quem ministra, no lugar da contagem de músicas.
+    expect(find.text('MINISTRANTE'), findsOneWidget);
+    expect(find.text('Ana'), findsOneWidget);
+    expect(find.text('MÚSICAS'), findsNothing);
     expect(find.text('ENSAIO'), findsOneWidget);
     expect(find.text('Sábado\n19:30'), findsOneWidget);
     // O cartão inteiro abre a escala; o botão "Ver escala" repetia a porta.
@@ -86,7 +89,8 @@ void main() {
     expect(find.textContaining('Ensaio'), findsNothing);
   });
 
-  testWidgets('repertório vazio vira "A definir"', (tester) async {
+  testWidgets('quem ministra sou eu: "Você"; sem ministrante, nada',
+      (tester) async {
     await _pumpHome(
       tester,
       events: [
@@ -94,14 +98,26 @@ void main() {
           id: 'e1',
           startsAt: '2026-09-13T12:00:00.000Z',
           assignments: _group('Vocal', ['Simon']),
-          services: [
-            _service(id: 's1', startsAt: '2026-09-13T12:00:00.000Z', songs: 0),
-          ],
+          minister: 'Simon',
         ),
       ],
     );
+    expect(find.text('MINISTRANTE'), findsOneWidget);
+    expect(find.text('Você'), findsOneWidget);
+  });
 
-    expect(find.text('A definir'), findsOneWidget);
+  testWidgets('sem ministrante, nenhuma linha de ministrante', (tester) async {
+    await _pumpHome(
+      tester,
+      events: [
+        _event(
+          id: 'e1',
+          startsAt: '2026-09-13T12:00:00.000Z',
+          assignments: _group('Vocal', ['Simon']),
+        ),
+      ],
+    );
+    expect(find.text('MINISTRANTE'), findsNothing);
   });
 
   testWidgets('sem participação minha, o estado é acolhedor e não erro',
@@ -477,6 +493,7 @@ Event _event({
   String? rehearsalAt,
   List<Map<String, dynamic>> assignments = const [],
   List<Map<String, dynamic>> services = const [],
+  String? minister,
 }) =>
     Event.fromJson({
       'id': id,
@@ -492,6 +509,9 @@ Event _event({
       'assignments': assignments,
       'services': services,
       'songs': const [],
+      'minister': minister == null
+          ? null
+          : {'membershipId': 'm-$minister', 'displayName': minister},
     });
 
 Map<String, dynamic> _service({

@@ -290,7 +290,7 @@ void main() {
       );
       expect(find.text('Você confirma presença?'), findsOneWidget);
       expect(find.text('Confirmo'), findsOneWidget);
-      expect(find.text('Surgiu um imprevisto'), findsOneWidget);
+      expect(find.text('Imprevisto'), findsOneWidget);
     });
 
     testWidgets(
@@ -321,7 +321,7 @@ void main() {
         find.text('Vai ser enviada quando houver internet.'),
         findsOneWidget,
       );
-      await tester.tap(find.text('Surgiu um imprevisto'));
+      await tester.tap(find.text('Imprevisto'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Avisar a liderança'));
       await tester.pumpAndSettle();
@@ -354,7 +354,7 @@ void main() {
       // Tocar no selo deixa mudar de ideia, com o mesmo aviso de antes.
       await tester.tap(find.text('Confirmado'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Surgiu um imprevisto'));
+      await tester.tap(find.text('Imprevisto'));
       await tester.pumpAndSettle();
       expect(find.text('Avisar que surgiu um imprevisto?'), findsOneWidget);
     });

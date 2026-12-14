@@ -2,27 +2,6 @@ import '../../events/domain/event_datetime.dart';
 import '../../events/domain/event_models.dart';
 import '../../unavailability/domain/unavailability_models.dart';
 
-/// Quantas músicas a escala tem, ou `null` quando o app **não sabe**.
-///
-/// A listagem da agenda devolve `songs` vazio de propósito (carregar o
-/// repertório de cada escala multiplicaria a resposta), e o que ela traz é o
-/// `songCount` de cada culto. Cache gravado antes desse campo existir o traz
-/// nulo — e ali "não sei" e "não tem" teriam a mesma cara.
-///
-/// **Sem saber, cala**: é a mesma regra de `Event.servicesWithoutSongs`. Zero é
-/// uma resposta ("nenhuma música ainda"); nulo não é.
-int? scheduleSongCount(Event event) {
-  if (event.songs.isNotEmpty) return event.songs.length;
-
-  var total = 0;
-  for (final service in event.displayServices) {
-    final count = service.songCount;
-    if (count == null) return null;
-    total += count;
-  }
-  return total;
-}
-
 /// Quantos dias faltam para a escala, contados em **dias civis** no fuso da
 /// equipe.
 ///
