@@ -7,6 +7,27 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.68.0 — 15/12/2026
+
+### Novidades
+- Elogios: depois do culto, quem serviu na escala elogia quem serviu junto,
+  com uma frase pronta ou escrita, e a equipe toda vê na escala. Os que você
+  recebeu ficam em Início › Elogios, e quem recebe ganha um aviso.
+- Dar parabéns: na folha de Aniversários, a linha de quem faz aniversário
+  hoje ganha o botão.
+- Quem ministra monta as músicas da escala publicada: escolhe, tira e
+  ordena, muda tom, momento e recado e usa "Usar … para todos" no leitor.
+- Minha anotação nesta escala: em cada música da escala, um texto só seu
+  para aquele culto, que aparece no leitor e abre sem internet.
+
+### Melhorias
+- Cada bloco num cartão branco sobre o fundo: o título da música e a data
+  da escala em cartão, e o repertório num cartão por letra.
+- Os títulos dos blocos ficaram mais escuros, as bordas um pouco mais
+  marcadas, e os botões ganharam uma sombra curta de relevo.
+- Na música, o artista sem letras maiúsculas e "Anotar algo para você" numa
+  linha só.
+
 ## 0.67.0 — 14/12/2026
 
 ### Novidades
