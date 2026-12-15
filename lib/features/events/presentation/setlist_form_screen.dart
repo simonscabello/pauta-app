@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../auth/application/auth_controller.dart';
 import '../../copilots/data/copilot_repository.dart';
 import '../../copilots/presentation/repertoire_copilot_sheet.dart';
 import '../../../core/network/api_exception.dart';
@@ -82,6 +83,18 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
   List<TeamMoment> get _momentos =>
       ref.read(serviceMomentsProvider(widget.teamId)).valueOrNull ??
       fallbackTeamMoments();
+
+  /// Quem lidera a equipe da escala. Quem só ministra monta as músicas, mas
+  /// não cadastra no repertório, não cria momento, não usa o Copiloto nem
+  /// responde sugestão: isso continua da liderança, e o servidor recusaria.
+  bool get _lidera =>
+      ref
+          .read(authControllerProvider)
+          .teams
+          .where((t) => t.teamId == widget.teamId)
+          .firstOrNull
+          ?.canManage ??
+      false;
 
   /// serviceId -> músicas daquele culto, na ordem.
   final Map<String, List<EventSong>> _porCulto = {};
@@ -190,6 +203,7 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
         jaEscolhidas: _lista(culto.id).map((s) => s.songId).toSet(),
         mostrarTodosOsCultos: _cultos.length > 1,
         moments: _momentos,
+        podeCadastrar: _lidera,
       ),
     );
 
@@ -390,6 +404,7 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
             : usualMomentsPhrase(historico.moments),
         ministerName: tomDeCostume == null ? null : ministro?.ministerName,
         ministerKey: tomDeCostume,
+        podeCriarMomento: _lidera,
       ),
     );
 
@@ -456,7 +471,8 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
         event.timezone.isEmpty ? 'America/Sao_Paulo' : event.timezone;
     // A equipe da escala, e não a ativa (armadilha 10). Culto "definido na
     // hora" não tem repertório a sugerir.
-    final suggestWithAi = !event.isRepertoireOnTheFly &&
+    final suggestWithAi = _lidera &&
+        !event.isRepertoireOnTheFly &&
         ref
                 .watch(aiFeaturesProvider(event.teamId))
                 .valueOrNull
@@ -524,6 +540,7 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
                       eventId: widget.eventId,
                       services: _cultos,
                       setlistIsEmpty: _total == 0,
+                      canManage: _lidera,
                       servicesWithSong: (songId) => {
                         for (final culto in _cultos)
                           if (_lista(culto.id).any((s) => s.songId == songId))
@@ -947,10 +964,14 @@ class _SongSettingsDialog extends ConsumerStatefulWidget {
     this.usualMoments,
     this.ministerName,
     this.ministerKey,
+    this.podeCriarMomento = true,
   });
 
   final EventSong song;
   final String teamId;
+
+  /// "Novo momento" cadastra na lista da equipe: só para quem lidera.
+  final bool podeCriarMomento;
 
   /// "Ana costuma cantar em D": o último tom desta música numa escala
   /// publicada com a mesma pessoa ministrando. Só sugere.
@@ -1174,7 +1195,7 @@ class _SongSettingsDialogState extends ConsumerState<_SongSettingsDialog> {
                         : null,
                   ),
                 ),
-                if (!_criando)
+                if (!_criando && widget.podeCriarMomento)
                   ActionChip(
                     avatar: const Icon(AppIcons.plus, size: 18),
                     label: const Text('Novo momento'),
@@ -1334,7 +1355,9 @@ class _PickerEmpty extends StatelessWidget {
   final Map<SongFilter, int> otherTabs;
   final ValueChanged<SongFilter>? onOpenTab;
   final Set<String> themes;
-  final VoidCallback onCadastrar;
+
+  /// Nulo para quem não lidera: cadastrar no repertório é da liderança.
+  final VoidCallback? onCadastrar;
   final VoidCallback onClearThemes;
 
   @override
@@ -1363,7 +1386,9 @@ class _PickerEmpty extends StatelessWidget {
       return AppEmptyState(
         icon: AppIcons.magnifyingGlassMinus,
         title: 'Nenhuma música com esse nome',
-        message: 'Não está em nenhuma aba. Dá para cadastrar agora.',
+        message: onCadastrar == null
+            ? 'Não está no repertório. Quem lidera a equipe cadastra.'
+            : 'Não está em nenhuma aba. Dá para cadastrar agora.',
         actionLabel: 'Cadastrar música',
         onAction: onCadastrar,
       );
@@ -1473,9 +1498,14 @@ class _SongPicker extends ConsumerStatefulWidget {
     required this.jaEscolhidas,
     required this.mostrarTodosOsCultos,
     required this.moments,
+    this.podeCadastrar = true,
   });
 
   final String teamId;
+
+  /// Cadastrar música no repertório é da liderança. Quem só ministra escolhe
+  /// do que já existe.
+  final bool podeCadastrar;
 
   /// Os momentos da equipe que o seletor oferece. "Outro" fica de fora: ele
   /// pede um nome escrito à mão, e isso continua na folha de ajustes.
@@ -1810,10 +1840,12 @@ class _SongPickerState extends ConsumerState<_SongPicker> {
                     },
                     onOpenTab: (tab) => setState(() => _filter = tab),
                     themes: _themes,
-                    onCadastrar: () => Navigator.pop(
-                      context,
-                      const _PickerResult.cadastrar(),
-                    ),
+                    onCadastrar: widget.podeCadastrar
+                        ? () => Navigator.pop(
+                              context,
+                              const _PickerResult.cadastrar(),
+                            )
+                        : null,
                     onClearThemes: () => setState(() => _themes = {}),
                   );
                 }
@@ -1915,15 +1947,17 @@ class _SongPickerState extends ConsumerState<_SongPicker> {
                 // Sempre visível, e não só na lista vazia: quem já sabe que a
                 // música não está cadastrada não deveria ter de procurar por
                 // ela primeiro para descobrir o caminho.
-                  TextButton.icon(
-                    onPressed: () => Navigator.pop(
-                      context,
-                      const _PickerResult.cadastrar(),
+                  if (widget.podeCadastrar) ...[
+                    TextButton.icon(
+                      onPressed: () => Navigator.pop(
+                        context,
+                        const _PickerResult.cadastrar(),
+                      ),
+                      icon: const Icon(AppIcons.plus, size: 18),
+                      label: const Text('Cadastrar', softWrap: false),
                     ),
-                    icon: const Icon(AppIcons.plus, size: 18),
-                    label: const Text('Cadastrar', softWrap: false),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
                   // O que sobra vai para a ação principal.
                   Expanded(
                     child: FilledButton(

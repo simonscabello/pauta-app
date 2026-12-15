@@ -585,7 +585,16 @@ class _EventDetailBody extends ConsumerWidget {
               // já está respondido na lista de fatos do topo.
               TourTarget(
                 id: TourTargetIds.eventSongs,
-                child: _SongsSection(event: event, canManage: canManage),
+                child: _SongsSection(
+                  event: event,
+                  canEdit: event.songsEditableBy(
+                    canManage: canManage,
+                    membershipId: myMembershipId,
+                  ),
+                  ministering: !canManage &&
+                      myMembershipId != null &&
+                      event.minister?.membershipId == myMembershipId,
+                ),
               ),
               const SizedBox(height: AppSpacing.xl),
               _TeamSection(
@@ -1792,10 +1801,19 @@ class _AssignedMemberRow extends StatelessWidget {
 /// procura primeiro. Quando esta escala mudou o tom, ele vem destacado — a
 /// mesma canção sobe ou desce conforme quem canta.
 class _SongsSection extends StatelessWidget {
-  const _SongsSection({required this.event, required this.canManage});
+  const _SongsSection({
+    required this.event,
+    required this.canEdit,
+    this.ministering = false,
+  });
 
   final Event event;
-  final bool canManage;
+
+  /// Monta as músicas: a liderança e, na escala publicada, quem a ministra.
+  final bool canEdit;
+
+  /// Quem lê ministra esta escala sem liderar a equipe: as músicas são dela.
+  final bool ministering;
 
   @override
   Widget build(BuildContext context) {
@@ -1821,7 +1839,7 @@ class _SongsSection extends StatelessWidget {
           // Com músicas, "Editar" no cabeçalho. Sem nenhuma, a ação mora no
           // vazio logo abaixo — menos no modo "na hora" para quem lidera, em
           // que anotar uma música continua possível mas não é convidado.
-          trailing: canManage && (event.songs.isNotEmpty || event.isRepertoireOnTheFly)
+          trailing: canEdit && (event.songs.isNotEmpty || event.isRepertoireOnTheFly)
               ? TextButton.icon(
                   onPressed: () => context.push(
                     '/agenda/${event.id}/repertorio',
@@ -1839,14 +1857,16 @@ class _SongsSection extends StatelessWidget {
         // culto diria a mesma coisa duas vezes e ocuparia o dobro da tela.
         if (event.songs.isEmpty)
           _EmptySection(
-            message: switch ((event.isRepertoireOnTheFly, canManage)) {
+            message: switch ((event.isRepertoireOnTheFly, canEdit)) {
               // Nada de "ainda": o "ainda" promete uma lista que não vem.
               (true, _) =>
                 'As músicas desta escala são definidas na hora, no culto.',
+              (false, true) when ministering =>
+                'Você ministra esta escala: as músicas são escolhidas por você.',
               (false, true) => 'Nenhuma música escolhida ainda.',
               (false, false) => 'O repertório ainda não foi definido.',
             },
-            action: switch ((event.isRepertoireOnTheFly, canManage)) {
+            action: switch ((event.isRepertoireOnTheFly, canEdit)) {
               (false, true) => TextButton.icon(
                   style: AppButtonStyles.compactText,
                   onPressed: () => context.push(

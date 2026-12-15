@@ -367,7 +367,7 @@ class _MyNote extends ConsumerWidget {
     final text = await showAdaptiveSheet<String>(
       context: context,
       maxWidth: AppSpacing.formMaxWidth,
-      builder: (_) => _MyNoteSheet(initial: song.myNote ?? ''),
+      builder: (_) => MyNoteSheet(initial: song.myNote ?? ''),
     );
     if (text == null || !context.mounted) return;
     try {
@@ -405,16 +405,28 @@ class _MyNote extends ConsumerWidget {
   }
 }
 
-class _MyNoteSheet extends StatefulWidget {
-  const _MyNoteSheet({required this.initial});
+/// A folha de escrever uma anotação que só a pessoa vê. Devolve o texto
+/// (vazio apaga) ou nulo quando fecha sem salvar. A da música vale em toda
+/// escala; a da escala (`event_song_sheet.dart`) só naquele culto.
+class MyNoteSheet extends StatefulWidget {
+  const MyNoteSheet({
+    super.key,
+    required this.initial,
+    this.subtitle = 'Só você vê, em qualquer escala com esta música.',
+    this.hint = 'Ex.: capo 2, entro no segundo refrão',
+    this.maxLength = 2000,
+  });
 
   final String initial;
+  final String subtitle;
+  final String hint;
+  final int maxLength;
 
   @override
-  State<_MyNoteSheet> createState() => _MyNoteSheetState();
+  State<MyNoteSheet> createState() => _MyNoteSheetState();
 }
 
-class _MyNoteSheetState extends State<_MyNoteSheet> {
+class _MyNoteSheetState extends State<MyNoteSheet> {
   late final _controller = TextEditingController(text: widget.initial);
 
   @override
@@ -444,7 +456,7 @@ class _MyNoteSheetState extends State<_MyNoteSheet> {
               Text('Minha anotação', style: theme.textTheme.titleLarge),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Só você vê, em qualquer escala com esta música.',
+                widget.subtitle,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -455,11 +467,9 @@ class _MyNoteSheetState extends State<_MyNoteSheet> {
                 autofocus: true,
                 minLines: 3,
                 maxLines: 8,
-                maxLength: 2000,
+                maxLength: widget.maxLength,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  hintText: 'Ex.: capo 2, entro no segundo refrão',
-                ),
+                decoration: InputDecoration(hintText: widget.hint),
               ),
               const SizedBox(height: AppSpacing.md),
               FilledButton(

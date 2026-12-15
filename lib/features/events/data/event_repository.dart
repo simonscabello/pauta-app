@@ -520,6 +520,22 @@ class EventRepository {
     });
   }
 
+  /// A anotação de quem lê numa música desta escala, só dela. Texto vazio
+  /// apaga.
+  Future<String?> setSongNote(
+    String eventId,
+    EventSong song,
+    String text,
+  ) async {
+    return _guard(() async {
+      final response = await _dio.put<Map<String, dynamic>>(
+        '/events/$eventId/songs/${song.songId}/my-note',
+        data: {'serviceId': song.serviceId, 'text': text},
+      );
+      return response.data!['myNote'] as String?;
+    });
+  }
+
   /// A versão da cifra de uma música desta escala (nulo = a original).
   Future<void> setSongChordVersion(
     String eventId,

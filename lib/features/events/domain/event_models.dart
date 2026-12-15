@@ -73,6 +73,7 @@ class EventSong {
     this.lyricsUrl,
     this.youtubeUrl,
     this.spotifyUrl,
+    this.myNote,
   });
 
   final String songId;
@@ -101,6 +102,10 @@ class EventSong {
 
   /// Recado da música ("entra só o teclado", "repetir o refrão").
   final String? note;
+
+  /// A anotação de quem lê nesta música desta escala — o texto que quem
+  /// ministra lê antes dela. Só a pessoa vê; vem só no detalhe da escala.
+  final String? myNote;
 
   /// A versão da cifra que vale nesta escala; nulo é a original.
   final String? chordVersionId;
@@ -191,6 +196,7 @@ class EventSong {
         lyricsUrl: lyricsUrl,
         youtubeUrl: youtubeUrl,
         spotifyUrl: spotifyUrl,
+        myNote: myNote,
       );
 
   factory EventSong.fromJson(Map<String, dynamic> json) {
@@ -227,6 +233,7 @@ class EventSong {
       lyricsUrl: json['lyricsUrl'] as String?,
       youtubeUrl: json['youtubeUrl'] as String?,
       spotifyUrl: json['spotifyUrl'] as String?,
+      myNote: json['myNote'] as String?,
     );
   }
 }
@@ -672,6 +679,14 @@ class Event {
   final EventWarnings warnings;
 
   bool get isDraft => status == 'DRAFT';
+
+  /// Quem pode montar as músicas desta escala: a liderança e, depois de
+  /// publicada, quem a ministra. O servidor confere o mesmo.
+  bool songsEditableBy({required bool canManage, String? membershipId}) =>
+      canManage ||
+      (!isDraft &&
+          membershipId != null &&
+          minister?.membershipId == membershipId);
 
   /// O que ainda impede a publicação.
   ///

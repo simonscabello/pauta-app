@@ -33,7 +33,8 @@ const helpFaq = <FaqEntry>[
         'e desça até **Músicas**. Toque em uma música para ver o tom '
         'combinado para aquela escala, a letra, a cifra e os links de vídeo e '
         'áudio.\n\n'
-        'Se a lista estiver vazia, os líderes ainda não definiram as músicas. '
+        'Se a lista estiver vazia, quem ministra ou quem lidera ainda não '
+        'definiu as músicas. '
         'Em **Início**, o atalho **Músicas novas** mostra as que a equipe está '
         'aprendendo.',
   ),
@@ -49,8 +50,8 @@ const helpFaq = <FaqEntry>[
         'na aba **Cifra**, dizendo de onde ela vem. Com o link da cifra '
         'na música, **Abrir no Cifra Club** leva ao site: copie a cifra lá, '
         'volte e toque em **Colar cifra**.\n\n'
-        'Aberta pela escala, a cifra muda sozinha quando quem lidera troca o '
-        'tom (quem lidera faz isso no próprio leitor, em **Usar … para '
+        'Aberta pela escala, a cifra muda sozinha quando quem lidera ou quem '
+        'ministra troca o tom (no próprio leitor, em **Usar … para '
         'todos**). O botão de tocar, embaixo, rola a letra sozinho, e '
         '**Aparência da leitura**, no **⋮** do alto, muda o tamanho da letra, '
         'o fundo e a cor dos acordes. A música com BPM tem também o botão com o número, embaixo, '
@@ -82,7 +83,21 @@ const helpFaq = <FaqEntry>[
     question: 'Posso anotar algo só para mim numa música?',
     answer: 'Pode. Abra a música e toque em **Minha anotação**: escreva o que '
         'quiser lembrar, como uma entrada ou uma virada. Só você vê, e a '
-        'anotação aparece também na cifra e na letra, embaixo do título.',
+        'anotação aparece também na cifra e na letra, embaixo do título.\n\n'
+        'Para algo que vale só num culto, como o texto que você vai ler antes '
+        'da música, abra a música pela escala e toque em **Minha anotação '
+        'nesta escala**. Também só você vê, e ela aparece no leitor antes da '
+        'outra, mesmo sem internet.',
+  ),
+  FaqEntry(
+    question: 'Vou ministrar. Posso escolher as músicas?',
+    answer: 'Pode. Quando a escala é publicada com você ministrando, abra a '
+        'escala e toque em **Escolher músicas** (ou **Editar**, ao lado de '
+        '**Músicas**). Você escolhe do repertório da equipe, muda a ordem, o '
+        'tom desta escala, o momento e o recado de cada música. No leitor, '
+        '**Usar … para todos** muda o tom para a equipe inteira.\n\n'
+        'A música que ainda não está no repertório você sugere, e quem lidera '
+        'cadastra. Quem serve, a data e o ensaio continuam com quem lidera.',
   ),
   FaqEntry(
     question: 'Como mando as letras para a projeção?',
