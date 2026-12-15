@@ -286,11 +286,10 @@ class _MyScheduleNoteState extends ConsumerState<_MyScheduleNote> {
       children: [
         AppGroupRow(
           icon: AppIcons.notePencil,
+          // Vazia, uma linha só, como a da página da música (12/2026): o
+          // exemplo mora no campo, e o "só você vê", na folha.
           title: _note.isEmpty ? 'Anotar algo para este culto' : _note,
-          subtitle: _note.isEmpty
-              ? 'O que você vai ler antes da música, uma entrada diferente. '
-                  'Só você vê.'
-              : 'Só você vê.',
+          subtitle: _note.isEmpty ? null : 'Só você vê.',
           onTap: _edit,
         ),
       ],
