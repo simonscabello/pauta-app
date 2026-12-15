@@ -1,7 +1,7 @@
 name: louvor_app
 description: Pauta - sua equipe no mesmo ritmo
 publish_to: "none"
-version: 0.67.0+86
+version: 0.68.0+87
 
 environment:
   sdk: ">=3.5.0 <4.0.0"

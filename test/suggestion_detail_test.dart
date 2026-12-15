@@ -239,7 +239,7 @@ void main() {
 
     expect(find.text('Bondade de Deus'), findsOneWidget);
     // Em versalete, como na tela da música; o leitor de tela ouve o nome.
-    expect(find.text('ISAÍAS SAAD'), findsOneWidget);
+    expect(find.text('Isaías Saad'), findsOneWidget);
     // O motivo é o conteúdo da sugestão: aqui ele não é cortado.
     expect(
       find.textContaining('exatamente do que o pastor tem pregado'),
@@ -326,7 +326,9 @@ void main() {
     // quem sugeriu.
     expect(find.text('Adicionar ao repertório'), findsOneWidget);
     expect(find.text('Adicionar música'), findsNothing);
-    expect(find.text('Isaías Saad'), findsOneWidget);
+    // O artista na folha e no cabeçalho atrás dela (sem caixa alta desde
+    // 12/2026, os dois têm o mesmo texto).
+    expect(find.text('Isaías Saad'), findsNWidgets(2));
 
     await tester.tap(find.text('Adicionar e aceitar'));
     await tester.pumpAndSettle();

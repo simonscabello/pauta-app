@@ -61,3 +61,6 @@ ios/Flutter/Generated.xcconfig
 # Flutter plugins
 .flutter-plugins
 .flutter-plugins-dependencies
+
+# Estado do plugin oh-my-claudecode, gravado em cada pasta em que o assistente trabalha
+.omc/

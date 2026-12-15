@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_elevation.dart';
 import 'app_spacing.dart';
 import 'app_status_colors.dart';
 import 'app_typography.dart';
@@ -183,7 +184,9 @@ class AppTheme {
           textStyle: textTheme.labelLarge,
         ).copyWith(
           elevation: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.disabled) ? 0 : 1,
+            (states) => states.contains(WidgetState.disabled)
+                ? 0
+                : AppElevation.touchableElevation,
           ),
           side: _focusRing(
             scheme.primary,
@@ -253,8 +256,8 @@ class AppTheme {
               ? AppColors.brandCobalt
               : AppColors.raised(scheme);
         }),
-        elevation: 1,
-        pressElevation: 1,
+        elevation: AppElevation.touchableElevation,
+        pressElevation: AppElevation.touchableElevation,
         shadowColor: AppColors.raisedShadow(scheme),
         selectedShadowColor: AppColors.raisedShadow(scheme),
         surfaceTintColor: Colors.transparent,

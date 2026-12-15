@@ -50,6 +50,7 @@ class _Escala extends EventRepository {
 Future<_Escala> _openReader(
   WidgetTester tester, {
   required String role,
+  String? ministerMembershipId,
   List<EventSong> songs = const [
     EventSong(songId: '1', serviceId: 'culto', title: 'Primeira', key: 'D'),
   ],
@@ -60,6 +61,27 @@ Future<_Escala> _openReader(
     ProviderScope(
       overrides: [
         eventRepositoryProvider.overrideWithValue(escala),
+        // A escala aberta embaixo do leitor: é ela que diz quem ministra.
+        eventProvider.overrideWith(
+          (ref, eventId) async => CachedValue(
+            fromCache: false,
+            data: Event.fromJson({
+              'id': eventId,
+              'teamId': 'equipe',
+              'startsAt': '2026-08-16T12:00:00.000Z',
+              'status': 'PUBLISHED',
+              'timezone': 'America/Sao_Paulo',
+              'services': [],
+              'assignments': [],
+              'songs': [],
+              if (ministerMembershipId != null)
+                'minister': {
+                  'membershipId': ministerMembershipId,
+                  'displayName': 'Simon',
+                },
+            }),
+          ),
+        ),
         songProvider.overrideWith(
           (ref, args) async => CachedValue(
             fromCache: false,
@@ -150,6 +172,23 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pump();
     expect(find.textContaining('Tom mudou'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('quem ministra a escala também grava o tom para todos',
+      (tester) async {
+    final escala = await _openReader(
+      tester,
+      role: 'MEMBER',
+      ministerMembershipId: 'm1',
+    );
+
+    await tester.tap(find.byTooltip('Subir meio tom'));
+    await tester.pump();
+    await tester.tap(find.text('Usar Eb para todos'));
+    await tester.pumpAndSettle();
+    expect(escala.saved, ['Eb']);
 
     await tester.pumpWidget(const SizedBox());
   });

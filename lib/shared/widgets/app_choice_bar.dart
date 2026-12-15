@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_elevation.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_spacing.dart';
 
@@ -78,7 +79,7 @@ class AppChoiceBar<T> extends StatelessWidget {
     // parecer escolhida. Só o segmento escolhido é cobalto.
     final bar = Material(
       color: AppColors.raised(scheme),
-      elevation: 1,
+      elevation: AppElevation.touchableElevation,
       shadowColor: AppColors.raisedShadow(scheme),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(

@@ -13,6 +13,9 @@ import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/greeting_header.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../kudos/data/kudo_repository.dart';
+import '../../kudos/domain/kudo.dart';
+import '../../kudos/presentation/kudo_widgets.dart';
 import '../../onboarding/domain/member_tour.dart';
 import '../../onboarding/presentation/tour_target.dart';
 import '../data/team_repository.dart';
@@ -54,7 +57,15 @@ class TeamHubScreen extends ConsumerWidget {
     // falhar, ela não aparece — o menu não espera pela equipe.
     final members = ref.watch(membersProvider(teamId)).valueOrNull;
     final birthdays =
-        members == null ? null : _birthdayRow(context, members, canManage);
+        members == null
+            ? null
+            : _birthdayRow(
+                context,
+                members,
+                canManage,
+                teamId: teamId,
+                myMembershipId: myTeam?.membershipId,
+              );
 
     return Scaffold(
       body: SafeArea(
@@ -236,8 +247,10 @@ const int birthdayWindowDays = 30;
 AppGroupRow? _birthdayRow(
   BuildContext context,
   List<Member> members,
-  bool canManage,
-) {
+  bool canManage, {
+  required String teamId,
+  required String? myMembershipId,
+}) {
   final comData = members.where((m) => m.birthDate != null).toList();
   final proximos = comData
       .where((m) => m.daysToBirthday! <= birthdayWindowDays)
@@ -261,20 +274,36 @@ AppGroupRow? _birthdayRow(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => _BirthdaySheet(members: proximos),
+      builder: (_) => _BirthdaySheet(
+        members: proximos,
+        teamId: teamId,
+        myMembershipId: myMembershipId,
+      ),
     ),
   );
 }
 
-class _BirthdaySheet extends StatelessWidget {
-  const _BirthdaySheet({required this.members});
+class _BirthdaySheet extends ConsumerWidget {
+  const _BirthdaySheet({
+    required this.members,
+    required this.teamId,
+    required this.myMembershipId,
+  });
 
   final List<Member> members;
+  final String teamId;
+  final String? myMembershipId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    // Só pergunta pelos parabéns quando alguém faz aniversário hoje; falha
+    // ou carregamento não desenham nada, e a folha continua de pé.
+    final anyToday = members.any((m) => m.daysToBirthday == 0);
+    final congrats = anyToday
+        ? ref.watch(birthdayKudosProvider(teamId)).valueOrNull
+        : null;
 
     return SafeArea(
       child: ConstrainedBox(
@@ -325,11 +354,26 @@ class _BirthdaySheet extends StatelessWidget {
                   style: theme.textTheme.titleSmall,
                   overflow: TextOverflow.ellipsis,
                 ),
-                subtitle: Text(
-                  formatBirthday(member.birthDate!),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      formatBirthday(member.birthDate!),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (member.daysToBirthday == 0 && congrats != null)
+                      _TodayCongrats(
+                        member: member,
+                        teamId: teamId,
+                        kudos: [
+                          for (final k in congrats)
+                            if (k.recipientMembershipId == member.id) k,
+                        ],
+                        canCongratulate: member.id != myMembershipId,
+                      ),
+                  ],
                 ),
                 trailing: _CountdownLabel(days: member.daysToBirthday!),
               ),
@@ -340,6 +384,61 @@ class _BirthdaySheet extends StatelessWidget {
   }
 }
 
+
+/// Os parabéns de quem faz aniversário hoje, e o botão de dar os meus.
+class _TodayCongrats extends ConsumerWidget {
+  const _TodayCongrats({
+    required this.member,
+    required this.teamId,
+    required this.kudos,
+    required this.canCongratulate,
+  });
+
+  final Member member;
+  final String teamId;
+  final List<Kudo> kudos;
+  final bool canCongratulate;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final alreadySent = kudos.any((k) => k.mine);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final kudo in kudos)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: Text(
+              '${kudo.authorName}: ${kudo.text}',
+              style: theme.textTheme.bodyMedium,
+            ),
+          ),
+        if (canCongratulate && !alreadySent)
+          TextButton.icon(
+            onPressed: () => _congratulate(context, ref),
+            icon: const Icon(AppIcons.cake, size: 18),
+            label: const Text('Dar parabéns'),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _congratulate(BuildContext context, WidgetRef ref) async {
+    final sent = await showKudoComposeSheet(
+      context,
+      title: 'Dar parabéns',
+      sendLabel: 'Dar parabéns',
+      recipients: [(id: member.id, name: member.displayName)],
+      presets: birthdayPresets,
+      hint: 'Feliz aniversário, ${member.displayName}!',
+      onSend: (id, text) =>
+          ref.read(kudoRepositoryProvider).congratulate(teamId, id, text),
+    );
+    if (sent) ref.invalidate(birthdayKudosProvider(teamId));
+  }
+}
 
 /// "Hoje", "Amanhã", "em 12 dias" — a distância, não a data.
 ///

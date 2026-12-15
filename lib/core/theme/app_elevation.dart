@@ -21,6 +21,31 @@ class AppElevation {
   /// O padrão de quase tudo.
   static const List<BoxShadow> none = [];
 
+  /// A elevação do que se toca e está em relevo (chip, botão secundário,
+  /// barra de escolha), para os `Material` que pedem número e não sombra.
+  /// Era 1, e a sombra quase não se via: o relevo "flutuando" (12/2026) pede
+  /// uma sombra curta que se veja sobre o papel, sem virar peça pairando.
+  static const double touchableElevation = 2;
+
+  /// A mesma peça em relevo desenhada por `BoxDecoration`: o ladrilho da
+  /// música ([CardSurface.raised]). Difusa e curta: a peça flutua um pouco,
+  /// não paira.
+  static List<BoxShadow> touchable(ColorScheme scheme) {
+    final dark = scheme.brightness == Brightness.dark;
+    return [
+      BoxShadow(
+        color: scheme.shadow.withValues(alpha: dark ? 0.40 : 0.09),
+        blurRadius: 8,
+        offset: const Offset(0, 2),
+      ),
+      BoxShadow(
+        color: scheme.shadow.withValues(alpha: dark ? 0.30 : 0.05),
+        blurRadius: 2,
+        offset: const Offset(0, 1),
+      ),
+    ];
+  }
+
   /// Encostado na página, mas acima dela: barra de rodapé, cartão em arraste.
   static List<BoxShadow> raised(ColorScheme scheme) {
     final dark = scheme.brightness == Brightness.dark;

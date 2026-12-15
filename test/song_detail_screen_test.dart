@@ -245,7 +245,7 @@ void main() {
     );
 
     expect(find.text('Cristo Venceu'), findsOneWidget);
-    expect(find.text('NOVO CANTO'), findsOneWidget);
+    expect(find.text('Novo Canto'), findsOneWidget);
     expect(find.text('Nova'), findsOneWidget);
     expect(find.text('Moderada'), findsOneWidget);
     expect(find.text('Cruz'), findsOneWidget);

@@ -44,6 +44,7 @@ import '../../team/presentation/team_onboarding.dart';
 import '../../update/presentation/app_update_banner.dart';
 import '../domain/home_summary.dart';
 import 'home_next_card.dart';
+import '../../kudos/data/kudo_repository.dart';
 import '../domain/learning_songs.dart';
 import 'everything_sheet.dart';
 import 'home_shortcuts.dart';
@@ -325,6 +326,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ref.invalidate(myLearningSongsProvider);
                       ref.invalidate(myAvailabilityMonthProvider(teamId));
                       ref.invalidate(pendingReviewsProvider(teamId));
+                      ref.invalidate(receivedKudosProvider(teamId));
                       return ref.refresh(
                         eventsProvider((teamId, 'upcoming')).future,
                       );
@@ -416,6 +418,14 @@ class _HomeBody extends ConsumerWidget {
         ? ref.watch(pendingReviewsProvider(teamId)).valueOrNull ??
             const <PendingReview>[]
         : const <PendingReview>[];
+    // Os elogios que chegaram nos últimos 7 dias; a tela mostra os 30.
+    final weekAgo = now.subtract(const Duration(days: 7));
+    final kudosThisWeek = ref
+            .watch(receivedKudosProvider(teamId))
+            .valueOrNull
+            ?.where((k) => k.createdAt.isAfter(weekAgo))
+            .length ??
+        0;
     final reviewsTimezone =
         ref.watch(teamProvider(teamId)).valueOrNull?.timezone ?? '';
 
@@ -515,6 +525,20 @@ class _HomeBody extends ConsumerWidget {
               activeTeamId: teamId,
             ),
           ),
+        ),
+        HomeShortcutTile(
+          icon: AppIcons.handHeart,
+          title: 'Elogios',
+          subtitle: switch (kudosThisWeek) {
+            0 => 'Nenhum novo esta semana',
+            1 => 'Você recebeu 1 esta semana',
+            final n => 'Você recebeu $n esta semana',
+          },
+          badge: kudosThisWeek,
+          badgeSemantics: kudosThisWeek == 1
+              ? '1 elogio esta semana'
+              : '$kudosThisWeek elogios esta semana',
+          onTap: () => context.push('/inicio/elogios'),
         ),
         HomeShortcutTile(
           icon: AppIcons.squaresFour,

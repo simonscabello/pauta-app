@@ -139,6 +139,7 @@ class _GridTile extends StatelessWidget {
       excludeSemantics: true,
       child: AppCard(
         onTap: resource.onTap,
+        surface: available ? CardSurface.raised : CardSurface.plain,
         // Sem nada para abrir, o ladrilho é uma vaga: só o fio, sem
         // preenchimento e sem seta. Lê-se como lugar vazio, não como botão
         // que não responde (nem como escolhido, que é o que o azul diria).
@@ -222,6 +223,7 @@ class _RowTile extends StatelessWidget {
       excludeSemantics: true,
       child: AppCard(
         onTap: resource.onTap,
+        surface: available ? CardSurface.raised : CardSurface.plain,
         // A vaga, como na grade: só o fio. Azul cheio diria "escolhido".
         color: available ? null : Colors.transparent,
         padding: const EdgeInsets.symmetric(

@@ -16,6 +16,10 @@ enum CardSurface {
 
   /// Sombra de verdade. Só para o que realmente paira sobre o conteúdo.
   floating,
+
+  /// O que se toca, em relevo como o botão secundário: fio azulado e sombra
+  /// curta. O ladrilho da música (Cifra, Letra, YouTube, Spotify).
+  raised,
 }
 
 /// Superfície padrão de conteúdo.
@@ -74,6 +78,7 @@ class AppCard extends StatelessWidget {
               CardSurface.plain => scheme.surfaceContainerLowest,
               CardSurface.sunken => AppColors.sunken(scheme),
               CardSurface.floating => scheme.surfaceContainerLowest,
+              CardSurface.raised => AppColors.raised(scheme),
             };
 
     final padded =
@@ -93,10 +98,14 @@ class AppCard extends StatelessWidget {
                 CardSurface.plain => Border.all(color: scheme.outlineVariant),
                 CardSurface.sunken => null,
                 CardSurface.floating => null,
+                CardSurface.raised =>
+                  Border.all(color: AppColors.raisedEdge(scheme)),
               },
-        boxShadow: surface == CardSurface.floating
-            ? AppElevation.floating(scheme)
-            : AppElevation.none,
+        boxShadow: switch (surface) {
+          CardSurface.floating => AppElevation.floating(scheme),
+          CardSurface.raised => AppElevation.touchable(scheme),
+          _ => AppElevation.none,
+        },
       ),
       clipBehavior: Clip.antiAlias,
       child: onTap == null

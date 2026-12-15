@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:louvor_app/features/auth/application/auth_controller.dart';
+import 'package:louvor_app/features/auth/domain/auth_models.dart';
 import 'package:louvor_app/features/copilots/data/copilot_repository.dart';
 import 'package:louvor_app/features/copilots/domain/copilot_models.dart';
 import 'package:louvor_app/features/events/data/event_repository.dart';
@@ -28,7 +30,10 @@ void main() {
     await initializeDateFormatting('pt_BR');
   });
 
-  Widget repertorio({Map<String, String> ministerKeys = const {}}) {
+  Widget repertorio({
+    Map<String, String> ministerKeys = const {},
+    String role = 'OWNER',
+  }) {
     final event = Event.fromJson({
       'id': 'e1',
       'teamId': 't1',
@@ -87,6 +92,9 @@ void main() {
           ],
         ),
         teamRepositoryProvider.overrideWithValue(_FakeTeamRepository()),
+        authControllerProvider.overrideWith(
+          (ref) => _FakeAuthController(ref, role),
+        ),
         ministerKeysProvider.overrideWith(
           (ref, eventId) async => (ministerName: 'Ana', keys: ministerKeys),
         ),
@@ -236,6 +244,18 @@ void main() {
     expect(find.textContaining('Culto de Missões'), findsOneWidget);
   });
 
+  testWidgets(
+      'quem só ministra não cria momento: a lista da equipe é da liderança',
+      (tester) async {
+    await tester.pumpWidget(repertorio(role: 'MEMBER'));
+
+    await tester.tap(find.text('Alfa e Ômega'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(ChoiceChip, 'Culto de Missões'), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, 'Novo momento'), findsNothing);
+  });
+
   testWidgets('"Novo momento" cadastra ali mesmo e já marca', (tester) async {
     await tester.pumpWidget(repertorio());
 
@@ -266,6 +286,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Apelo'), findsOneWidget);
   });
+}
+
+/// A conta da equipe t1, no papel pedido.
+class _FakeAuthController extends AuthController {
+  _FakeAuthController(super.ref, this._role);
+
+  final String _role;
+
+  @override
+  Future<void> bootstrap() async {
+    state = AuthState.signedIn(
+      const AuthUser(
+        id: 'u1',
+        name: 'Josy',
+        email: 'josy@teste.com',
+        mustChangePassword: false,
+      ),
+      [
+        TeamSummary(
+          membershipId: 'm1',
+          teamId: 't1',
+          name: 'Ministério',
+          role: _role,
+          displayName: 'Josy',
+        ),
+      ],
+    );
+  }
 }
 
 /// Cadastra o momento sem servidor, como o servidor responderia.

@@ -12,6 +12,7 @@ import '../../../core/metronome/metronome.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_elevation.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -288,7 +289,7 @@ class _AutoScrollListState extends ConsumerState<_AutoScrollList>
                 // ponta em cobalto.
                 Material(
                   color: AppColors.raised(scheme),
-                  elevation: 1,
+                  elevation: AppElevation.touchableElevation,
                   shadowColor: AppColors.raisedShadow(scheme),
                   surfaceTintColor: Colors.transparent,
                   shape: RoundedRectangleBorder(
@@ -644,9 +645,15 @@ List<Widget> _readerHeader(
   String title,
   String details, {
   String? myNote,
+  String? scheduleNote,
 }) {
   final theme = Theme.of(context);
-  final note = myNote?.trim() ?? '';
+  final notes = [
+    if (scheduleNote?.trim() case final text? when text.isNotEmpty)
+      (text: text, semantics: 'Minha anotação nesta escala'),
+    if (myNote?.trim() case final text? when text.isNotEmpty)
+      (text: text, semantics: 'Minha anotação'),
+  ];
   return [
     Text(
       title,
@@ -659,9 +666,9 @@ List<Widget> _readerHeader(
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
-    // A anotação pessoal (página da música › Minha anotação), em cobalto:
-    // é sobre você, como o resto do app marca.
-    if (note.isNotEmpty) ...[
+    // As anotações pessoais — a desta escala e a da página da música —, em
+    // cobalto: são sobre você, como o resto do app marca.
+    for (final note in notes) ...[
       const SizedBox(height: AppSpacing.xs),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -677,8 +684,8 @@ List<Widget> _readerHeader(
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
-              note,
-              semanticsLabel: 'Minha anotação: $note',
+              note.text,
+              semanticsLabel: '${note.semantics}: ${note.text}',
               style: theme.textTheme.bodyMedium
                   ?.copyWith(color: theme.colorScheme.primary),
             ),
@@ -1412,14 +1419,24 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
     );
     final canTranspose = sourceKey != null && song!.hasChords;
     // Papel da equipe DA ESCALA, não da equipe ativa (armadilha 10).
-    final leadsTeam = ref
-            .watch(authControllerProvider)
-            .teams
-            .where((t) => t.teamId == widget.teamId)
-            .firstOrNull
-            ?.canManage ??
-        false;
-    final canManage = widget.chordMode && widget.eventId != null && leadsTeam;
+    final myTeam = ref
+        .watch(authControllerProvider)
+        .teams
+        .where((t) => t.teamId == widget.teamId)
+        .firstOrNull;
+    final leadsTeam = myTeam?.canManage ?? false;
+    // Quem ministra a escala publicada também grava o tom e a versão para
+    // todos: o repertório dela é seu. A escala já está carregada embaixo
+    // (o leitor abre da tela dela), e quem lidera nem precisa dela.
+    final event = widget.eventId == null || leadsTeam
+        ? null
+        : ref.watch(eventProvider(widget.eventId!)).valueOrNull?.data;
+    final editsSongs = event?.songsEditableBy(
+          canManage: leadsTeam,
+          membershipId: myTeam?.membershipId,
+        ) ??
+        leadsTeam;
+    final canManage = widget.chordMode && widget.eventId != null && editsSongs;
     final offerKey = canManage &&
             _steps != null &&
             target != null &&
@@ -1489,7 +1506,10 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
                   ref,
                   song: song,
                   selectedId: version?.id,
-                  manageTeamId: canManage ? widget.teamId : null,
+                  // Criar versão da cifra mexe na música do repertório:
+                  // continua da liderança.
+                  manageTeamId:
+                      canManage && leadsTeam ? widget.teamId : null,
                   onPicked: (id, _) => setState(() {
                     _version = (id: id);
                     _steps = null;
@@ -1577,6 +1597,9 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
                         atual.title,
                         detalhes,
                         myNote: song?.myNote,
+                        // A da escala vem antes: é o que se lê antes de a
+                        // música começar.
+                        scheduleNote: atual.myNote,
                       ),
                       if (atual.note?.isNotEmpty ?? false) ...[
                         Text(

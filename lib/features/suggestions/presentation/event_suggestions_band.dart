@@ -34,9 +34,15 @@ class EventSuggestionsBand extends ConsumerStatefulWidget {
     required this.servicesWithSong,
     required this.setlistIsEmpty,
     required this.onAddToService,
+    this.canManage = true,
   });
 
   final String teamId;
+
+  /// Responder à sugestão e cadastrar a música são da liderança. Quem só
+  /// ministra a escala vê as sugestões e põe no culto as que já estão no
+  /// repertório.
+  final bool canManage;
   final String eventId;
   final List<EventService> services;
 
@@ -181,8 +187,8 @@ class _EventSuggestionsBandState extends ConsumerState<EventSuggestionsBand> {
               (c) => widget.servicesWithSong(s.songId!).contains(c.id),
             ),
         onAdd: () => _pickServiceAndAdd(s.songId!),
-        onRegister: () => _register(s),
-        onAccept: () => _accept(s),
+        onRegister: widget.canManage ? () => _register(s) : null,
+        onAccept: widget.canManage ? () => _accept(s) : null,
       );
 
   @override
@@ -272,8 +278,10 @@ class _SuggestionRow extends StatelessWidget {
   final bool busy;
   final bool alreadyInSetlist;
   final VoidCallback onAdd;
-  final VoidCallback onRegister;
-  final VoidCallback onAccept;
+
+  /// Nulos para quem não lidera.
+  final VoidCallback? onRegister;
+  final VoidCallback? onAccept;
 
   @override
   Widget build(BuildContext context) {
@@ -332,12 +340,20 @@ class _SuggestionRow extends StatelessWidget {
               // 52px do botão que salva um formulário.
               // "Aceitar" ao lado de "Cadastrar" não dizia o que cada um faz:
               // um responde a quem sugeriu, o outro põe a música no acervo.
-              TextButton(
-                style: AppButtonStyles.compactText,
-                onPressed: onAccept,
-                child: const Text('Marcar como aceita'),
-              ),
-              if (!s.canGoToSetlist)
+              if (onAccept != null)
+                TextButton(
+                  style: AppButtonStyles.compactText,
+                  onPressed: onAccept,
+                  child: const Text('Marcar como aceita'),
+                ),
+              if (!s.canGoToSetlist && onRegister == null)
+                Text(
+                  'Ainda não está no repertório',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                )
+              else if (!s.canGoToSetlist)
                 TextButton.icon(
                   style: AppButtonStyles.compactText,
                   onPressed: onRegister,
