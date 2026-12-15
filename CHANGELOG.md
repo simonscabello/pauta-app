@@ -7,6 +7,36 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.69.0 — 15/12/2026
+
+### Novidades
+- Integrantes em ordem alfabética, cada pessoa uma vez, com o filtro "Mais de
+  uma função" para ver quem toca mais de um instrumento.
+- Na sugestão de música, "Letra" e "Cifra" abrem a letra guardada no Pauta;
+  o link de fora só abre quando a música não tem letra no app.
+
+### Melhorias
+- A escala num cartão só: a data com o "Confirmado" embaixo, sol e lua no
+  lugar de Manhã e Noite, o ensaio com o dia por extenso ("sábado 16:00") e
+  as suas funções em selos.
+- As músicas da escala sem contagem, com o título mais destacado; Músicas da
+  escala num cartão só, com "Adicionar" e os botões com espaço entre eles.
+- Avaliar escala em cartões, com a foto e as funções de cada pessoa que
+  serviu.
+- Convites, Cultos da igreja e Avaliar escalas no novo layout, com menos
+  texto.
+- O relevo dos botões ficou mais leve.
+- O painel da música na escala não mostra mais a letra: ela abre pelo botão.
+
+### Correções
+- "Compartilhar" no computador: onde o navegador não tem compartilhamento
+  (Chrome no Linux, Firefox), o texto vai para a área de transferência, em
+  vez de não acontecer nada.
+- Botões e opções que encostavam uns nos outros (link público, cifra e
+  outras linhas que quebram).
+- Saiu "Aceitar sem pôr no culto" da sugestão para uma data com escala, e
+  saiu "Copiar letras" das músicas da escala.
+
 ## 0.68.0 — 15/12/2026
 
 ### Novidades
