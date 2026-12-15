@@ -272,9 +272,10 @@ void main() {
       _campo('Nome do novo momento'),
       'Apelo',
     );
-    await tester.ensureVisible(find.text('Adicionar'));
+    // O da folha, por cima do "Adicionar" de cada culto na tela.
+    await tester.ensureVisible(find.text('Adicionar').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Adicionar'));
+    await tester.tap(find.text('Adicionar').last);
     await tester.pumpAndSettle();
 
     final chip = tester.widget<ChoiceChip>(

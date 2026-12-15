@@ -98,6 +98,20 @@ void main() {
       expect(label, 'sáb 19:00');
     });
 
+    test('na página da escala, o dia por extenso e sem o -feira', () {
+      final sabado = DateTime.parse('2026-08-08T22:00:00.000Z');
+      final quinta = DateTime.parse('2026-08-06T22:30:00.000Z');
+
+      expect(
+        formatRehearsalTime(sabado, culto, tzName, fullWeekday: true),
+        'sábado 19:00',
+      );
+      expect(
+        formatRehearsalTime(quinta, culto, tzName, fullWeekday: true),
+        'quinta 19:30',
+      );
+    });
+
     test('nunca traz a data por extenso, que estourava o cartao', () {
       final ensaio = DateTime.parse('2026-08-10T03:30:00.000Z');
 

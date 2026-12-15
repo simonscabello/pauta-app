@@ -23,7 +23,12 @@ Future<void> shareText(
   String copiedMessage = 'Escala copiada. É só colar onde quiser.',
 }) async {
   try {
-    await SharePlus.instance.share(ShareParams(text: text));
+    // Sem o mailTo desligado, o share_plus abre um `mailto:` onde não há
+    // compartilhamento (Chrome no Linux, Firefox) em vez de lançar, e o
+    // texto nunca chegava à área de transferência: no PC, nada acontecia.
+    await SharePlus.instance.share(
+      ShareParams(text: text, mailToFallbackEnabled: false),
+    );
     return;
   } catch (_) {
     // Cai para a área de transferência abaixo.

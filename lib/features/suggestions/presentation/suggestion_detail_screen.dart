@@ -28,6 +28,7 @@ import '../../events/domain/event_models.dart';
 import '../../songs/data/song_repository.dart';
 import '../../songs/domain/song_models.dart';
 import '../../songs/presentation/add_song_screen.dart';
+import '../../songs/presentation/lyrics_reader.dart';
 import '../../../shared/widgets/open_link.dart';
 import '../../../shared/widgets/app_menu_item.dart';
 import '../../songs/presentation/song_resources.dart';
@@ -259,8 +260,8 @@ class _SuggestionDetailScreenState
   /// "Aceitar sugestão" só registrava o aceite: a música não entrava em escala
   /// nenhuma, e quem sugeriu para o domingo 4/10 lia "aceita" como "vai ser
   /// cantada". Quando o dia pedido já tem escala, a ação principal faz as duas
-  /// coisas que o líder quer — e diz isso no botão. Aceitar sem pôr no culto
-  /// continua ali, como segunda opção.
+  /// coisas que o líder quer — e diz isso no botão. Desde 12/2026 não há
+  /// "aceitar sem pôr": a música já é do repertório, e o pedido é o dia.
   Future<void> _acceptIntoSchedule(
     SongSuggestion s,
     List<Event> escalas,
@@ -560,6 +561,16 @@ class _SuggestionDetailScreenState
                 _acceptIntoSchedule(s, _escalasDaData(s)),
             onDecline: () => _decline(s),
             onReopen: () => _reopen(s),
+            songInApp: s.songId == null
+                ? null
+                : ref
+                    .watch(
+                      songProvider(
+                        (teamId: widget.teamId, songId: s.songId!),
+                      ),
+                    )
+                    .valueOrNull
+                    ?.data,
             onOpenSong: s.songId == null
                 ? null
                 : () => openSuggestedSong(
@@ -587,7 +598,12 @@ class _Body extends StatelessWidget {
     this.onOpenSong,
     this.scheduleForDate,
     this.onAcceptIntoSchedule,
+    this.songInApp,
   });
+
+  /// A música do repertório, quando a sugestão aponta para uma e ela já
+  /// carregou: a letra dela abre no app.
+  final Song? songInApp;
 
   /// A escala do dia pedido, quando dá para pôr a música nela.
   final Event? scheduleForDate;
@@ -618,29 +634,34 @@ class _Body extends StatelessWidget {
         // linhas e a etiqueta desce inteira em vez de espremer o nome.
         // O cabeçalho da tela da música: é a mesma pergunta — que música é
         // esta, e onde encontrá-la.
-        AppDetailHeader(
-          title: s.title,
-          badges: [
-            if (s.status == SuggestionStatus.accepted)
-              const AppBadge(
-                label: 'Aceita',
-                tone: AppTone.success,
-                icon: AppIcons.checkCircle,
+        // Num cartão, como a música e a escala (12/2026): solto no papel, o
+        // título parecia largado na tela.
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: AppDetailHeader(
+            title: s.title,
+            badges: [
+              if (s.status == SuggestionStatus.accepted)
+                const AppBadge(
+                  label: 'Aceita',
+                  tone: AppTone.success,
+                  icon: AppIcons.checkCircle,
+                ),
+              if (s.status == SuggestionStatus.declined)
+                const AppBadge(label: 'Recusada', tone: AppTone.neutral),
+            ],
+            overline: s.artist,
+            lines: [
+              DetailMetaLine(
+                icon: s.isForRepertoire
+                    ? AppIcons.musicNotes
+                    : AppIcons.calendarBlank,
+                text: s.isForRepertoire
+                    ? 'Para o repertório'
+                    : 'Para ${_dataLonga(s.targetDate!)}',
               ),
-            if (s.status == SuggestionStatus.declined)
-              const AppBadge(label: 'Recusada', tone: AppTone.neutral),
-          ],
-          overline: s.artist,
-          lines: [
-            DetailMetaLine(
-              icon: s.isForRepertoire
-                  ? AppIcons.musicNotes
-                  : AppIcons.calendarBlank,
-              text: s.isForRepertoire
-                  ? 'Para o repertório'
-                  : 'Para ${_dataLonga(s.targetDate!)}',
-            ),
-          ],
+            ],
+          ),
         ),
         // A música do repertório a um toque, e não só a frase "já está no
         // repertório": depois de aceita, a pergunta de quem abre a sugestão
@@ -670,12 +691,31 @@ class _Body extends StatelessWidget {
           SongResourceRow(
             resources: [
               for (final material in s.materials)
-                SongResource(
-                  icon: suggestionMaterialIcon(material.kind),
-                  label: material.label,
-                  status: 'Abrir link',
-                  onTap: () => openExternalLink(context, material.url),
-                ),
+                // A letra que a equipe já guardou no Pauta vem antes do site:
+                // o link de fora só abre quando não há letra nem cifra aqui.
+                if (material.kind == SuggestionMaterialKind.lyrics &&
+                    songInApp != null &&
+                    (songInApp!.hasLyrics || songInApp!.hasChords))
+                  SongResource(
+                    icon: suggestionMaterialIcon(material.kind),
+                    label: material.label,
+                    status: 'No Pauta',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SongLyricsScreen(
+                          song: songInApp!,
+                          chordMode: !songInApp!.hasLyrics,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  SongResource(
+                    icon: suggestionMaterialIcon(material.kind),
+                    label: material.label,
+                    status: 'Abrir link',
+                    onTap: () => openExternalLink(context, material.url),
+                  ),
             ],
           ),
         ],
@@ -819,16 +859,14 @@ class _Body extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'A música entra no repertório desta escala, e quem sugeriu fica '
-          'sabendo que foi aceita.',
+          'A música entra no culto, e quem sugeriu fica sabendo que foi '
+          'aceita.',
           textAlign: TextAlign.center,
           style: ajuda,
         ),
-        const SizedBox(height: AppSpacing.md),
-        OutlinedButton(
-          onPressed: onAccept,
-          child: const Text('Aceitar sem pôr no culto'),
-        ),
+        // Sem "Aceitar sem pôr no culto" (12/2026): a música já é do
+        // repertório, e a sugestão é para este dia. A resposta é pôr no culto
+        // ou recusar; aceitar sem pôr não mudava nada.
         const SizedBox(height: AppSpacing.sm),
         TextButton(onPressed: onDecline, child: const Text('Recusar')),
       ];

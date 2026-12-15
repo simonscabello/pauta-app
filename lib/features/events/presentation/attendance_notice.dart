@@ -49,6 +49,7 @@ class PendingAttendanceNotice extends ConsumerWidget {
       message: 'Vai ser enviada quando houver internet.',
       action: Wrap(
         spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
         children: [
           TextButton(
             style: AppButtonStyles.compactText,

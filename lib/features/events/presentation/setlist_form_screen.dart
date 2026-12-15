@@ -37,9 +37,9 @@ import '../../suggestions/presentation/event_suggestions_band.dart';
 import '../../team/data/team_repository.dart';
 import '../data/agenda_provider.dart';
 import '../data/event_repository.dart';
-import '../domain/event_datetime.dart';
 import '../domain/event_models.dart';
 import '../domain/service_moments.dart';
+import 'service_period.dart';
 
 /// Monta o repertório da escala, **um repertório por culto**: escolhe do
 /// repertório da equipe, arrasta para ordenar, e ajusta o tom quando aquele
@@ -522,15 +522,6 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
                     AppSpacing.xxl,
                   ),
                   children: [
-                    // A data no topo, como na escalação: a montagem é de um
-                    // domingo, e sem ela nada na tela dizia qual.
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                      child: Text(
-                        event.dateAndTitle,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
                     // As sugestões da equipe para ESTE domingo, antes de tudo.
                     // É a razão de a funcionalidade existir: o líder monta o
                     // repertório vendo o que a equipe pediu, em vez de
@@ -548,44 +539,78 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
                       },
                       onAddToService: _adicionarSugerida,
                     ),
-                    if (_total == 0)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                        child: Text(
-                          _cultos.length > 1
-                              ? 'Cada culto tem as próprias músicas. A ordem '
-                                  'aqui é a ordem que vocês vão tocar.'
-                              : 'Escolha do repertório da equipe. A ordem aqui '
-                                  'é a ordem que vocês vão tocar.',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                    // **Um cartão só** (12/2026), como as músicas no detalhe da
+                    // escala: a data no topo e, abaixo, um trecho por culto.
+                    // Eram a data solta no papel e um cartão por culto.
+                    AppCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.lg,
+                              AppSpacing.lg,
+                              AppSpacing.lg,
+                              AppSpacing.md,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  event.dateAndTitle,
+                                  style:
+                                      Theme.of(context).textTheme.titleLarge,
+                                ),
+                                if (_total == 0) ...[
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Text(
+                                    'A ordem aqui é a ordem em que vocês vão '
+                                    'tocar.',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          for (final culto in _cultos) ...[
+                            Divider(
+                              height: 1,
+                              thickness: 1,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .outlineVariant,
+                            ),
+                            _ServiceSetlist(
+                              culto: culto,
+                              timezone: timezone,
+                              songs: _lista(culto.id),
+                              saving: _saving,
+                              copyFrom: _fonteDeCopia(culto),
+                              onCopy: (fonte) =>
+                                  _copiar(de: fonte, para: culto),
+                              onAdd: () => _addSongs(culto),
+                              onSuggestAi: suggestWithAi
+                                  ? () => _suggestWithAi(culto)
+                                  : null,
+                              onEdit: (index) => _editItem(culto.id, index),
+                              onRemove: (index) => setState(
+                                () => _lista(culto.id).removeAt(index),
                               ),
-                        ),
+                              onReorder: (oldIndex, newIndex) => setState(() {
+                                final lista = _lista(culto.id);
+                                lista.insert(
+                                  newIndex,
+                                  lista.removeAt(oldIndex),
+                                );
+                              }),
+                            ),
+                          ],
+                        ],
                       ),
-                    for (final culto in _cultos)
-                      _ServiceSetlist(
-                        culto: culto,
-                        timezone: timezone,
-                        songs: _lista(culto.id),
-                        saving: _saving,
-                        copyFrom: _fonteDeCopia(culto),
-                        onCopy: (fonte) => _copiar(de: fonte, para: culto),
-                        onAdd: () => _addSongs(culto),
-                        onSuggestAi:
-                            suggestWithAi ? () => _suggestWithAi(culto) : null,
-                        onEdit: (index) => _editItem(culto.id, index),
-                        onRemove: (index) =>
-                            setState(() => _lista(culto.id).removeAt(index)),
-                        onReorder: (oldIndex, newIndex) => setState(() {
-                          final lista = _lista(culto.id);
-                          lista.insert(newIndex, lista.removeAt(oldIndex));
-                        }),
-                      ),
+                    ),
                   ],
                 ),
               ),
@@ -640,128 +665,116 @@ class _ServiceSetlist extends StatelessWidget {
     final scheme = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Icon(
-                AppIcons.church,
-                size: 16,
+          // Sol ou lua e a hora, sem contagem, como no detalhe da escala.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: ServiceTimeLabel(
+              label: culto.label,
+              startsAt: culto.startsAt,
+              timezone: timezone,
+              style: theme.textTheme.titleSmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  serviceNameAndTime(culto.label, culto.startsAt, timezone),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              if (songs.isNotEmpty)
-                Text(
-                  songs.length == 1 ? '1 música' : '${songs.length} músicas',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-            ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.sm),
           if (songs.isEmpty)
-            AppCard(
-              surface: CardSurface.sunken,
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Nenhuma música neste culto ainda.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  if (copyFrom case final fonte? when onCopy != null) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    TextButton.icon(
-                      style: AppButtonStyles.compactText,
-                      onPressed: saving ? null : () => onCopy!(fonte),
-                      icon: const Icon(AppIcons.copy, size: 18),
-                      label: Text('Copiar de ${fonte.label}'),
-                    ),
-                  ],
-                ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                0,
+              ),
+              child: Text(
+                'Nenhuma música neste culto ainda.',
+                style: theme.textTheme.bodySmall,
               ),
             )
           else
-            // **Um cartão por culto, e as músicas como linhas dele** — como no
-            // detalhe da escala. Cada música era um cartão com borda: a mesma
-            // lista desenhada de dois jeitos em duas telas vizinhas.
-            AppCard(
-              child: ReorderableListView.builder(
-                shrinkWrap: true,
-                // A rolagem é da tela: cada culto é um pedaço dela, e não um
-                // painel que rola por dentro.
-                physics: const NeverScrollableScrollPhysics(),
-                buildDefaultDragHandles: false,
-                itemCount: songs.length,
-                // `onReorderItem` e não `onReorder`: ele já entrega o índice
-                // de destino corrigido para o item removido, e compensar à mão
-                // aqui erraria por um ao arrastar para baixo.
-                onReorderItem: onReorder,
-                // A linha arrastada ganha a superfície do cartão: fora dele,
-                // no meio do arraste, ela ficaria transparente sobre a página.
-                proxyDecorator: (child, _, __) => Material(
-                  color: scheme.surfaceContainerLowest,
-                  elevation: 4,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  child: child,
-                ),
-                itemBuilder: (context, index) => Column(
-                  // A chave precisa distinguir a linha, e não só a música: a
-                  // mesma canção pode estar nos dois cultos.
-                  key: ValueKey('${culto.id}:${songs[index].songId}'),
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (index > 0)
-                      Divider(
-                        height: 1,
-                        indent: AppSpacing.lg,
-                        color: scheme.outlineVariant,
-                      ),
-                    _SetlistTile(
-                      song: songs[index],
-                      position: index + 1,
-                      index: index,
-                      onEdit: () => onEdit(index),
-                      onRemove: () => onRemove(index),
+            // As músicas como linhas do cartão, como no detalhe da escala.
+            ReorderableListView.builder(
+              shrinkWrap: true,
+              // A rolagem é da tela: cada culto é um pedaço dela, e não um
+              // painel que rola por dentro.
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              itemCount: songs.length,
+              // `onReorderItem` e não `onReorder`: ele já entrega o índice
+              // de destino corrigido para o item removido, e compensar à mão
+              // aqui erraria por um ao arrastar para baixo.
+              onReorderItem: onReorder,
+              // A linha arrastada ganha a superfície do cartão: fora dele,
+              // no meio do arraste, ela ficaria transparente sobre a página.
+              proxyDecorator: (child, _, __) => Material(
+                color: scheme.surfaceContainerLowest,
+                elevation: 4,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                child: child,
+              ),
+              itemBuilder: (context, index) => Column(
+                // A chave precisa distinguir a linha, e não só a música: a
+                // mesma canção pode estar nos dois cultos.
+                key: ValueKey('${culto.id}:${songs[index].songId}'),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (index > 0)
+                    Divider(
+                      height: 1,
+                      indent: AppSpacing.lg,
+                      color: scheme.outlineVariant,
                     ),
-                  ],
-                ),
+                  _SetlistTile(
+                    song: songs[index],
+                    position: index + 1,
+                    index: index,
+                    onEdit: () => onEdit(index),
+                    onRemove: () => onRemove(index),
+                  ),
+                ],
               ),
             ),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.xs,
-            children: [
-              TextButton.icon(
-                onPressed: saving ? null : onAdd,
-                icon: const Icon(AppIcons.plus, size: 18),
-                label: Text(
-                  songs.isEmpty
-                      ? 'Escolher músicas'
-                      : 'Acrescentar em ${culto.label}',
-                ),
-              ),
-              if (onSuggestAi != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
+              0,
+            ),
+            // Folga entre os botões nas duas direções: na tela estreita o
+            // segundo desce, e eles ficavam colados um no outro.
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
                 TextButton.icon(
-                  onPressed: saving ? null : onSuggestAi,
-                  icon: const Icon(AppIcons.sparkle, size: 18),
-                  label: const Text('Sugerir com IA'),
+                  style: AppButtonStyles.compactText,
+                  onPressed: saving ? null : onAdd,
+                  icon: const Icon(AppIcons.plus, size: 18),
+                  // "Adicionar", e não "Acrescentar em Manhã": o culto já está
+                  // no cabeçalho logo acima.
+                  label: const Text('Adicionar'),
                 ),
-            ],
+                if (copyFrom case final fonte?
+                    when songs.isEmpty && onCopy != null)
+                  TextButton.icon(
+                    style: AppButtonStyles.compactText,
+                    onPressed: saving ? null : () => onCopy!(fonte),
+                    icon: const Icon(AppIcons.copy, size: 18),
+                    label: Text('Copiar de ${fonte.label}'),
+                  ),
+                if (onSuggestAi != null)
+                  TextButton.icon(
+                    style: AppButtonStyles.compactText,
+                    onPressed: saving ? null : onSuggestAi,
+                    icon: const Icon(AppIcons.sparkle, size: 18),
+                    label: const Text('Sugerir com IA'),
+                  ),
+              ],
+            ),
           ),
         ],
       ),

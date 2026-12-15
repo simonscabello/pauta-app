@@ -20,6 +20,7 @@ import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/quarter_hour_picker.dart';
 import '../../../shared/widgets/app_primary_action.dart';
+import '../../../shared/widgets/section_header.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../events/data/agenda_provider.dart';
 import '../../events/data/event_repository.dart';
@@ -194,8 +195,7 @@ class _GenerateSchedulesSheetState
             Text('Planejar próximas escalas', style: theme.textTheme.titleLarge),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'Cria rascunhos usando os dias e horários desta grade. Datas que '
-              'já têm escala são mantidas como estão.',
+              'Datas que já têm escala ficam como estão.',
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -232,7 +232,7 @@ class _GenerateSchedulesSheetState
   }
 }
 
-class _TemplateList extends ConsumerWidget {
+class _TemplateList extends StatelessWidget {
   const _TemplateList({
     required this.teamId,
     required this.templates,
@@ -246,9 +246,8 @@ class _TemplateList extends ConsumerWidget {
   final VoidCallback onPlan;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
 
     // Agrupado por dia da semana: é assim que se pensa a semana da igreja, e
     // uma lista corrida de sete horários não deixa ver que domingo tem dois.
@@ -268,29 +267,8 @@ class _TemplateList extends ConsumerWidget {
       children: [
         _ScheduleModeChoice(teamId: teamId),
         const SizedBox(height: AppSpacing.xl),
-        Text(
-          ref.watch(schedulesPerServiceProvider(teamId))
-              ? 'Os horários que se repetem toda semana. Cada culto vira uma '
-                  'escala, com a sua equipe.'
-              : 'Os horários que se repetem toda semana. Ao criar uma escala, '
-                  'você escolhe a data e os cultos do dia já vêm marcados.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xl),
         for (final weekday in weekdays) ...[
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            // Cinza, como os cabeçalhos de grupo do resto do app: o violeta
-            // fica para o que se toca.
-            child: Text(
-              weekdayName(weekday),
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
+          SectionHeader(title: weekdayName(weekday)),
           AppCard(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
@@ -316,7 +294,7 @@ class _TemplateList extends ConsumerWidget {
             AppGroupRow(
               icon: AppIcons.repeat,
               title: 'Planejar próximas escalas',
-              subtitle: 'Cria rascunhos das próximas semanas com esta grade',
+              subtitle: 'Rascunhos das próximas semanas',
               onTap: onPlan,
             ),
           ],
@@ -337,27 +315,31 @@ class _TemplateRow extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      onTap: onEdit,
-      // A hora como texto, e não dentro de um bloco azul. Era o mesmo ladrilho
-      // tingido que saiu das outras telas — e aqui ele era pior: pintava de
-      // azul-marca uma informação puramente factual, repetida em toda linha da
-      // grade. Em algarismos tabulares as horas caem na mesma vertical, que é o
-      // que se quer numa grade semanal.
-      leading: SizedBox(
-        width: 58,
-        child: Text(
-          template.timeLabel,
-          style: AppTypography.time(context),
+    // O Material próprio: sem ele o branco do cartão cobre o realce do toque.
+    return Material(
+      type: MaterialType.transparency,
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        onTap: onEdit,
+        // A hora como texto, e não dentro de um bloco azul. Era o mesmo ladrilho
+        // tingido que saiu das outras telas — e aqui ele era pior: pintava de
+        // azul-marca uma informação puramente factual, repetida em toda linha da
+        // grade. Em algarismos tabulares as horas caem na mesma vertical, que é o
+        // que se quer numa grade semanal.
+        leading: SizedBox(
+          width: 58,
+          child: Text(
+            template.timeLabel,
+            style: AppTypography.time(context),
+          ),
         ),
-      ),
-      title: Text(template.label, style: theme.textTheme.titleSmall),
-      // Sem lixeira em toda linha: remover é raro e mora na folha de edição.
-      trailing: Icon(
-        AppIcons.caretRight,
-        size: 20,
-        color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
+        title: Text(template.label, style: theme.textTheme.titleSmall),
+        // Sem lixeira em toda linha: remover é raro e mora na folha de edição.
+        trailing: Icon(
+          AppIcons.caretRight,
+          size: 20,
+          color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
+        ),
       ),
     );
   }
@@ -726,33 +708,36 @@ class _ScheduleModeChoiceState extends ConsumerState<_ScheduleModeChoice> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final perService = ref.watch(schedulesPerServiceProvider(widget.teamId));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Como vocês escalam', style: theme.textTheme.titleSmall),
-        const SizedBox(height: AppSpacing.sm),
-        AppChoiceBar<bool>(
-          expanded: true,
-          value: perService,
-          onChanged: _change,
-          options: const [
-            AppChoice(value: false, label: 'Uma por dia'),
-            AppChoice(value: true, label: 'Uma por culto'),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          perService
-              ? 'Cada culto tem a sua escala: equipe, músicas, ensaio e quem '
-                  'ministra. Para repetir a equipe em outro culto, use '
-                  '"Copiar de" ao escalar.'
-              : 'Os cultos do mesmo dia ficam numa escala só, com a mesma '
-                  'equipe — manhã e noite do domingo, por exemplo.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
+        const SectionHeader(title: 'Como vocês escalam'),
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppChoiceBar<bool>(
+                expanded: true,
+                value: perService,
+                onChanged: _change,
+                options: const [
+                  AppChoice(value: false, label: 'Uma por dia'),
+                  AppChoice(value: true, label: 'Uma por culto'),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                perService
+                    ? 'Cada culto com a sua equipe, músicas e ensaio.'
+                    : 'Os cultos do mesmo dia numa escala só.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ),
       ],

@@ -177,7 +177,7 @@ class MyNextScheduleCard extends StatelessWidget {
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.sm,
                   children: [
-                    for (final name in positions) _RoleChip(name: name),
+                    for (final name in positions) PositionChip(name: name),
                   ],
                 ),
               ],
@@ -262,43 +262,6 @@ class MyNextScheduleCard extends StatelessWidget {
   }
 }
 
-/// A função da pessoa, num selo lima.
-class _RoleChip extends StatelessWidget {
-  const _RoleChip({required this.name});
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs + 2,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.brandLime,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          PositionIcon(name, size: 14, color: AppColors.brandInk),
-          const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            child: Text(
-              name,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: AppColors.brandInk,
-                    fontWeight: FontWeight.w700,
-                  ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// "Confirmo" direto na manchete, para quem ainda não respondeu.
 ///

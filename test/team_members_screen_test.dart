@@ -49,36 +49,42 @@ const _members = [
 void main() {
   for (final width in [400.0, 1100.0]) {
     group('largura $width', () {
-      testWidgets('agrupa por função, em ordem alfabética', (tester) async {
+      testWidgets('lista única em ordem alfabética, cada pessoa uma vez',
+          (tester) async {
         await _pump(tester, width);
 
-        final titles = ['Vocalista', 'Guitarra', 'Sem função'];
+        // Ana tem duas funções e aparece uma vez só; o líder não sobe ao topo.
+        expect(find.text('Ana'), findsOneWidget);
+        expect(find.text('Líder'), findsOneWidget);
         final ys = [
-          for (final t in titles) tester.getTopLeft(find.text(t).first).dy,
+          for (final t in ['Álvaro', 'Ana', 'Bia', 'Zé'])
+            tester.getTopLeft(find.text(t)).dy,
         ];
         expect(ys, [...ys]..sort());
-
-        // Ana aparece nos dois grupos de função; o líder não sobe ao topo.
-        expect(find.text('Ana'), findsNWidgets(2));
-        expect(find.text('Líder'), findsOneWidget);
-        double y(String t, int i) => tester.getTopLeft(find.text(t).at(i)).dy;
-        expect(y('Ana', 0), lessThan(y('Zé', 0)));
-        expect(y('Ana', 1), greaterThan(y('Guitarra', 0)));
-        expect(y('Álvaro', 0), lessThan(y('Ana', 1)));
-        expect(y('Bia', 0), greaterThan(y('Álvaro', 0)));
+        expect(find.text('Sem função definida'), findsOneWidget);
       });
 
-      testWidgets('busca sem acento e maiúscula; grupo vazio some',
+      testWidgets('"Mais de uma função" deixa só quem tem duas ou mais',
           (tester) async {
+        await _pump(tester, width);
+
+        await tester.tap(find.text('Mais de uma função'));
+        await tester.pump();
+
+        expect(find.text('Ana'), findsOneWidget);
+        expect(find.text('Zé'), findsNothing);
+        expect(find.text('Álvaro'), findsNothing);
+        expect(find.text('Bia'), findsNothing);
+      });
+
+      testWidgets('busca sem acento e maiúscula', (tester) async {
         await _pump(tester, width);
 
         await tester.enterText(find.byType(TextField), 'ALVARO');
         await tester.pump();
 
         expect(find.text('Álvaro'), findsOneWidget);
-        expect(find.text('Guitarra'), findsNWidgets(2));
-        expect(find.text('Vocalista'), findsNothing);
-        expect(find.text('Sem função'), findsNothing);
+        expect(find.text('Ana'), findsNothing);
 
         await tester.enterText(find.byType(TextField), 'xyz');
         await tester.pump();
