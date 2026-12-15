@@ -8,6 +8,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_badge.dart';
+import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_detail_header.dart';
 import '../../../shared/widgets/app_feedback.dart';
@@ -299,14 +300,25 @@ class _Body extends StatelessWidget {
         AppSpacing.xxl,
       ),
       children: [
-        _Header(song: song),
-        // Logo abaixo do nome: é a resposta de "esta música serve para o
-        // culto que estou montando?". Sem tema nenhum, some calada — cobrar
-        // classificação de 1.210 músicas numa tela de leitura seria alarme.
-        if (song.themes.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          SongThemeChips(themes: song.themes),
-        ],
+        // O nome num cartão, como os blocos de baixo (12/2026): solto no
+        // papel, parecia largado na tela.
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Header(song: song),
+              // Logo abaixo do nome: é a resposta de "esta música serve para
+              // o culto que estou montando?". Sem tema nenhum, some calada —
+              // cobrar classificação de 1.210 músicas numa tela de leitura
+              // seria alarme.
+              if (song.themes.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                SongThemeChips(themes: song.themes),
+              ],
+            ],
+          ),
+        ),
         const SizedBox(height: AppSpacing.xl),
         _Preparation(
           song: song,
@@ -373,17 +385,18 @@ class _MyNote extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final note = song.myNote?.trim() ?? '';
+    // A folga vem antes, como nos grupos de baixo: com ela depois, o grupo
+    // ficava colado na grade de recursos e somava duas folgas antes de
+    // "Detalhes".
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      padding: const EdgeInsets.only(top: AppSpacing.xl),
       child: AppGroup(
         title: 'Minha anotação',
         children: [
           AppGroupRow(
             icon: AppIcons.notePencil,
             title: note.isEmpty ? 'Anotar algo para você' : note,
-            subtitle: note.isEmpty
-                ? 'Uma entrada, uma virada, o capo. Só você vê.'
-                : 'Só você vê.',
+            subtitle: note.isEmpty ? null : 'Só você vê.',
             onTap: () => _edit(context, ref),
           ),
         ],

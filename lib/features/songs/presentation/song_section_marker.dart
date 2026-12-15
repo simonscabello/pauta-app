@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 
 /// A letra ou a faixa de números que abre um trecho da lista.
@@ -37,7 +38,7 @@ class SongSectionMarker extends StatelessWidget {
           Text(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
-              color: scheme.onSurfaceVariant,
+              color: AppColors.sectionLabel(scheme),
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,
             ),

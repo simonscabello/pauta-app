@@ -137,6 +137,14 @@ class AppColors {
   static const Color lightOnSurface = brandInk;
   static const Color lightOnSurfaceVariant = Color(0xFF52586D);
 
+  /// O cinza dos títulos de bloco, que ficam direto no papel ("Preparação",
+  /// "LIDERANÇA", a letra do repertório). O [lightOnSurfaceVariant] dava
+  /// 6,0:1 na areia e parecia apagado; este caminho até a tinta chega a 8,9:1
+  /// (#373F59), ainda longe dos 14,6:1 dos títulos das linhas (12/2026). No
+  /// tema escuro o mesmo caminho clareia.
+  static Color sectionLabel(ColorScheme scheme) =>
+      Color.lerp(scheme.onSurfaceVariant, scheme.onSurface, 0.4)!;
+
   /// A superfície do cartão.
   static const Color lightSurfaceContainerLowest = Color(0xFFFFFFFF);
 
@@ -192,7 +200,9 @@ class AppColors {
 
   /// Fio de divisão entre blocos, e a borda de cabelo do cartão sem sombra.
   /// Decorativo — separa, não delimita um controle, então não precisa dos 3:1.
-  static const Color lightOutlineVariant = Color(0xFFE5E2DA);
+  /// Era #E5E2DA (1,29:1 no branco); com o painel branco sobre o papel
+  /// (12/2026) desceu um passo, para a borda do painel aparecer.
+  static const Color lightOutlineVariant = Color(0xFFDCD8CF);
 
   static const Color lightInverseSurface = Color(0xFF171F36);
   static const Color lightOnInverseSurface = Color(0xFFF6F5EF);

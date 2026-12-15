@@ -219,7 +219,7 @@ class HomeShortcutGroup extends StatelessWidget {
             child: Text(
               title.toUpperCase(),
               style: AppTypography.eyebrow(context)
-                  .copyWith(color: scheme.onSurfaceVariant),
+                  .copyWith(color: AppColors.sectionLabel(scheme)),
             ),
           ),
         ),

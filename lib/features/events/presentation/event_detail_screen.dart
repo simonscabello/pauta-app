@@ -699,23 +699,28 @@ class _EventHeader extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppDetailHeader(
-          title: formatEventWeekdayDate(event.startsAt, timezone),
-          lines: [
-            if (event.hasTitle)
-              Text(
-                event.title!,
-                style: theme.textTheme.titleMedium?.copyWith(color: muted),
-              ),
-            // Fora de etiqueta: um endereço longo tem a largura toda e corta
-            // com "…" em vez de estourar.
-            if (hasLocation)
-              DetailMetaLine(
-                icon: AppIcons.mapPin,
-                text: event.location!,
-                maxLines: 1,
-              ),
-          ],
+        // O título num cartão, como na música (12/2026): solto no papel,
+        // parecia largado na tela.
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: AppDetailHeader(
+            title: formatEventWeekdayDate(event.startsAt, timezone),
+            lines: [
+              if (event.hasTitle)
+                Text(
+                  event.title!,
+                  style: theme.textTheme.titleMedium?.copyWith(color: muted),
+                ),
+              // Fora de etiqueta: um endereço longo tem a largura toda e corta
+              // com "…" em vez de estourar.
+              if (hasLocation)
+                DetailMetaLine(
+                  icon: AppIcons.mapPin,
+                  text: event.location!,
+                  maxLines: 1,
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: AppSpacing.lg),
         AppFactList(

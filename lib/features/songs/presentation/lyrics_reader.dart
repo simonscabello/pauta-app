@@ -12,6 +12,7 @@ import '../../../core/metronome/metronome.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_elevation.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -288,7 +289,7 @@ class _AutoScrollListState extends ConsumerState<_AutoScrollList>
                 // ponta em cobalto.
                 Material(
                   color: AppColors.raised(scheme),
-                  elevation: 1,
+                  elevation: AppElevation.touchableElevation,
                   shadowColor: AppColors.raisedShadow(scheme),
                   surfaceTintColor: Colors.transparent,
                   shape: RoundedRectangleBorder(

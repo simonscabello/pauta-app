@@ -26,7 +26,7 @@ class AppDetailHeader extends StatelessWidget {
   /// o título ocupa a linha.
   final List<Widget> badges;
 
-  /// A linha em versalete logo abaixo do título (artista).
+  /// A linha logo abaixo do título (artista).
   final String? overline;
 
   /// Linhas de apoio, na ordem (hinários, "Para o repertório", local).
@@ -52,7 +52,7 @@ class AppDetailHeader extends StatelessWidget {
         ),
         if (overline != null && overline!.trim().isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xs),
-          SmallCapsLine(overline!),
+          _Overline(overline!),
         ],
         for (final line in lines) ...[
           const SizedBox(height: AppSpacing.xs),
@@ -63,12 +63,10 @@ class AppDetailHeader extends StatelessWidget {
   }
 }
 
-/// Texto em versalete: o artista abaixo do nome da música.
-///
-/// Caixa alta **só no desenho**: o leitor de tela recebe o texto como foi
-/// escrito, senão soletraria "M-I-N-I-S-T-É-R-I-O".
-class SmallCapsLine extends StatelessWidget {
-  const SmallCapsLine(this.text, {super.key});
+/// O artista abaixo do nome da música, como foi escrito. Era versalete até
+/// 12/2026: em caixa alta o nome gritava mais que o título.
+class _Overline extends StatelessWidget {
+  const _Overline(this.text);
 
   final String text;
 
@@ -77,12 +75,10 @@ class SmallCapsLine extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Text(
-      text.toUpperCase(),
-      semanticsLabel: text,
-      style: theme.textTheme.labelLarge?.copyWith(
+      text,
+      style: theme.textTheme.bodyLarge?.copyWith(
         color: theme.colorScheme.onSurfaceVariant,
         fontWeight: FontWeight.w500,
-        letterSpacing: 1.2,
       ),
     );
   }

@@ -422,46 +422,76 @@ class _SongList extends ConsumerWidget {
       );
     }
 
-    // Linhas com fio na página, e não um grupo de superfície única: o acervo
-    // tem centenas de músicas, e o `ListView.builder` constrói só o que
-    // aparece. Lista longa ganha marcadores de letra (ou de centena, nos
-    // hinos), os mesmos do seletor da escala (`buildSongSections`).
-    final entries = buildSongSections(
+    // Cada trecho (letra, ou centena nos hinos) num cartão, como os grupos
+    // do resto do app (12/2026); o marcador fica no papel, acima dele. O
+    // `DecoratedSliver` desenha o cartão em volta de uma lista que continua
+    // preguiçosa: o acervo tem centenas de músicas, e só se constrói o que
+    // aparece. Os marcadores são os mesmos do seletor da escala
+    // (`buildSongSections`); na busca não há marcador, e vem um cartão só.
+    final sections = <(String?, List<Song>)>[];
+    for (final entry in buildSongSections(
       songs,
       filter: filter,
       searching: hasSearch,
+    )) {
+      switch (entry) {
+        case SongSectionHeader(:final label):
+          sections.add((label, []));
+        case SongSectionItem(:final song):
+          if (sections.isEmpty) sections.add((null, []));
+          sections.last.$2.add(song);
+      }
+    }
+    final scheme = Theme.of(context).colorScheme;
+    final card = BoxDecoration(
+      color: scheme.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      border: Border.all(color: scheme.outlineVariant),
     );
     final divider = Divider(
       height: 1,
       thickness: 1,
-      indent: AppSpacing.screenPadding,
-      endIndent: AppSpacing.screenPadding,
-      color: Theme.of(context).colorScheme.outlineVariant,
+      indent: AppSpacing.lg,
+      color: scheme.outlineVariant,
     );
+    const corner = Radius.circular(AppSpacing.radiusLg);
     return RefreshIndicator(
       onRefresh: () => refreshSongs(ref, query),
-      child: ListView.builder(
+      child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: AppSpacing.fabClearance),
-        itemCount: entries.length,
-        itemBuilder: (_, index) => switch (entries[index]) {
-          SongSectionHeader(:final label) =>
-            SongSectionMarker(label: label, first: index == 0),
-          SongSectionItem(:final song) => Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Fio só entre duas músicas: o marcador já separa o trecho.
-                if (index > 0 && entries[index - 1] is SongSectionItem)
-                  divider,
-                _SongRow(
-                  song: song,
-                  teamId: teamId,
-                  filter: filter,
+        slivers: [
+          for (final (index, (label, items)) in sections.indexed) ...[
+            if (label != null)
+              SliverToBoxAdapter(
+                child: SongSectionMarker(label: label, first: index == 0),
+              ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.screenPadding,
+              ),
+              sliver: DecoratedSliver(
+                decoration: card,
+                sliver: SliverList.separated(
+                  itemCount: items.length,
+                  separatorBuilder: (_, __) => divider,
+                  itemBuilder: (_, i) => _SongRow(
+                    song: items[i],
+                    teamId: teamId,
+                    filter: filter,
+                    // O realce do toque acompanha o canto do cartão.
+                    borderRadius: BorderRadius.vertical(
+                      top: i == 0 ? corner : Radius.zero,
+                      bottom: i == items.length - 1 ? corner : Radius.zero,
+                    ),
+                  ),
                 ),
-              ],
+              ),
             ),
-        },
+          ],
+          const SliverToBoxAdapter(
+            child: SizedBox(height: AppSpacing.fabClearance),
+          ),
+        ],
       ),
     );
   }
@@ -483,11 +513,13 @@ class _SongRow extends StatelessWidget {
     required this.song,
     required this.teamId,
     required this.filter,
+    this.borderRadius,
   });
 
   final Song song;
   final String teamId;
   final SongFilter filter;
+  final BorderRadius? borderRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -508,9 +540,10 @@ class _SongRow extends StatelessWidget {
 
     return AppPressable(
       onTap: () => context.push('/equipe/musicas/${song.id}'),
+      borderRadius: borderRadius,
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.screenPadding,
+          horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
         ),
         child: Row(

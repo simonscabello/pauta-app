@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/responsive/adaptive_dialog.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_elevation.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
 import '../../../shared/widgets/app_picker_field.dart';
@@ -153,7 +154,7 @@ class _KeyCell extends StatelessWidget {
       // Em relevo, como o chip; o escolhido em cobalto.
       child: Material(
         color: selected ? AppColors.brandCobalt : AppColors.raised(scheme),
-        elevation: selected ? 0 : 1,
+        elevation: selected ? 0 : AppElevation.touchableElevation,
         shadowColor: AppColors.raisedShadow(scheme),
         shape: RoundedRectangleBorder(
           borderRadius: radius,
