@@ -31,6 +31,7 @@ import '../../features/style_guide/presentation/style_guide_screen.dart';
 import '../../features/help/presentation/help_screen.dart';
 import '../../features/metronome/presentation/free_metronome_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/kudos/presentation/received_kudos_screen.dart';
 import '../../features/invites/presentation/invites_screen.dart';
 import '../../features/invites/presentation/join_team_screen.dart';
 import '../../features/team_events/presentation/team_event_detail_screen.dart';
@@ -292,6 +293,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           // da lista porque é a rota mais rasa da casca — nenhuma outra a
           // prefixa, então a ordem aqui é só a da leitura.
           GoRoute(path: '/inicio', builder: (_, __) => const HomeScreen()),
+          // Destino do aviso de parabéns e do atalho "Elogios" do Início.
+          GoRoute(
+            path: '/inicio/elogios',
+            builder: (_, __) => _withActiveTeam(
+              ref,
+              (id) => ReceivedKudosScreen(teamId: id),
+            ),
+          ),
           // As telas de configuração vêm **antes** de `/equipe` para preservar
           // a ordem de correspondência que o roteador já tinha.
           //

@@ -163,6 +163,18 @@ const helpFaq = <FaqEntry>[
         'para **Desistir** na mesma faixa.',
   ),
   FaqEntry(
+    question: 'Como elogio um colega?',
+    answer: 'Depois do culto, abra a escala: quem serviu nela vê **Elogios** '
+        'e o botão **Elogiar**. Escolha a pessoa, toque numa frase pronta ou '
+        'escreva a sua, e mande. A equipe inteira vê o elogio, e quem recebe '
+        'é avisado no celular. São até três por escala.\n\n'
+        'No dia do aniversário de alguém, em **Equipe › Aniversários**, toque '
+        'em **Dar parabéns**. Os elogios que você recebeu ficam em '
+        '**Início › Elogios**.\n\n'
+        'Quem escreveu pode apagar o próprio elogio, e a liderança apaga '
+        'qualquer um. Se algum for ofensivo, toque no ⋮ e em **Denunciar**.',
+  ),
+  FaqEntry(
     question: 'Como acompanho os compromissos da equipe?',
     answer: 'Na **Agenda**. Os dias pintados no calendário têm compromisso: as '
         'escalas, com o horário do ensaio quando houver, e os eventos da '

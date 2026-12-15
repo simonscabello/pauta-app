@@ -63,6 +63,12 @@ List<({String title, List<EverythingItem> items})> everythingGroups({
             route: '/disponibilidade',
             keywords: 'não posso indisponível folga viagem',
           ),
+          const EverythingItem(
+            icon: AppIcons.handHeart,
+            label: 'Elogios',
+            route: '/inicio/elogios',
+            keywords: 'parabéns agradecer aniversário',
+          ),
           if (whatsAppAvailable)
             const EverythingItem(
               icon: AppIcons.chatCircle,

@@ -34,6 +34,7 @@ import '../../../shared/widgets/share_action.dart';
 import '../../../shared/widgets/unavailable_badge.dart';
 import '../../../shared/widgets/you_highlight.dart';
 import '../../event_reviews/data/event_review_repository.dart';
+import '../../kudos/presentation/event_kudos_section.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../songs/data/song_repository.dart';
 import '../../songs/presentation/lyrics_reader.dart';
@@ -593,6 +594,11 @@ class _EventDetailBody extends ConsumerWidget {
                 myMembershipId: myMembershipId,
               ),
               const SizedBox(height: AppSpacing.xl),
+              // Depois do culto: elogios entre quem serviu
+              // (docs/produto/elogios.md). Some sozinha quando não há o que
+              // mostrar.
+              if (!event.isDraft && !event.acceptsConfirmation)
+                EventKudosSection(event: event),
               // As portas do fim, numa lista como as do resto do app (até
               // 12/2026 eram dois textos soltos, que só respondiam em cima da
               // palavra).

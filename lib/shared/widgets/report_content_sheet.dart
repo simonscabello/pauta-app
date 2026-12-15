@@ -12,19 +12,20 @@ import 'app_labeled_field.dart';
 import 'app_notice.dart';
 import 'app_submit_button.dart';
 
-/// O que se denuncia: música do catálogo (o repertório de outra equipe) ou a
-/// foto de alguém da equipe. Exigido pela política de conteúdo gerado por
+/// O que se denuncia: música do catálogo (o repertório de outra equipe), a
+/// foto de alguém da equipe ou um elogio. Exigido pela política de conteúdo gerado por
 /// usuário da Google Play; quem lê é o Pauta Admin.
 enum ReportKind {
   catalogSong('CATALOG_SONG'),
-  profilePhoto('PROFILE_PHOTO');
+  profilePhoto('PROFILE_PHOTO'),
+  kudo('KUDO');
 
   const ReportKind(this.apiValue);
   final String apiValue;
 }
 
-/// Abre a folha de denúncia. [targetId] é o `sourceSongId` do catálogo ou o
-/// id do vínculo de quem está na foto.
+/// Abre a folha de denúncia. [targetId] é o `sourceSongId` do catálogo, o
+/// id do vínculo de quem está na foto ou o id do elogio.
 Future<void> showReportContentSheet(
   BuildContext context, {
   required ReportKind kind,
@@ -112,9 +113,11 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              widget.kind == ReportKind.catalogSong
-                  ? 'Denunciar música'
-                  : 'Denunciar foto',
+              switch (widget.kind) {
+                ReportKind.catalogSong => 'Denunciar música',
+                ReportKind.profilePhoto => 'Denunciar foto',
+                ReportKind.kudo => 'Denunciar elogio',
+              },
               style: theme.textTheme.titleLarge,
             ),
             const SizedBox(height: AppSpacing.xs),
