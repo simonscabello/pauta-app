@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/network/api_exception.dart';
+import '../../../core/responsive/adaptive_dialog.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
@@ -9,10 +11,14 @@ import '../../../shared/widgets/app_badge.dart';
 import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_detail_header.dart';
 import '../../../shared/widgets/app_fact_list.dart';
+import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../songs/data/song_repository.dart';
 import '../../songs/presentation/lyrics_reader.dart';
+import '../../songs/presentation/song_detail_screen.dart';
 import '../../songs/presentation/song_resources.dart';
+import '../data/event_repository.dart';
 import '../domain/event_models.dart';
 
 /// A música aberta de dentro da escala: tom, recado, links e letra.
@@ -85,15 +91,28 @@ class _EventSongSheet extends ConsumerWidget {
     final detail = ref
         .watch(songProvider((teamId: teamId, songId: song.songId)))
         .whenData((cached) => cached.data);
+    // As músicas do culto como a escala está agora (a tela embaixo a mantém
+    // carregada): a anotação salva aqui mesmo precisa chegar ao leitor.
+    final atuais = eventId == null
+        ? null
+        : ref
+            .watch(eventProvider(eventId!))
+            .valueOrNull
+            ?.data
+            .songs
+            .where((s) => s.serviceId == song.serviceId)
+            .toList();
+    final songs =
+        atuais != null && atuais.isNotEmpty ? atuais : serviceSongs;
     void openReader({bool chordMode = false}) {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => EventLyricsScreen(
             teamId: teamId,
-            songs: serviceSongs,
-            initialIndex: serviceSongs
+            songs: songs,
+            initialIndex: songs
                 .indexWhere((s) => s.songId == song.songId)
-                .clamp(0, serviceSongs.length - 1),
+                .clamp(0, songs.length - 1),
             chordMode: chordMode,
             eventId: eventId,
           ),
@@ -200,6 +219,10 @@ class _EventSongSheet extends ConsumerWidget {
                   : null,
             ),
           ),
+          if (eventId != null) ...[
+            const SizedBox(height: AppSpacing.xl),
+            _MyScheduleNote(eventId: eventId!, song: song),
+          ],
           const SizedBox(height: AppSpacing.xl),
           // A escala não carrega a letra -- são centenas de caracteres por
           // música e ela já é a tela mais pesada. Aqui a busca é de uma música
@@ -207,6 +230,69 @@ class _EventSongSheet extends ConsumerWidget {
           _Lyrics(teamId: teamId, songId: song.songId),
         ],
       ),
+    );
+  }
+}
+
+/// A anotação de quem lê nesta música **desta escala**: o texto que quem
+/// ministra lê antes dela, a entrada que muda só neste domingo. Só a pessoa
+/// vê. A "Minha anotação" da página da música é outra: vale em toda escala.
+class _MyScheduleNote extends ConsumerStatefulWidget {
+  const _MyScheduleNote({required this.eventId, required this.song});
+
+  final String eventId;
+  final EventSong song;
+
+  @override
+  ConsumerState<_MyScheduleNote> createState() => _MyScheduleNoteState();
+}
+
+class _MyScheduleNoteState extends ConsumerState<_MyScheduleNote> {
+  /// A folha não se reconstrói com a escala nova: o texto salvo fica aqui.
+  late String _note = widget.song.myNote?.trim() ?? '';
+
+  Future<void> _edit() async {
+    final text = await showAdaptiveSheet<String>(
+      context: context,
+      maxWidth: AppSpacing.formMaxWidth,
+      builder: (_) => MyNoteSheet(
+        initial: _note,
+        subtitle: 'Só você vê, e só nesta escala.',
+        hint: 'Ex.: ler o Salmo 23 antes de começar',
+        maxLength: 4000,
+      ),
+    );
+    if (text == null || !mounted) return;
+    try {
+      final saved = await ref
+          .read(eventRepositoryProvider)
+          .setSongNote(widget.eventId, widget.song, text.trim());
+      if (!mounted) return;
+      setState(() => _note = saved ?? '');
+      // A escala volta do servidor com a anotação, e é ela que vai para o
+      // aparelho e para o leitor.
+      ref.invalidate(eventProvider(widget.eventId));
+    } on ApiException catch (error) {
+      if (mounted) {
+        showAppSnackBar(context, error.message, tone: AppTone.danger);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppGroup(
+      title: 'Minha anotação nesta escala',
+      children: [
+        AppGroupRow(
+          icon: AppIcons.notePencil,
+          // Vazia, uma linha só, como a da página da música (12/2026): o
+          // exemplo mora no campo, e o "só você vê", na folha.
+          title: _note.isEmpty ? 'Anotar algo para este culto' : _note,
+          subtitle: _note.isEmpty ? null : 'Só você vê.',
+          onTap: _edit,
+        ),
+      ],
     );
   }
 }

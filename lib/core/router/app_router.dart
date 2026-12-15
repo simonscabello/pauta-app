@@ -588,7 +588,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (_, state) => _withActiveTeam(
                       ref,
                       (id) => SetlistFormScreen(
-                        teamId: id,
+                        // A equipe da escala, quando ela vem junto: quem
+                        // ministra numa equipe pode estar com outra ativa
+                        // (armadilha 10).
+                        teamId: (state.extra as Event?)?.teamId ?? id,
                         eventId: state.pathParameters['eventId']!,
                         // A escala vem por `extra` para a tela abrir já com o
                         // repertório atual, sem uma segunda ida ao servidor.
