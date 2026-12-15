@@ -100,12 +100,6 @@ const helpFaq = <FaqEntry>[
         'cadastra. Quem serve, a data e o ensaio continuam com quem lidera.',
   ),
   FaqEntry(
-    question: 'Como mando as letras para a projeção?',
-    answer: 'Abra a escala e, embaixo das músicas de cada culto, toque em '
-        '**Copiar letras**. As letras vão juntas, na ordem do culto e com o '
-        'nome de cada música, prontas para colar no programa da projeção.',
-  ),
-  FaqEntry(
     question: 'Dá para ver minhas escalas no calendário do celular?',
     answer: 'Dá. Em **Perfil**, toque em **Escalas no calendário** e em '
         '**Gerar link**. Copie o link e cole no Google Agenda (no computador, '

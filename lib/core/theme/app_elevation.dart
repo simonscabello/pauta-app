@@ -23,9 +23,10 @@ class AppElevation {
 
   /// A elevação do que se toca e está em relevo (chip, botão secundário,
   /// barra de escolha), para os `Material` que pedem número e não sombra.
-  /// Era 1, e a sombra quase não se via: o relevo "flutuando" (12/2026) pede
-  /// uma sombra curta que se veja sobre o papel, sem virar peça pairando.
-  static const double touchableElevation = 2;
+  /// Foi 1, depois 2 (o relevo "flutuando", 12/2026); voltou a 1 em
+  /// 15/12/2026, com a sombra mais clara ([AppColors.raisedShadow]): com a
+  /// página em cartões, botão e ladrilho com sombra de 2 pesavam demais.
+  static const double touchableElevation = 1;
 
   /// A mesma peça em relevo desenhada por `BoxDecoration`: o ladrilho da
   /// música ([CardSurface.raised]). Difusa e curta: a peça flutua um pouco,
@@ -34,13 +35,8 @@ class AppElevation {
     final dark = scheme.brightness == Brightness.dark;
     return [
       BoxShadow(
-        color: scheme.shadow.withValues(alpha: dark ? 0.40 : 0.09),
-        blurRadius: 8,
-        offset: const Offset(0, 2),
-      ),
-      BoxShadow(
         color: scheme.shadow.withValues(alpha: dark ? 0.30 : 0.05),
-        blurRadius: 2,
+        blurRadius: 4,
         offset: const Offset(0, 1),
       ),
     ];

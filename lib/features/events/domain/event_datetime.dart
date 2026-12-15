@@ -122,14 +122,21 @@ String formatRehearsalDayPhrase(
 /// antes dela. A data por extenso ("Segunda-feira, 10 de agosto 00:30")
 /// estourava o cartão e não acrescentava nada de útil -- o ensaio acontece na
 /// semana da escala, e ninguém marca um três semanas antes.
+///
+/// [fullWeekday] escreve o dia por extenso ("sábado 16:00") onde há espaço: a
+/// página da escala. Os cartões da agenda e da Início continuam com "sáb".
 String formatRehearsalTime(
   DateTime rehearsalAt,
   DateTime startsAt,
-  String timezone,
-) {
+  String timezone, {
+  bool fullWeekday = false,
+}) {
   final hora = formatEventTime(rehearsalAt, timezone);
   if (isSameLocalDay(rehearsalAt, startsAt, timezone)) return hora;
-  return '${formatEventShortWeekday(rehearsalAt, timezone)} $hora';
+  final dia = fullWeekday
+      ? formatEventWeekdayName(rehearsalAt, timezone)
+      : formatEventShortWeekday(rehearsalAt, timezone);
+  return '$dia $hora';
 }
 
 /// "DOM", "QUI" — o dia da semana dentro do bloco de data.

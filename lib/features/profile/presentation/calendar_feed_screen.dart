@@ -195,6 +195,7 @@ class _CalendarFeedScreenState extends ConsumerState<CalendarFeedScreen> {
                     const SizedBox(height: AppSpacing.lg),
                     Wrap(
                       spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
                       children: [
                         TextButton(
                           style: AppButtonStyles.compactText,

@@ -9,6 +9,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_button_styles.dart';
+import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_notice.dart';
@@ -124,12 +125,10 @@ class _EventReviewsMonthScreenState
                 ),
                 data: (items) {
                   if (items.isEmpty) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.xl,
-                      ),
-                      // O mês vazio dá o próximo passo: sem ele, quem abre o
-                      // atalho sem pendência recente via só uma frase.
+                    // O mês vazio dá o próximo passo: sem ele, quem abre o
+                    // atalho sem pendência recente via só uma frase.
+                    return AppCard(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
                       child: Column(
                         children: [
                           Text(
@@ -155,38 +154,23 @@ class _EventReviewsMonthScreenState
                       ),
                     );
                   }
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  // A contagem é o título do bloco, e não uma frase solta.
+                  return AppGroup(
+                    title: items.length == 1
+                        ? '1 para avaliar'
+                        : '${items.length} para avaliar',
+                    dividerIndent: AppGroup.textIndent,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          left: AppSpacing.xs,
-                          bottom: AppSpacing.sm,
-                        ),
-                        child: Text(
-                          items.length == 1
-                              ? '1 para avaliar'
-                              : '${items.length} para avaliar',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                      for (final item in items)
+                        AppGroupRow(
+                          title: formatEventWeekdayDate(
+                            item.startsAt,
+                            timezone,
                           ),
+                          subtitle: item.title,
+                          onTap: () => context
+                              .push('/agenda/${item.eventId}/avaliacao'),
                         ),
-                      ),
-                      AppGroup(
-                        dividerIndent: AppGroup.textIndent,
-                        children: [
-                          for (final item in items)
-                            AppGroupRow(
-                              title: formatEventWeekdayDate(
-                                item.startsAt,
-                                timezone,
-                              ),
-                              subtitle: item.title,
-                              onTap: () => context
-                                  .push('/agenda/${item.eventId}/avaliacao'),
-                            ),
-                        ],
-                      ),
                     ],
                   );
                 },

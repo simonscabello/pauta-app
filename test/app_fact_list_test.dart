@@ -33,12 +33,14 @@ void main() {
                 value: 'sáb 19:00',
               ),
               AppFact(
-                icon: AppIcons.starFill,
-                // Três funções, três ícones na mesma pílula.
-                moreIcons: [AppIcons.clock, AppIcons.church],
-                label: 'Sua função',
+                icon: AppIcons.musicNotes,
+                label: 'Funções',
                 value: 'Ministra · Vocal · Violão',
-                highlight: true,
+                // Os selos no lugar do texto; o texto fica para o leitor de
+                // tela.
+                valueChild: Wrap(
+                  children: [Text('Ministra'), Text('Vocal'), Text('Violão')],
+                ),
               ),
             ],
           ),
@@ -48,11 +50,9 @@ void main() {
 
     expect(find.text('Manhã 08:30'), findsOneWidget);
     expect(find.text('Noite 19:00'), findsOneWidget);
-    expect(find.text('Ministra · Vocal · Violão'), findsOneWidget);
-    expect(find.byIcon(AppIcons.starFill), findsOneWidget);
-    // Uma vez na própria linha (Ensaio, Cultos), outra na pílula.
-    expect(find.byIcon(AppIcons.clock), findsNWidgets(2));
-    expect(find.byIcon(AppIcons.church), findsNWidgets(2));
+    expect(find.text('Violão'), findsOneWidget);
+    expect(find.bySemanticsLabel('Ministra · Vocal · Violão'), findsOneWidget);
+    expect(find.byIcon(AppIcons.clock), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

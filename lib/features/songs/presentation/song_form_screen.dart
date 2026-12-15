@@ -1071,8 +1071,11 @@ class _ChipField extends StatelessWidget {
             ),
           ),
         const SizedBox(height: AppSpacing.sm),
+        // runSpacing: no PC o chip não tem a folga de toque do celular, e a
+        // linha que quebra ("De onde vem esta cifra") encostava na de cima.
         Wrap(
           spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
           children: [
             for (final entry in options.entries)
               ChoiceChip(

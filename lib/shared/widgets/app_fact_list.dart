@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_status_colors.dart';
@@ -12,7 +11,7 @@ class AppFact {
     required this.label,
     required this.value,
     required this.icon,
-    this.moreIcons = const [],
+    this.valueChild,
     this.hint,
     this.highlight = false,
     this.status,
@@ -25,15 +24,15 @@ class AppFact {
   final String value;
   final IconData icon;
 
-  /// Os ícones depois do primeiro ("Vocal · Baixo"): o quadrado vira uma
-  /// pílula com todos, lado a lado, separados por uma barra fina.
-  final List<IconData> moreIcons;
+  /// No lugar do texto do valor, quando ele não é texto (os selos das funções
+  /// na escala). [value] continua sendo o que o leitor de tela lê.
+  final Widget? valueChild;
 
   /// Linha de apoio embaixo do valor ("equipe: G", "domingo").
   final String? hint;
 
   /// O fato que mais importa a quem toca (sua função, o tom desta escala):
-  /// valor em cobalto e ícone na lima, a cor do que é seu.
+  /// valor e ícone em cobalto.
   final bool highlight;
 
   /// Uma resposta já dada sobre este fato ("Confirmado"), num selo verde
@@ -60,9 +59,13 @@ class AppFact {
 /// rótulo fica à esquerda, o valor à direita, e o que for comprido quebra
 /// dentro do próprio lado — nada encolhe e nada vira reticências.
 class AppFactList extends StatelessWidget {
-  const AppFactList({super.key, required this.facts});
+  const AppFactList({super.key, required this.facts, this.header});
 
   final List<AppFact> facts;
+
+  /// O que vem antes dos fatos, no mesmo cartão (a data da escala): um bloco
+  /// só, em vez de um cartão de título e outro de fatos (12/2026).
+  final Widget? header;
 
   @override
   Widget build(BuildContext context) {
@@ -73,12 +76,28 @@ class AppFactList extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (header != null) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.md,
+              ),
+              child: header,
+            ),
+            Divider(
+              height: 1,
+              thickness: 1,
+              color: theme.colorScheme.outlineVariant,
+            ),
+          ],
           for (var i = 0; i < facts.length; i++) ...[
             if (i > 0)
               Divider(
                 height: 1,
                 thickness: 1,
-                indent: AppSpacing.lg + _FactRow.badgeSize + AppSpacing.md,
+                indent: AppSpacing.lg + _FactRow.iconSize + AppSpacing.md,
                 color: theme.colorScheme.outlineVariant,
               ),
             _FactRow(fact: facts[i]),
@@ -94,7 +113,7 @@ class _FactRow extends StatelessWidget {
 
   final AppFact fact;
 
-  static const badgeSize = 36.0;
+  static const iconSize = 22.0;
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +122,6 @@ class _FactRow extends StatelessWidget {
     final multiline =
         fact.value.contains('\n') || fact.hint != null || fact.status != null;
 
-    final iconColor = fact.highlight ? AppColors.brandInk : scheme.primary;
     final valueStyle = theme.textTheme.titleMedium?.copyWith(
       fontWeight: FontWeight.w700,
       color: fact.highlight ? scheme.primary : scheme.onSurface,
@@ -121,48 +139,21 @@ class _FactRow extends StatelessWidget {
         crossAxisAlignment:
             multiline ? CrossAxisAlignment.start : CrossAxisAlignment.center,
         children: [
-          // Quadrado na cor da marca, nunca no neutro: o bege do
-          // `surfaceContainerHigh` sumia contra o cartão (visto num celular em
-          // 12/2026). O que é seu vai na lima, como na manchete da Início.
-          Container(
-            constraints: const BoxConstraints(
-              minWidth: badgeSize,
-              minHeight: badgeSize,
-            ),
-            padding: fact.moreIcons.isEmpty
-                ? null
-                : const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: fact.highlight
-                  ? AppColors.brandLime
-                  : scheme.primaryContainer,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final (i, icon)
-                    in [fact.icon, ...fact.moreIcons].indexed) ...[
-                  if (i > 0)
-                    Container(
-                      width: 1,
-                      height: 16,
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xs + 2,
-                      ),
-                      color: iconColor.withValues(alpha: 0.25),
-                    ),
-                  Icon(icon, size: 20, color: iconColor),
-                ],
-              ],
+          // Só o traço, sem o quadrado de cor atrás (12/2026): com a página
+          // em cartões, o quadrado era uma caixa dentro da caixa.
+          Padding(
+            padding: EdgeInsets.only(top: multiline ? 2 : 0),
+            child: Icon(
+              fact.icon,
+              size: iconSize,
+              color: fact.highlight ? scheme.primary : scheme.onSurface,
             ),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             flex: 2,
             child: Padding(
-              padding: EdgeInsets.only(top: multiline ? 8 : 0),
+              padding: EdgeInsets.only(top: multiline ? 2 : 0),
               child: Text(
                 fact.label,
                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -174,28 +165,34 @@ class _FactRow extends StatelessWidget {
           const SizedBox(width: AppSpacing.md),
           Expanded(
             flex: 3,
-            child: Padding(
-              padding: EdgeInsets.only(top: multiline ? 6 : 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (fact.valueChild case final child?)
+                  Semantics(
+                    label: fact.value,
+                    child: ExcludeSemantics(child: child),
+                  )
+                else
                   for (final line in fact.value.split('\n'))
                     Text(line, textAlign: TextAlign.end, style: valueStyle),
-                  if (fact.hint != null)
-                    Text(
-                      fact.hint!,
-                      textAlign: TextAlign.end,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                if (fact.hint != null)
+                  Text(
+                    fact.hint!,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
                     ),
-                  if (fact.status != null) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    _StatusBadge(label: fact.status!, tappable: fact.onTap != null),
-                  ],
+                  ),
+                if (fact.status != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  FactStatusBadge(
+                    label: fact.status!,
+                    tappable: fact.onTap != null,
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
           // Tocável sem selo (o selo já traz a sua seta): a seta diz que abre.
@@ -211,8 +208,13 @@ class _FactRow extends StatelessWidget {
   }
 }
 
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.label, required this.tappable});
+/// "✓ Confirmado ⌄": a resposta já dada, em verde; a seta diz que muda.
+class FactStatusBadge extends StatelessWidget {
+  const FactStatusBadge({
+    super.key,
+    required this.label,
+    required this.tappable,
+  });
 
   final String label;
   final bool tappable;

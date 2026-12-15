@@ -26,7 +26,6 @@ import '../../../shared/widgets/app_options_sheet.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/cache_stamp_banner.dart';
-import '../../../shared/widgets/copy_with_feedback.dart';
 import '../../../shared/widgets/open_link.dart';
 import '../../../shared/widgets/position_icon.dart';
 import '../../../shared/widgets/section_header.dart';
@@ -36,18 +35,15 @@ import '../../../shared/widgets/you_highlight.dart';
 import '../../event_reviews/data/event_review_repository.dart';
 import '../../kudos/presentation/event_kudos_section.dart';
 import '../../auth/application/auth_controller.dart';
-import '../../songs/data/song_repository.dart';
 import '../../songs/presentation/lyrics_reader.dart';
 import '../application/attendance_queue.dart';
 import '../application/played_songs.dart';
 import '../data/agenda_provider.dart';
 import '../data/event_repository.dart';
-import '../../team/domain/position_visuals.dart';
 import '../domain/event_datetime.dart';
 import '../domain/event_models.dart';
 import '../domain/listen_playlist.dart';
 import '../domain/schedule_share_text.dart';
-import '../domain/service_lyrics_text.dart';
 import '../domain/setlist_duration.dart';
 import '../../suggestions/presentation/suggest_song_sheet.dart';
 import '../../unavailability/domain/unavailability_models.dart';
@@ -56,6 +52,7 @@ import 'duplicate_event_dialog.dart';
 import 'event_offline_status_row.dart';
 import 'event_song_sheet.dart';
 import 'schedule_calendar_action.dart';
+import 'service_period.dart';
 
 class EventDetailScreen extends ConsumerWidget {
   const EventDetailScreen({super.key, required this.eventId});
@@ -296,10 +293,15 @@ class EventDetailScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             FilledButton.icon(
-              onPressed: () => shareText(sheetContext, url),
+              onPressed: () => shareText(
+                sheetContext,
+                url,
+                copiedMessage: 'Link copiado. É só colar onde quiser.',
+              ),
               icon: const Icon(AppIcons.shareNetwork, size: 18),
               label: const Text('Compartilhar link'),
             ),
+            const SizedBox(height: AppSpacing.sm),
             TextButton(
               onPressed: () async {
                 try {
@@ -705,14 +707,18 @@ class _EventHeader extends ConsumerWidget {
     final services = event.displayServices;
     final rehearsalAt = event.rehearsalAt;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // O título num cartão, como na música (12/2026): solto no papel,
-        // parecia largado na tela.
-        AppCard(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: AppDetailHeader(
+    final valueStyle = theme.textTheme.titleMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+    );
+
+    // Um cartão só (12/2026): a data, a sua resposta e, abaixo do fio, os
+    // fatos. Eram dois cartões, e o "Confirmado" ia escondido na linha dos
+    // cultos.
+    return AppFactList(
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppDetailHeader(
             title: formatEventWeekdayDate(event.startsAt, timezone),
             lines: [
               if (event.hasTitle)
@@ -730,65 +736,77 @@ class _EventHeader extends ConsumerWidget {
                 ),
             ],
           ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        AppFactList(
-          facts: [
-            if (services.length <= 1)
-              AppFact(
-                icon: AppIcons.church,
-                label: services.isEmpty ? 'Culto' : services.first.label,
-                value: formatEventTime(
-                  services.isEmpty ? event.startsAt : services.first.startsAt,
-                  timezone,
-                ),
-                status: serviceConfirmed ? 'Confirmado' : null,
-                onTap: serviceConfirmed
-                    ? () => changeServiceAnswer(context, ref, event)
-                    : null,
-              )
-            else
-              AppFact(
-                icon: AppIcons.church,
-                label: 'Cultos',
-                // Uma linha por culto, com a hora alinhada: é a pergunta de
-                // quem abre a escala, e comparar 08:30 com 19:00 é de relance.
-                // Cada culto na própria linha, alinhados à direita.
-                value: [
-                  for (final service in services)
-                    serviceNameAndTime(
-                      service.label,
-                      service.startsAt,
-                      timezone,
-                    ),
-                ].join('\n'),
-                status: serviceConfirmed ? 'Confirmado' : null,
-                onTap: serviceConfirmed
-                    ? () => changeServiceAnswer(context, ref, event)
-                    : null,
+          if (serviceConfirmed) ...[
+            const SizedBox(height: AppSpacing.sm),
+            InkWell(
+              onTap: () => changeServiceAnswer(context, ref, event),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: FactStatusBadge(label: 'Confirmado', tappable: true),
               ),
-            AppFact(
-              icon: AppIcons.clock,
-              label: 'Ensaio',
-              value: rehearsalAt == null
-                  ? 'Sem ensaio'
-                  : formatRehearsalTime(rehearsalAt, event.startsAt, timezone),
             ),
-            if (youPositions.isNotEmpty)
-              AppFact(
-                // O ícone da função, como no cartão da Início; a estrela não
-                // dizia nada que o destaque já não diga.
-                icon: PositionVisuals.lineIcon(youPositions.first),
-                moreIcons: [
-                  for (final position in youPositions.skip(1))
-                    PositionVisuals.lineIcon(position),
-                ],
-                label: 'Sua função',
-                value: youPositions.join(' · '),
-                highlight: true,
-              ),
           ],
+        ],
+      ),
+      facts: [
+        AppFact(
+          icon: AppIcons.church,
+          label: services.length > 1 ? 'Cultos' : 'Culto',
+          value: [
+            for (final service in services)
+              serviceNameAndTime(service.label, service.startsAt, timezone),
+            if (services.isEmpty) formatEventTime(event.startsAt, timezone),
+          ].join('\n'),
+          // Um culto por linha, com sol ou lua: comparar 08:30 com 19:00 é de
+          // relance, e o ícone diz o que "Manhã" e "Noite" diziam.
+          valueChild: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final service in services)
+                ServiceTimeLabel(
+                  label: service.label,
+                  startsAt: service.startsAt,
+                  timezone: timezone,
+                  style: valueStyle,
+                ),
+              if (services.isEmpty)
+                ServiceTimeLabel(
+                  label: '',
+                  startsAt: event.startsAt,
+                  timezone: timezone,
+                  style: valueStyle,
+                ),
+            ],
+          ),
         ),
+        AppFact(
+          icon: AppIcons.clock,
+          label: 'Ensaio',
+          value: rehearsalAt == null
+              ? 'Sem ensaio'
+              : formatRehearsalTime(
+                  rehearsalAt,
+                  event.startsAt,
+                  timezone,
+                  fullWeekday: true,
+                ),
+        ),
+        if (youPositions.isNotEmpty)
+          AppFact(
+            icon: AppIcons.musicNotes,
+            label: youPositions.length > 1 ? 'Funções' : 'Função',
+            value: youPositions.join(' · '),
+            // Os selos lima da Início: a cor do que é seu.
+            valueChild: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final name in youPositions) PositionChip(name: name),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -1827,9 +1845,7 @@ class _SongsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(
-          title: event.songs.isEmpty
-              ? 'Músicas'
-              : 'Músicas (${event.songs.length})',
+          title: 'Músicas',
           // No modo "na hora" a linha de apoio impede a lista de ser lida
           // como escala pela metade. Vazia, quem diz isso é o quadro abaixo.
           subtitle: event.isRepertoireOnTheFly && event.songs.isNotEmpty
@@ -1988,31 +2004,15 @@ class _ServiceSongsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(
-              AppIcons.church,
-              size: 15,
-              color: scheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                serviceNameAndTime(service.label, service.startsAt, timezone),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            if (songs.length > 1)
-              Text(
-                '${songs.length}',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-          ],
+        // Sol ou lua e a hora, sem contagem (12/2026): a lista logo abaixo já
+        // mostra quantas são.
+        ServiceTimeLabel(
+          label: service.label,
+          startsAt: service.startsAt,
+          timezone: timezone,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
         ),
         // Culto sem música numa escala que já tem repertório é informação, não
         // vazio: quer dizer que falta montar este aqui.
@@ -2038,40 +2038,35 @@ class _ServiceSongsSection extends StatelessWidget {
               serviceSongs: songs,
             ),
         // Modo culto: o leitor com a cifra, da primeira música que falta
-        // tocar em diante. "Copiar letras" junta as letras do culto, na
-        // ordem, para quem opera a projeção.
+        // tocar em diante.
         if (songs.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Consumer(
-                builder: (context, ref, _) {
-                  final played = ref.watch(playedSongsProvider.notifier);
-                  ref.watch(playedSongsProvider);
-                  final next =
-                      songs.indexWhere((s) => !played.isPlayed(eventId, s));
-                  return TextButton.icon(
-                    style: AppButtonStyles.compactText,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => EventLyricsScreen(
-                          teamId: teamId,
-                          eventId: eventId,
-                          songs: songs,
-                          initialIndex: next < 0 ? 0 : next,
-                          chordMode: true,
-                        ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Consumer(
+              builder: (context, ref, _) {
+                final played = ref.watch(playedSongsProvider.notifier);
+                ref.watch(playedSongsProvider);
+                final next =
+                    songs.indexWhere((s) => !played.isPlayed(eventId, s));
+                return TextButton.icon(
+                  style: AppButtonStyles.compactText,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => EventLyricsScreen(
+                        teamId: teamId,
+                        eventId: eventId,
+                        songs: songs,
+                        initialIndex: next < 0 ? 0 : next,
+                        chordMode: true,
                       ),
                     ),
-                    icon: const Icon(AppIcons.playCircle, size: 18),
-                    label: Text(next > 0 ? 'Continuar o culto' : 'Modo culto'),
-                  );
-                },
-              ),
-              _CopyServiceLyricsButton(teamId: teamId, songs: songs),
-            ],
+                  ),
+                  icon: const Icon(AppIcons.playCircle, size: 18),
+                  label: Text(next > 0 ? 'Continuar o culto' : 'Modo culto'),
+                );
+              },
+            ),
           ),
         ],
         if (setlistDurationLabel(songs) case final total?)
@@ -2085,79 +2080,6 @@ class _ServiceSongsSection extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _CopyServiceLyricsButton extends ConsumerStatefulWidget {
-  const _CopyServiceLyricsButton({
-    required this.teamId,
-    required this.songs,
-  });
-
-  final String teamId;
-  final List<EventSong> songs;
-
-  @override
-  ConsumerState<_CopyServiceLyricsButton> createState() =>
-      _CopyServiceLyricsButtonState();
-}
-
-class _CopyServiceLyricsButtonState
-    extends ConsumerState<_CopyServiceLyricsButton> {
-  bool _loading = false;
-
-  Future<void> _copyLyrics() async {
-    setState(() => _loading = true);
-    try {
-      final songsWithLyrics = <({String title, String? lyrics})>[];
-      for (final song in widget.songs) {
-        final cached = await ref.read(
-          songProvider((teamId: widget.teamId, songId: song.songId)).future,
-        );
-        if (!mounted) return;
-        songsWithLyrics.add((title: song.title, lyrics: cached.data.lyrics));
-      }
-
-      if (!mounted) return;
-      final text = buildServiceLyricsText(songsWithLyrics);
-      if (text == null) {
-        showAppSnackBar(
-          context,
-          'Nenhuma música deste culto tem letra no Pauta.',
-        );
-        return;
-      }
-
-      await copyWithFeedback(context, text, message: 'Letras copiadas.');
-    } on ApiException catch (error) {
-      if (mounted) showAppSnackBar(context, error.message, tone: AppTone.danger);
-    } catch (_) {
-      if (mounted) {
-        showAppSnackBar(
-          context,
-          'Não foi possível buscar as letras deste culto.',
-          tone: AppTone.danger,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return TextButton.icon(
-      style: AppButtonStyles.compactText,
-      onPressed: _loading ? null : _copyLyrics,
-      icon: _loading
-          ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : const Icon(AppIcons.copy, size: 18),
-      label: Text(_loading ? 'Buscando letras…' : 'Copiar letras'),
     );
   }
 }
@@ -2257,7 +2179,9 @@ class _SongRow extends ConsumerWidget {
                 song.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyLarge?.copyWith(
+                // O peso da tela de editar as músicas (12/2026): o nome é o
+                // que se procura na lista.
+                style: theme.textTheme.titleSmall?.copyWith(
                   color: isPlayed ? scheme.onSurfaceVariant : null,
                   decoration: isPlayed ? TextDecoration.lineThrough : null,
                   fontWeight: isNext ? FontWeight.w700 : null,

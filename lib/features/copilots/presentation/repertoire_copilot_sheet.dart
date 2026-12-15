@@ -619,6 +619,7 @@ class _SuggestedTile extends StatelessWidget {
                 // explicava passando o mouse, e no celular não há mouse.
                 Wrap(
                   spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
                   children: [
                     TextButton.icon(
                       style: AppButtonStyles.compactText.copyWith(

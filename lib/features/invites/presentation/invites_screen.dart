@@ -84,11 +84,7 @@ class InvitesScreen extends ConsumerWidget {
                     AppSpacing.xxl,
                   ),
                   children: [
-                    const SectionHeader(
-                      title: 'Convite geral',
-                      subtitle: 'Qualquer pessoa com este código entra na '
-                          'equipe como membro.',
-                    ),
+                    const SectionHeader(title: 'Convite geral'),
                     if (general.isNotEmpty) ...[
                       // O alvo do tour do líder: o código que se manda à
                       // equipe. Sem código ainda, o botão de gerar.
@@ -116,14 +112,21 @@ class InvitesScreen extends ConsumerWidget {
                         ),
                       ],
                     ],
-                    const SizedBox(height: AppSpacing.sm),
                     if (general.isEmpty)
                       TourTarget(
                         id: TourTargetIds.invitesGeneral,
-                        child: _GenerateButton(teamId: teamId, first: true),
-                      )
-                    else
-                      _GenerateButton(teamId: teamId, first: false),
+                        child: AppCard(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const _GeneralInviteHint(),
+                              const SizedBox(height: AppSpacing.lg),
+                              _GenerateButton(teamId: teamId),
+                            ],
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: AppSpacing.xxl),
                     _IndividualSection(teamId: teamId, invites: list),
                   ],
@@ -144,14 +147,12 @@ class _IndividualSection extends ConsumerWidget {
   final List<Invite> invites;
 
   static const _title = 'Convites individuais';
-  static const _subtitle = 'Quem aceitar assume o cadastro que você já criou, '
-      'com as funções preenchidas.';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final members = ref.watch(membersProvider(teamId));
 
-    const header = SectionHeader(title: _title, subtitle: _subtitle);
+    const header = SectionHeader(title: _title);
 
     return members.when(
       loading: () => const Column(
@@ -190,15 +191,14 @@ class _IndividualSection extends ConsumerWidget {
         final pending = all.where((m) => !m.hasAccount).toList();
 
         if (pending.isEmpty) {
-          return const Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          return const AppGroup(
+            title: _title,
             children: [
-              header,
-              AppNotice(
-                tone: AppTone.success,
+              AppGroupRow(
                 icon: AppIcons.checkCircle,
                 title: 'Todo mundo já tem conta',
-                message: 'Nenhum convite individual pendente.',
+                subtitle: 'Nenhum convite individual pendente',
+                showChevron: false,
               ),
             ],
           );
@@ -206,7 +206,6 @@ class _IndividualSection extends ConsumerWidget {
 
         return AppGroup(
           title: _title,
-          subtitle: _subtitle,
           children: [
             for (final member in pending)
               _MemberInviteRow(
@@ -379,6 +378,34 @@ class _GeneralInviteCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Gerar outro código e cancelar são raros, e cancelar apaga: vão
+          // para o ⋮, e o cartão fica com um botão só.
+          Row(
+            children: [
+              const Expanded(child: _GeneralInviteHint()),
+              PopupMenuButton<String>(
+                tooltip: 'Mais opções',
+                icon: const Icon(AppIcons.dotsThreeVertical),
+                onSelected: (value) => value == 'gerar'
+                    ? _createGeneralInvite(context, ref, teamId)
+                    : _revokeInvite(context, ref, teamId, invite),
+                itemBuilder: (_) => [
+                  appMenuItem(
+                    value: 'gerar',
+                    icon: AppIcons.plus,
+                    label: 'Gerar outro código',
+                  ),
+                  appMenuItem(
+                    value: 'cancelar',
+                    icon: AppIcons.x,
+                    label: 'Cancelar este convite',
+                    destructive: true,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
           // O código é o produto desta tela. Numa caixa própria, grande e com
           // espaçamento de leitura -- quem digita à mão precisa distinguir
           // caractere por caractere, e antes ele era uma linha de texto entre
@@ -433,20 +460,30 @@ class _GeneralInviteCard extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
           // Copiar ocupa a largura toda: é o que se faz aqui em 99 de 100
-          // visitas. Cancelar é texto discreto abaixo — era um ícone de
-          // lixeira encostado no botão de copiar, e apagava sem perguntar.
+          // visitas.
           FilledButton.icon(
             onPressed: () => _copyInvite(context, invite),
             icon: const Icon(AppIcons.copy, size: 18),
             label: const Text('Copiar convite'),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          TextButton(
-            onPressed: () => _revokeInvite(context, ref, teamId, invite),
-            style: AppButtonStyles.dangerText(scheme),
-            child: const Text('Cancelar este convite'),
-          ),
         ],
+      ),
+    );
+  }
+}
+
+/// O que o convite geral faz, dentro do cartão: solta no papel, a frase era
+/// o último texto da tela fora de um bloco.
+class _GeneralInviteHint extends StatelessWidget {
+  const _GeneralInviteHint();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(
+      'Quem usar este código vira integrante.',
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
       ),
     );
   }
@@ -511,14 +548,30 @@ Future<void> _revokeInvite(
   }
 }
 
-/// Gera um código geral. O primeiro é o botão principal da tela; depois que
-/// já existe um, "Gerar outro código" vira botão de texto — o principal passa
-/// a ser "Copiar convite".
+/// Gera um código geral: o botão do primeiro e "Gerar outro código" no ⋮.
+Future<void> _createGeneralInvite(
+  BuildContext context,
+  WidgetRef ref,
+  String teamId,
+) async {
+  try {
+    await ref.read(inviteRepositoryProvider).create(teamId);
+    ref.invalidate(invitesProvider(teamId));
+    if (context.mounted) {
+      showAppSnackBar(context, 'Código gerado.', tone: AppTone.success);
+    }
+  } on ApiException catch (e) {
+    if (context.mounted) {
+      showAppSnackBar(context, e.message, tone: AppTone.danger);
+    }
+  }
+}
+
+/// O primeiro código: o botão principal da tela, enquanto não há o que copiar.
 class _GenerateButton extends ConsumerStatefulWidget {
-  const _GenerateButton({required this.teamId, required this.first});
+  const _GenerateButton({required this.teamId});
 
   final String teamId;
-  final bool first;
 
   @override
   ConsumerState<_GenerateButton> createState() => _GenerateButtonState();
@@ -529,51 +582,22 @@ class _GenerateButtonState extends ConsumerState<_GenerateButton> {
 
   Future<void> _generate() async {
     setState(() => _loading = true);
-
-    try {
-      await ref.read(inviteRepositoryProvider).create(widget.teamId);
-      ref.invalidate(invitesProvider(widget.teamId));
-      if (mounted) {
-        showAppSnackBar(
-          context,
-          'Código gerado.',
-          tone: AppTone.success,
-        );
-      }
-    } on ApiException catch (e) {
-      if (mounted) {
-        showAppSnackBar(context, e.message, tone: AppTone.danger);
-      }
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
+    await _createGeneralInvite(context, ref, widget.teamId);
+    if (mounted) setState(() => _loading = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    final icon = _loading
-        ? const SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          )
-        : const Icon(AppIcons.plus, size: 18);
-
-    if (widget.first) {
-      return FilledButton.icon(
-        onPressed: _loading ? null : _generate,
-        icon: icon,
-        label: const Text('Gerar convite geral'),
-      );
-    }
-
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(
-        onPressed: _loading ? null : _generate,
-        icon: icon,
-        label: const Text('Gerar outro código'),
-      ),
+    return FilledButton.icon(
+      onPressed: _loading ? null : _generate,
+      icon: _loading
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(AppIcons.plus, size: 18),
+      label: const Text('Gerar convite geral'),
     );
   }
 }

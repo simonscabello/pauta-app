@@ -188,12 +188,16 @@ class AppColors {
   /// O fio azulado da peça em relevo. Decorativo: quem diz o que a peça é
   /// são o texto e o preenchimento da escolhida, então não precisa dos 3:1.
   static Color raisedEdge(ColorScheme scheme) =>
-      scheme.primary.withValues(alpha: 0.28);
+      // 0.28 até 15/12/2026: o fio azul destacava toda ação secundária.
+      scheme.primary.withValues(alpha: 0.18);
 
   /// A sombra da peça em relevo: tinta no claro, porque o preto sujava o
   /// papel.
   static Color raisedShadow(ColorScheme scheme) =>
-      scheme.brightness == Brightness.light ? brandInk : scheme.shadow;
+      scheme.brightness == Brightness.light
+          // A meia força (15/12/2026): inteira, a sombra pesava em cada botão.
+          ? brandInk.withValues(alpha: 0.5)
+          : scheme.shadow;
 
   /// Borda de controle: campo, botão contornado, o que se toca. 3:1.
   static const Color lightOutline = Color(0xFF7A8196);

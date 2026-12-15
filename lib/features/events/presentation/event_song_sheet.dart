@@ -13,7 +13,6 @@ import '../../../shared/widgets/app_detail_header.dart';
 import '../../../shared/widgets/app_fact_list.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_group.dart';
-import '../../../shared/widgets/section_header.dart';
 import '../../songs/data/song_repository.dart';
 import '../../songs/presentation/lyrics_reader.dart';
 import '../../songs/presentation/song_detail_screen.dart';
@@ -223,11 +222,8 @@ class _EventSongSheet extends ConsumerWidget {
             const SizedBox(height: AppSpacing.xl),
             _MyScheduleNote(eventId: eventId!, song: song),
           ],
-          const SizedBox(height: AppSpacing.xl),
-          // A escala não carrega a letra -- são centenas de caracteres por
-          // música e ela já é a tela mais pesada. Aqui a busca é de uma música
-          // só, e só quando alguém abriu esta folha.
-          _Lyrics(teamId: teamId, songId: song.songId),
+          // Sem a letra no corpo da folha (15/12/2026): ela abre pelo ladrilho
+          // Letra, no leitor, com tamanho de letra e tela acesa.
         ],
       ),
     );
@@ -374,60 +370,3 @@ class _RepertoireLink extends StatelessWidget {
   }
 }
 
-/// A letra guardada no banco.
-///
-/// Texto e não link: site de letra sai do ar, muda de endereço e não abre no
-/// meio do culto com a internet da igreja.
-class _Lyrics extends ConsumerWidget {
-  const _Lyrics({required this.teamId, required this.songId});
-
-  final String teamId;
-  final String songId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final song = ref
-        .watch(songProvider((teamId: teamId, songId: songId)))
-        .whenData((cached) => cached.data);
-
-    return song.when(
-      loading: () => const Center(
-        child: Padding(
-          padding: EdgeInsets.all(AppSpacing.lg),
-          child: SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ),
-      ),
-      // Falhar aqui não pode esconder o tom e a cifra, que já estão na tela e
-      // vieram junto com a escala.
-      error: (_, __) => Text(
-        'Não foi possível carregar a letra agora.',
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: scheme.onSurfaceVariant,
-        ),
-      ),
-      data: (value) {
-        if (!value.hasLyrics) return const SizedBox.shrink();
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SectionHeader(
-              title: 'Letra',
-              padding: EdgeInsets.only(bottom: AppSpacing.sm),
-            ),
-            SelectableText(
-              value.lyrics!,
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}

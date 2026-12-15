@@ -137,6 +137,7 @@ class _WebPushPromptState extends ConsumerState<WebPushPrompt> {
           'chegam aqui, mesmo com a aba fechada.',
       action: Wrap(
         spacing: 8,
+        runSpacing: 8,
         children: [
           FilledButton(
             onPressed: _working ? null : _enable,

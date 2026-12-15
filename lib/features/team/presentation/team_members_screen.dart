@@ -13,6 +13,7 @@ import '../../../shared/widgets/report_content_sheet.dart';
 import '../../../shared/widgets/app_avatar.dart';
 import '../../../shared/widgets/app_badge.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/app_choice_bar.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_group.dart';
@@ -53,6 +54,9 @@ class TeamMembersScreen extends ConsumerStatefulWidget {
 class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
   final _searchController = TextEditingController();
   String _query = '';
+
+  /// Só quem está cadastrado em mais de uma função.
+  bool _multiOnly = false;
 
   @override
   void dispose() {
@@ -144,9 +148,25 @@ class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
                           ),
                         ),
                       ),
+                      // Só aparece quando há a quem filtrar.
+                      if (list.any((m) => m.positions.length > 1)) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        AppChoiceBar<bool>(
+                          value: _multiOnly,
+                          onChanged: (value) =>
+                              setState(() => _multiOnly = value),
+                          options: const [
+                            AppChoice(value: false, label: 'Todos'),
+                            AppChoice(
+                              value: true,
+                              label: 'Mais de uma função',
+                            ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.lg),
-                      ..._buildGroups(
-                        _groupByPosition(list, _query),
+                      ..._buildList(
+                        _filterMembers(list, _query, multiOnly: _multiOnly),
                         wide: constraints.maxWidth >= 860,
                         canManage: canManage,
                         actorIsOwner: actorIsOwner,
@@ -162,19 +182,22 @@ class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
     );
   }
 
-  List<Widget> _buildGroups(
-    List<_PositionGroup> groups, {
+  List<Widget> _buildList(
+    List<Member> members, {
     required bool wide,
     required bool canManage,
     required bool actorIsOwner,
   }) {
-    if (groups.isEmpty) {
+    if (members.isEmpty) {
       return [
-        Text(
-          'Ninguém encontrado.',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Text(
+            'Ninguém encontrado.',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
         ),
       ];
     }
@@ -184,78 +207,53 @@ class _TeamMembersScreenState extends ConsumerState<TeamMembersScreen> {
     if (wide) {
       return [
         _MembersTable(
-          groups: groups,
+          members: members,
           teamId: widget.teamId,
           canManage: canManage,
           actorIsOwner: actorIsOwner,
         ),
       ];
     }
+    // Uma superfície só, e não um cartão por pessoa.
     return [
-      for (final group in groups) ...[
-        // Uma superfície por função, e não um cartão por pessoa.
-        AppGroup(
-          title: group.title,
-          dividerIndent: AppSpacing.lg + 40 + AppSpacing.md,
-          children: [
-            for (final member in group.members)
-              _MemberRow(
-                member: member,
-                teamId: widget.teamId,
-                canManage: canManage,
-                actorIsOwner: actorIsOwner,
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.lg),
-      ],
+      AppGroup(
+        dividerIndent: AppSpacing.lg + 40 + AppSpacing.md,
+        children: [
+          for (final member in members)
+            _MemberRow(
+              member: member,
+              teamId: widget.teamId,
+              canManage: canManage,
+              actorIsOwner: actorIsOwner,
+            ),
+        ],
+      ),
     ];
   }
 }
 
-class _PositionGroup {
-  const _PositionGroup(this.title, this.members);
-
-  final String title;
-  final List<Member> members;
-}
-
-/// Um grupo por função, na ordem das funções da equipe; "Sem função" no fim.
-/// Quem tem duas funções aparece nos dois grupos. Dentro do grupo a ordem é a
-/// do nome, sem acento — líder e dono não sobem para o topo.
-List<_PositionGroup> _groupByPosition(List<Member> members, String query) {
+/// Cada pessoa uma vez, pelo nome sem acento; líder e dono não sobem ao topo.
+///
+/// **Era um grupo por função** (até 12/2026), e quem tinha duas funções
+/// aparecia duas vezes: numa equipe em que muita gente canta e toca, a lista
+/// repetia metade das pessoas. As funções continuam na linha de cada uma, e
+/// [multiOnly] responde "quem faz mais de uma coisa?".
+List<Member> _filterMembers(
+  List<Member> members,
+  String query, {
+  required bool multiOnly,
+}) {
   final needle = normalizeForSearch(query);
-  final matching = needle.isEmpty
-      ? members
-      : members
-          .where((m) => normalizeForSearch(m.displayName).contains(needle))
-          .toList();
-  int byName(Member a, Member b) => normalizeForSearch(a.displayName)
-      .compareTo(normalizeForSearch(b.displayName));
-
-  final positions = <String, Position>{};
-  final byPosition = <String, List<Member>>{};
-  final unassigned = <Member>[];
-  for (final member in matching) {
-    if (member.positions.isEmpty) unassigned.add(member);
-    for (final position in member.positions) {
-      positions.putIfAbsent(position.id, () => position);
-      byPosition.putIfAbsent(position.id, () => []).add(member);
-    }
-  }
-  final ordered = positions.values.toList()
-    ..sort((a, b) {
-      final order = a.sortOrder.compareTo(b.sortOrder);
-      return order != 0
-          ? order
-          : normalizeForSearch(a.name).compareTo(normalizeForSearch(b.name));
-    });
   return [
-    for (final position in ordered)
-      _PositionGroup(position.name, byPosition[position.id]!..sort(byName)),
-    if (unassigned.isNotEmpty)
-      _PositionGroup('Sem função', unassigned..sort(byName)),
-  ];
+    for (final m in members)
+      if ((needle.isEmpty ||
+              normalizeForSearch(m.displayName).contains(needle)) &&
+          (!multiOnly || m.positions.length > 1))
+        m,
+  ]..sort(
+      (a, b) => normalizeForSearch(a.displayName)
+          .compareTo(normalizeForSearch(b.displayName)),
+    );
 }
 
 /// A equipe como tabela, onde há largura para isso.
@@ -268,13 +266,13 @@ List<_PositionGroup> _groupByPosition(List<Member> members, String query) {
 /// mesmos do cartão, postos lado a lado.
 class _MembersTable extends StatelessWidget {
   const _MembersTable({
-    required this.groups,
+    required this.members,
     required this.teamId,
     required this.canManage,
     required this.actorIsOwner,
   });
 
-  final List<_PositionGroup> groups;
+  final List<Member> members;
   final String teamId;
   final bool canManage;
   final bool actorIsOwner;
@@ -330,32 +328,18 @@ class _MembersTable extends StatelessWidget {
                   ],
                 ),
               ),
-              for (final group in groups) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: Text(
-                    group.title,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                  ),
+              for (final member in members) ...[
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: scheme.outlineVariant,
                 ),
-                for (final member in group.members) ...[
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: scheme.outlineVariant,
-                  ),
-                  _MemberTableRow(
-                    member: member,
-                    teamId: teamId,
-                    canManage: canManage,
-                    actorIsOwner: actorIsOwner,
-                  ),
-                ],
+                _MemberTableRow(
+                  member: member,
+                  teamId: teamId,
+                  canManage: canManage,
+                  actorIsOwner: actorIsOwner,
+                ),
               ],
             ],
           ),
@@ -637,6 +621,17 @@ class _MemberRow extends ConsumerWidget {
                     for (final position in member.positions)
                       _PositionLabel(position: position),
                   ],
+                ),
+              )
+            // O grupo "Sem função" dizia isso; sem grupos, a linha diz.
+            else
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  'Sem função definida',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             if (!member.hasAccount)
