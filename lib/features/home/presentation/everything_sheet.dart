@@ -324,16 +324,21 @@ class _EverythingSheetState extends ConsumerState<_EverythingSheet> {
                               ),
                             ),
                           ),
-                          GridView.count(
-                            // Quatro só com folga: num celular estreito a
-                            // coluna não comporta "Disponibilidade" inteira.
-                            crossAxisCount:
-                                MediaQuery.sizeOf(context).width >= 440 ? 4 : 3,
+                          GridView(
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              // Quatro só com folga: num celular estreito a
+                              // coluna não comporta "Disponibilidade" inteira.
+                              crossAxisCount:
+                                  MediaQuery.sizeOf(context).width >= 440
+                                      ? 4
+                                      : 3,
+                              mainAxisSpacing: AppSpacing.xs,
+                              crossAxisSpacing: AppSpacing.xs,
+                              mainAxisExtent: _EverythingButton.height(context),
+                            ),
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
-                            mainAxisSpacing: AppSpacing.xs,
-                            crossAxisSpacing: AppSpacing.xs,
-                            childAspectRatio: 1.15,
                             children: [
                               for (final item in group.items)
                                 _EverythingButton(
@@ -358,6 +363,15 @@ class _EverythingButton extends StatelessWidget {
 
   final EverythingItem item;
   final VoidCallback onTap;
+
+  /// O ícone e duas linhas de nome, na escala de texto de quem lê: com a
+  /// proporção fixa, a fonte maior (12/2026) estourava o fundo do botão.
+  static double height(BuildContext context) {
+    final label = Theme.of(context).textTheme.labelMedium!;
+    final line =
+        MediaQuery.textScalerOf(context).scale(label.fontSize!) * label.height!;
+    return AppSpacing.xs * 3 + 48 + line * 2 + 1;
+  }
 
   @override
   Widget build(BuildContext context) {

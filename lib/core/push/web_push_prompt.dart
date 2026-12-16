@@ -101,9 +101,14 @@ class _WebPushPromptState extends ConsumerState<WebPushPrompt> {
     if (!contaAceita) return const SizedBox.shrink();
 
     // Link, sem caixa: ao lado do "Ativar avisos" a caixa fazia dois botões
-    // disputarem a vez.
+    // disputarem a vez. Em cobalto (12/2026): o aviso pinta o botão de texto
+    // na cor da frase, e o "Agora não" parecia texto solto.
     final dispensar = TextButton(
-      style: AppButtonStyles.link,
+      style: AppButtonStyles.link.merge(
+        TextButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.primary,
+        ),
+      ),
       onPressed: _dismiss,
       child: const Text('Agora não'),
     );
@@ -135,11 +140,15 @@ class _WebPushPromptState extends ConsumerState<WebPushPrompt> {
       title: 'Receber avisos neste navegador?',
       message: 'A escala publicada, as trocas e os lembretes do ensaio '
           'chegam aqui, mesmo com a aba fechada.',
+      // Os dois na mesma altura e centrados na linha: com o botão cheio de
+      // 52, o link de 40 ficava pendurado em cima (12/2026).
       action: Wrap(
         spacing: 8,
         runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           FilledButton(
+            style: AppButtonStyles.compact,
             onPressed: _working ? null : _enable,
             child: const Text('Ativar avisos'),
           ),

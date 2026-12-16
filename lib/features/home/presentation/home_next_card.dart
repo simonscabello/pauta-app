@@ -13,6 +13,7 @@ import '../../events/domain/event_datetime.dart';
 import '../../events/domain/event_models.dart';
 import '../../events/presentation/event_detail_screen.dart';
 import '../../events/presentation/event_schedule_facts.dart';
+import '../../events/presentation/service_period.dart';
 import '../../team/domain/position_visuals.dart';
 
 /// A sobrancelha da manchete: "HOJE · MINHA PRÓXIMA ESCALA".
@@ -97,7 +98,6 @@ class MyNextScheduleCard extends StatelessWidget {
     final theme = Theme.of(context);
     final timezone =
         event.timezone.isEmpty ? 'America/Sao_Paulo' : event.timezone;
-    final facts = ScheduleFacts.of(event, timezone);
     final minister = event.minister;
     final ministerValue = minister == null
         ? null
@@ -198,18 +198,43 @@ class MyNextScheduleCard extends StatelessWidget {
                 // "Noite 19:00" não cabia num terço do celular estreito e era
                 // cortado, com espaço sobrando ao lado do ensaio.
                 // O que não couber desce para a linha de baixo, inteiro.
+                // De ponta a ponta (12/2026): o primeiro na margem esquerda, o
+                // último na direita, e a sobra dividida entre eles.
                 Wrap(
+                  alignment: WrapAlignment.spaceBetween,
                   spacing: AppSpacing.xl,
                   runSpacing: AppSpacing.md,
                   children: [
                     _Fact(
                       label: event.services.length > 1 ? 'Cultos' : 'Culto',
-                      value: facts.times.replaceAll(' · ', '\n'),
+                      // Um culto por linha, com sol ou lua no lugar de "Manhã"
+                      // e "Noite", como na escala (12/2026).
+                      valueBuilder: (style) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final service in event.displayServices)
+                            ServiceTimeLabel(
+                              label: service.label,
+                              startsAt: service.startsAt,
+                              timezone: timezone,
+                              style: style,
+                            ),
+                        ],
+                      ),
                     ),
                     if (rehearsal != null)
-                      _Fact(label: 'Ensaio', value: rehearsal),
+                      _Fact(
+                        label: 'Ensaio',
+                        value: rehearsal,
+                        alignEnd: ministerValue == null,
+                      ),
                     if (ministerValue != null)
-                      _Fact(label: 'Ministrante', value: ministerValue),
+                      _Fact(
+                        label: 'Ministrante',
+                        value: ministerValue,
+                        alignEnd: true,
+                      ),
                   ],
                 ),
                 if (sameDay.isNotEmpty) ...[
@@ -337,7 +362,9 @@ class _AfterThis extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: AppColors.onHeroVariant,
+        );
     final timezone =
         event.timezone.isEmpty ? 'America/Sao_Paulo' : event.timezone;
 
@@ -354,14 +381,22 @@ class _AfterThis extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
-          child: Text(
-            // Por culto, a seguinte pode ser no mesmo domingo: a hora é o que
-            // a separa da manchete.
-            'E depois: ${formatEventWeekdayDate(event.startsAt, timezone)}'
-            '${event.serviceTag == null ? '' : ' · ${event.serviceTag}'}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: AppColors.onHeroVariant,
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'E depois: '
+                      '${formatEventWeekdayDate(event.startsAt, timezone)}',
+                ),
+                // Por culto, a seguinte pode ser no mesmo domingo: a hora é o
+                // que a separa da manchete.
+                if (event.serviceTag != null) ...[
+                  const TextSpan(text: ' · '),
+                  ...serviceTimeSpans(event.displayServices, timezone, style),
+                ],
+              ],
             ),
+            style: style,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -373,19 +408,37 @@ class _AfterThis extends StatelessWidget {
 
 /// Um fato da escala: o rótulo pequeno em cima e o valor embaixo.
 class _Fact extends StatelessWidget {
-  const _Fact({required this.label, required this.value});
+  const _Fact({
+    required this.label,
+    this.value,
+    this.valueBuilder,
+    this.alignEnd = false,
+  }) : assert(value != null || valueBuilder != null);
 
   final String label;
-  final String value;
+  final String? value;
+
+  /// O último da linha, encostado na margem direita: rótulo e valor alinhados
+  /// por ela, e não soltos no meio da coluna (12/2026).
+  final bool alignEnd;
+
+  /// No lugar de [value] quando o valor não é só texto (os cultos com o sol e
+  /// a lua), no mesmo estilo.
+  final Widget Function(TextStyle? style)? valueBuilder;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final valueStyle = Theme.of(context).textTheme.titleSmall?.copyWith(
+          color: AppColors.onHero,
+          fontWeight: FontWeight.w700,
+          fontFeatures: AppTypography.tabular,
+        );
 
     // Sem `maxLines`: um culto por linha, e cortar o terceiro culto seria
     // esconder um horário.
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment:
+          alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
@@ -395,14 +448,12 @@ class _Fact extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          value,
-          style: theme.textTheme.titleSmall?.copyWith(
-            color: AppColors.onHero,
-            fontWeight: FontWeight.w700,
-            fontFeatures: AppTypography.tabular,
-          ),
-        ),
+        valueBuilder?.call(valueStyle) ??
+            Text(
+              value!,
+              style: valueStyle,
+              textAlign: alignEnd ? TextAlign.end : TextAlign.start,
+            ),
       ],
     );
   }
@@ -525,12 +576,23 @@ class _AlsoThisDay extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
-          child: Text(
-            [
-              'Também neste dia:',
-              for (final entry in entries)
-                [entry.event.servicesSummary, ...entry.roles].join(' · '),
-            ].join('\n'),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(text: 'Também neste dia:'),
+                for (final entry in entries) ...[
+                  const TextSpan(text: '\n'),
+                  ...serviceTimeSpans(
+                    entry.event.displayServices,
+                    entry.event.timezone.isEmpty
+                        ? 'America/Sao_Paulo'
+                        : entry.event.timezone,
+                    style,
+                  ),
+                  for (final role in entry.roles) TextSpan(text: ' · $role'),
+                ],
+              ],
+            ),
             style: style,
           ),
         ),

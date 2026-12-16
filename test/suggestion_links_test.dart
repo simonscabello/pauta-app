@@ -249,6 +249,7 @@ void main() {
         .controller;
 
     await tester.ensureVisible(find.text('Letra bíblica'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Letra bíblica'));
     await tester.pumpAndSettle();
     expect(motivo()?.text, 'Letra bíblica');

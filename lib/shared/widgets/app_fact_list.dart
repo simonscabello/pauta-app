@@ -12,11 +12,12 @@ class AppFact {
     required this.value,
     required this.icon,
     this.valueChild,
+    this.valueBelow = false,
     this.hint,
     this.highlight = false,
     this.status,
     this.onTap,
-  });
+  }) : assert(!valueBelow || (hint == null && status == null));
 
   final String label;
 
@@ -27,6 +28,11 @@ class AppFact {
   /// No lugar do texto do valor, quando ele não é texto (os selos das funções
   /// na escala). [value] continua sendo o que o leitor de tela lê.
   final Widget? valueChild;
+
+  /// O valor numa linha própria, embaixo do rótulo e alinhado à direita, com
+  /// a largura inteira do cartão (12/2026): os selos das funções, na coluna
+  /// estreita ao lado do rótulo, caíam um embaixo do outro.
+  final bool valueBelow;
 
   /// Linha de apoio embaixo do valor ("equipe: G", "domingo").
   final String? hint;
@@ -120,6 +126,7 @@ class _FactRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    if (fact.valueBelow) return _buildBelow(context);
     final multiline =
         fact.value.contains('\n') || fact.hint != null || fact.status != null;
 
@@ -201,6 +208,56 @@ class _FactRow extends StatelessWidget {
             const SizedBox(width: AppSpacing.xs),
             Icon(AppIcons.caretRight, size: 18, color: scheme.onSurfaceVariant),
           ],
+        ],
+      ),
+    );
+    if (fact.onTap == null) return row;
+    return InkWell(onTap: fact.onTap, child: row);
+  }
+
+  Widget _buildBelow(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = fact.highlight ? scheme.primary : scheme.onSurface;
+    final value = fact.valueChild ??
+        Text(
+          fact.value,
+          textAlign: TextAlign.end,
+          style: theme.textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w700, color: color),
+        );
+
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(fact.icon, size: iconSize, color: color),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  fact.label,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          // Recuado até o rótulo: a coluna de texto do cartão.
+          Padding(
+            padding: const EdgeInsets.only(left: iconSize + AppSpacing.md),
+            child: Semantics(
+              label: fact.value,
+              child: ExcludeSemantics(child: value),
+            ),
+          ),
         ],
       ),
     );

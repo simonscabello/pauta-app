@@ -797,7 +797,9 @@ class _EventHeader extends ConsumerWidget {
             icon: AppIcons.musicNotes,
             label: youPositions.length > 1 ? 'Funções' : 'Função',
             value: youPositions.join(' · '),
-            // Os selos lima da Início: a cor do que é seu.
+            // Os selos lima da Início: a cor do que é seu. Mais de um vai
+            // lado a lado na linha de baixo; o que não cabe desce, à direita.
+            valueBelow: youPositions.length > 1,
             valueChild: Wrap(
               alignment: WrapAlignment.end,
               spacing: AppSpacing.sm,
