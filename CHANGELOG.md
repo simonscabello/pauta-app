@@ -7,6 +7,12 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.69.3 — 16/12/2026
+
+### Correções
+- Na escala, as suas funções ficam ao lado de "Funções" quando cabem; só o
+  que não cabe desce para a linha de baixo, alinhado à direita.
+
 ## 0.69.2 — 16/12/2026
 
 ### Melhorias
