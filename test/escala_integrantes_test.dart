@@ -57,6 +57,28 @@ void main() {
     expect(find.textContaining('Ver mais'), findsNothing);
   });
 
+  testWidgets('quem ministra leva o selo ao lado do nome, sem linha própria',
+      (tester) async {
+    await _pumpEscala(tester, _evento(nomes: ['Ana', 'Bruno'], ministra: 1));
+
+    expect(find.text('Ministrante'), findsOneWidget);
+    expect(find.textContaining('Ministrante · '), findsNothing);
+  });
+
+  testWidgets('ministrante na parte recolhida fica na linha de cima até abrir',
+      (tester) async {
+    await _pumpEscala(tester, _evento(nomes: _nomes(12), ministra: 8));
+
+    expect(find.textContaining('Ministrante · '), findsOneWidget);
+    expect(find.text('Ministrante'), findsNothing);
+
+    await tester.tap(find.text('Ver mais 7 integrantes'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Ministrante · '), findsNothing);
+    expect(find.text('Ministrante'), findsOneWidget);
+  });
+
   testWidgets('escala grande mostra cinco e diz quantos faltam',
       (tester) async {
     await _pumpEscala(tester, _evento(nomes: _nomes(12)));
@@ -378,6 +400,7 @@ List<String> _nomes(int quantos) =>
 /// os grupos, e um grupo só é o caso mais simples de conferir.
 Event _evento({
   required List<String> nomes,
+  int? ministra,
   Map<String, String> fotos = const {},
   Map<String, String> musicas = const {'Meu Deus, meu Rei': 'G'},
   String quando = '2026-08-09T12:00:00.000Z',
@@ -404,6 +427,8 @@ Event _evento({
     'colorPalette': null,
     'status': 'PUBLISHED',
     'timezone': 'America/Sao_Paulo',
+    if (ministra != null)
+      'minister': {'membershipId': 'm$ministra', 'displayName': nomes[ministra]},
     'services': [
       {
         'id': 's1',

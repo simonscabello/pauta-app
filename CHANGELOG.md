@@ -7,6 +7,17 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.69.1 — 16/12/2026
+
+### Melhorias
+- Na equipe escalada, quem ministra aparece com o selo "Ministrante" ao lado
+  do nome, em vez de uma linha separada no topo.
+
+### Correções
+- As linhas do cartão da escala vão de uma borda à outra.
+- O botão "Ver mais"/"Ver menos" da equipe escalada não fica mais colado na
+  linha de cima.
+
 ## 0.69.0 — 15/12/2026
 
 ### Novidades
