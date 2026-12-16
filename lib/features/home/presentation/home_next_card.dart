@@ -200,41 +200,19 @@ class MyNextScheduleCard extends StatelessWidget {
                 // O que não couber desce para a linha de baixo, inteiro.
                 // De ponta a ponta (12/2026): o primeiro na margem esquerda, o
                 // último na direita, e a sobra dividida entre eles.
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: AppSpacing.xl,
-                  runSpacing: AppSpacing.md,
-                  children: [
+                _Facts(
+                  facts: [
                     _Fact(
                       label: event.services.length > 1 ? 'Cultos' : 'Culto',
                       // Um culto por linha, com sol ou lua no lugar de "Manhã"
                       // e "Noite", como na escala (12/2026).
-                      valueBuilder: (style) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final service in event.displayServices)
-                            ServiceTimeLabel(
-                              label: service.label,
-                              startsAt: service.startsAt,
-                              timezone: timezone,
-                              style: style,
-                            ),
-                        ],
-                      ),
+                      services: event.displayServices,
+                      timezone: timezone,
                     ),
                     if (rehearsal != null)
-                      _Fact(
-                        label: 'Ensaio',
-                        value: rehearsal,
-                        alignEnd: ministerValue == null,
-                      ),
+                      _Fact(label: 'Ensaio', value: rehearsal),
                     if (ministerValue != null)
-                      _Fact(
-                        label: 'Ministrante',
-                        value: ministerValue,
-                        alignEnd: true,
-                      ),
+                      _Fact(label: 'Ministrante', value: ministerValue),
                   ],
                 ),
                 if (sameDay.isNotEmpty) ...[
@@ -407,32 +385,127 @@ class _AfterThis extends StatelessWidget {
 }
 
 /// Um fato da escala: o rótulo pequeno em cima e o valor embaixo.
+/// Os fatos de ponta a ponta, como um `Wrap` com `spaceBetween`.
+///
+/// O que encosta na margem direita (o último de uma linha com mais de um)
+/// alinha rótulo e valor por ela; o que desce sozinho fica à esquerda. Para
+/// saber quem cai onde, a quebra é contada antes, com a largura de cada fato:
+/// no celular de 360 o ministrante desce, e alinhado à direita o nome ficava
+/// solto no meio do rótulo (12/2026).
+class _Facts extends StatelessWidget {
+  const _Facts({required this.facts});
+
+  final List<_Fact> facts;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // A mesma conta do `Wrap`: o fato desce quando não cabe na linha.
+        final ends = <int>{};
+        var run = <int>[];
+        var used = 0.0;
+        for (final (i, fact) in facts.indexed) {
+          final width = fact.width(context);
+          if (run.isNotEmpty &&
+              used + AppSpacing.xl + width > constraints.maxWidth) {
+            if (run.length > 1) ends.add(run.last);
+            run = [];
+            used = 0;
+          }
+          used += (run.isEmpty ? 0 : AppSpacing.xl) + width;
+          run.add(i);
+        }
+        if (run.length > 1) ends.add(run.last);
+
+        return Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: AppSpacing.xl,
+          runSpacing: AppSpacing.md,
+          children: [
+            for (final (i, fact) in facts.indexed)
+              ends.contains(i) ? fact.alignedEnd() : fact,
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _Fact extends StatelessWidget {
   const _Fact({
     required this.label,
     this.value,
-    this.valueBuilder,
+    this.services,
+    this.timezone,
     this.alignEnd = false,
-  }) : assert(value != null || valueBuilder != null);
+  }) : assert(value != null || (services != null && timezone != null));
 
   final String label;
   final String? value;
 
-  /// O último da linha, encostado na margem direita: rótulo e valor alinhados
-  /// por ela, e não soltos no meio da coluna (12/2026).
+  /// No lugar de [value]: um culto por linha, com o sol ou a lua.
+  final List<EventService>? services;
+  final String? timezone;
+
+  /// Encostado na margem direita: rótulo e valor alinhados por ela.
   final bool alignEnd;
 
-  /// No lugar de [value] quando o valor não é só texto (os cultos com o sol e
-  /// a lua), no mesmo estilo.
-  final Widget Function(TextStyle? style)? valueBuilder;
+  _Fact alignedEnd() => _Fact(
+        label: label,
+        value: value,
+        services: services,
+        timezone: timezone,
+        alignEnd: true,
+      );
+
+  static TextStyle _labelStyle(BuildContext context) =>
+      AppTypography.eyebrow(context).copyWith(color: AppColors.onHeroVariant);
+
+  static TextStyle _valueStyle(BuildContext context) =>
+      Theme.of(context).textTheme.titleSmall!.copyWith(
+            color: AppColors.onHero,
+            fontWeight: FontWeight.w700,
+            fontFeatures: AppTypography.tabular,
+          );
+
+  /// A largura que o fato ocupa na linha: a do rótulo ou a do valor mais
+  /// comprido, medidos no mesmo estilo do texto desenhado.
+  double width(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    double measure(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    final style = _valueStyle(context);
+    final widths = [
+      measure(label.toUpperCase(), _labelStyle(context)),
+      if (services case final services?)
+        for (final service in services)
+          // O ícone de [ServiceTimeLabel] não acompanha a escala do texto.
+          style.fontSize! +
+              2 +
+              6 +
+              measure(
+                serviceTimeText(service.label, service.startsAt, timezone!),
+                style,
+              )
+      else
+        for (final line in value!.split('\n')) measure(line, style),
+    ];
+    return widths.reduce((a, b) => a > b ? a : b);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final valueStyle = Theme.of(context).textTheme.titleSmall?.copyWith(
-          color: AppColors.onHero,
-          fontWeight: FontWeight.w700,
-          fontFeatures: AppTypography.tabular,
-        );
+    final valueStyle = _valueStyle(context);
 
     // Sem `maxLines`: um culto por linha, e cortar o terceiro culto seria
     // esconder um horário.
@@ -441,19 +514,29 @@ class _Fact extends StatelessWidget {
           alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          label.toUpperCase(),
-          style: AppTypography.eyebrow(context).copyWith(
-            color: AppColors.onHeroVariant,
-          ),
-        ),
+        Text(label.toUpperCase(), style: _labelStyle(context)),
         const SizedBox(height: 2),
-        valueBuilder?.call(valueStyle) ??
-            Text(
-              value!,
-              style: valueStyle,
-              textAlign: alignEnd ? TextAlign.end : TextAlign.start,
-            ),
+        if (services case final services?)
+          Column(
+            crossAxisAlignment:
+                alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final service in services)
+                ServiceTimeLabel(
+                  label: service.label,
+                  startsAt: service.startsAt,
+                  timezone: timezone!,
+                  style: valueStyle,
+                ),
+            ],
+          )
+        else
+          Text(
+            value!,
+            style: valueStyle,
+            textAlign: alignEnd ? TextAlign.end : TextAlign.start,
+          ),
       ],
     );
   }
