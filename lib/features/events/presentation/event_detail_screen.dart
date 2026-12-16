@@ -1467,6 +1467,8 @@ class _AssignedTeamCardState extends State<_AssignedTeamCard> {
     // contagem no cabeçalho dela continua sendo a de verdade — é ela que diz
     // que ainda há gente ali embaixo.
     final sections = <Widget>[];
+    final ministerId = widget.minister?.membershipId;
+    var ministerVisible = false;
     var restante = mostrando;
     for (final group in groups) {
       if (restante <= 0) break;
@@ -1474,6 +1476,11 @@ class _AssignedTeamCardState extends State<_AssignedTeamCard> {
           ? group.members
           : group.members.take(restante).toList();
       restante -= visiveis.length;
+      // O selo só na primeira vez que o nome aparece: quem ministra e toca
+      // teclado não precisa de "Ministrante" duas vezes.
+      final tagMinister = !ministerVisible;
+      ministerVisible = ministerVisible ||
+          visiveis.any((m) => m.membershipId == ministerId);
       if (sections.isNotEmpty) {
         sections.addAll([
           const SizedBox(height: AppSpacing.md),
@@ -1489,6 +1496,7 @@ class _AssignedTeamCardState extends State<_AssignedTeamCard> {
           confirmations: widget.confirmations,
           showRegistryBadge: widget.showRegistryBadge,
           myMembershipId: widget.myMembershipId,
+          ministerMembershipId: tagMinister ? ministerId : null,
         ),
       );
     }
@@ -1501,9 +1509,11 @@ class _AssignedTeamCardState extends State<_AssignedTeamCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // O ministrante fica fora da conta e sempre à vista: é uma linha só,
-          // e é a primeira pergunta de quem abre a escala.
-          if (widget.minister != null) ...[
+          // O ministrante vem como selo ao lado do nome (12/2026). A linha
+          // própria só fica quando o nome dele não está à vista — não foi
+          // escalado numa função ou ficou na parte recolhida —, porque quem
+          // ministra é a primeira pergunta de quem abre a escala.
+          if (widget.minister != null && !ministerVisible) ...[
             _MinisterBanner(
               name: widget.minister!.displayName,
               // Quem ministra e avisou que não pode é a ausência mais cara do
@@ -1519,8 +1529,11 @@ class _AssignedTeamCardState extends State<_AssignedTeamCard> {
           ],
           ...sections,
           if (recolhivel) ...[
-            const SizedBox(height: AppSpacing.sm),
+            // A mesma folga do fio entre funções: sem a de baixo, o anel de
+            // foco do botão encostava no fio.
+            const SizedBox(height: AppSpacing.md),
             Divider(color: scheme.outlineVariant, height: 1),
+            const SizedBox(height: AppSpacing.md),
             _MoreMembersButton(
               hidden: total - mostrando,
               expanded: _expanded,
@@ -1638,11 +1651,13 @@ class _AssignmentGroupSection extends StatelessWidget {
     this.confirmations = const {},
     this.showRegistryBadge = false,
     this.myMembershipId,
+    this.ministerMembershipId,
   });
 
   final Map<String, bool> confirmations;
   final AssignmentGroup group;
   final String? myMembershipId;
+  final String? ministerMembershipId;
 
   /// Quem desta função aparece agora. Pode ser um pedaço de [group.members]
   /// quando o cartão está recolhido — a contagem do cabeçalho continua sendo a
@@ -1703,6 +1718,7 @@ class _AssignmentGroupSection extends StatelessWidget {
             showRegistryBadge: showRegistryBadge,
             confirmed: confirmations[visibleMembers[i].membershipId],
             isMe: visibleMembers[i].membershipId == myMembershipId,
+            isMinister: visibleMembers[i].membershipId == ministerMembershipId,
             isLast: i == visibleMembers.length - 1,
           ),
       ],
@@ -1718,6 +1734,7 @@ class _AssignedMemberRow extends StatelessWidget {
     required this.isLast,
     this.showRegistryBadge = false,
     this.isMe = false,
+    this.isMinister = false,
     this.confirmed,
   });
 
@@ -1729,6 +1746,7 @@ class _AssignedMemberRow extends StatelessWidget {
   final bool isLast;
   final bool showRegistryBadge;
   final bool isMe;
+  final bool isMinister;
 
   @override
   Widget build(BuildContext context) {
@@ -1765,6 +1783,14 @@ class _AssignedMemberRow extends StatelessWidget {
                       )
                     : theme.textTheme.bodyLarge,
                 children: [
+                  if (isMinister)
+                    const WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: Padding(
+                        padding: EdgeInsets.only(left: AppSpacing.sm),
+                        child: AppBadge(label: 'Ministrante'),
+                      ),
+                    ),
                   if (hasNote)
                     TextSpan(
                       text: '  ${member.note!}',

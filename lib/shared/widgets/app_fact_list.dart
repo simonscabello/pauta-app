@@ -93,11 +93,12 @@ class AppFactList extends StatelessWidget {
             ),
           ],
           for (var i = 0; i < facts.length; i++) ...[
+            // De borda a borda, como o fio abaixo do cabeçalho: recuado até o
+            // rótulo, o fio parecia cortado ao lado do ícone (12/2026).
             if (i > 0)
               Divider(
                 height: 1,
                 thickness: 1,
-                indent: AppSpacing.lg + _FactRow.iconSize + AppSpacing.md,
                 color: theme.colorScheme.outlineVariant,
               ),
             _FactRow(fact: facts[i]),
