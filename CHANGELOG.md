@@ -7,6 +7,13 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.69.4 — 16/12/2026
+
+### Correções
+- No cartão da próxima escala, em celulares mais estreitos, o Ensaio se
+  alinha pela margem direita e o Ministrante, quando desce para a linha de
+  baixo, fica à esquerda com o nome embaixo do rótulo.
+
 ## 0.69.3 — 16/12/2026
 
 ### Correções
