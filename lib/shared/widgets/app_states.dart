@@ -89,7 +89,9 @@ class AppEmptyState extends StatelessWidget {
     final hasSecondary = secondaryLabel != null && onSecondary != null;
 
     return Center(
-      child: Padding(
+      // Rola quando não cabe: com a fonte maior (12/2026), o vazio com dois
+      // botões estourava a parte de baixo de uma tela baixa.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: ConstrainedBox(
           // Sem teto, a mensagem virava uma linha só atravessando o tablet.
@@ -168,7 +170,7 @@ class AppErrorState extends StatelessWidget {
     final palette = AppStatusColors.of(context).danger;
 
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),

@@ -20,11 +20,14 @@ import 'package:flutter/material.dart';
 ///    titula, 700 destaca. Sem 300 nem 800 no pacote, e não faltam: peso demais
 ///    numa escala é o que produz aquela hierarquia em que nada se destaca
 ///    porque tudo se destaca.
-/// 4. **Nada abaixo de 12.** A Nunito tem a letra minúscula baixa: um 13 dela
-///    parece um 12 de outras fontes, e o texto secundário ainda é cinza. Em
-///    12/2026 o piso subiu um ponto em toda a escala pequena (etiqueta 12,5,
-///    sobrancelha 12, texto secundário 14, corpo 15), antes que alguém
-///    precisasse aumentar a fonte do celular para ler uma etiqueta.
+/// 4. **Nada abaixo de 13.** A Nunito desenha a minúscula com 48% do
+///    tamanho, contra 54% da Plus Jakarta Sans e da fonte do Android: um 15
+///    dela parece um 13,5 das outras, e o texto secundário ainda é cinza. A
+///    troca de fonte manteve os tamanhos e o app ficou difícil de ler; em
+///    16/12/2026 o texto, os rótulos e os títulos subiram uns 16% (corpo
+///    17,5, secundário 16,5, etiqueta 14,5, sobrancelha 13,5): o corpo da
+///    Nunito a 17,5 tem a minúscula do 16 do Android. O headline subiu dois
+///    pontos para continuar acima do título; o display, já grande, ficou.
 class AppTypography {
   const AppTypography._();
 
@@ -72,24 +75,24 @@ class AppTypography {
       displaySmall: style(32, FontWeight.w700, -1.0, 1.08),
 
       // --- Headline: título de tela e de bloco grande. ---
-      headlineLarge: style(28, FontWeight.w700, -0.8, 1.12),
-      headlineMedium: style(25, FontWeight.w700, -0.6, 1.14),
-      headlineSmall: style(22, FontWeight.w700, -0.5, 1.18),
+      headlineLarge: style(30, FontWeight.w700, -0.8, 1.12),
+      headlineMedium: style(27, FontWeight.w700, -0.6, 1.14),
+      headlineSmall: style(24, FontWeight.w700, -0.5, 1.18),
 
       // --- Title: cabeçalho de cartão, de seção, de linha. ---
-      titleLarge: style(19, FontWeight.w700, -0.35, 1.25),
-      titleMedium: style(16, FontWeight.w600, -0.2, 1.3),
-      titleSmall: style(15, FontWeight.w600, -0.1, 1.35),
+      titleLarge: style(22, FontWeight.w700, -0.35, 1.25),
+      titleMedium: style(18.5, FontWeight.w600, -0.2, 1.3),
+      titleSmall: style(17.5, FontWeight.w600, -0.1, 1.35),
 
       // --- Body: texto que se lê, sem aperto. ---
-      bodyLarge: style(15.5, FontWeight.w400, 0, 1.5),
-      bodyMedium: style(15, FontWeight.w400, 0, 1.5),
-      bodySmall: style(14, FontWeight.w400, 0, 1.45, color: muted),
+      bodyLarge: style(18, FontWeight.w400, 0, 1.5),
+      bodyMedium: style(17.5, FontWeight.w400, 0, 1.5),
+      bodySmall: style(16.5, FontWeight.w400, 0, 1.45, color: muted),
 
       // --- Label: botão, aba, etiqueta. ---
-      labelLarge: style(15, FontWeight.w600, 0, 1.2),
-      labelMedium: style(13.5, FontWeight.w500, 0.1, 1.3, color: muted),
-      labelSmall: style(12.5, FontWeight.w600, 0.2, 1.3, color: muted),
+      labelLarge: style(17.5, FontWeight.w600, 0, 1.2),
+      labelMedium: style(16, FontWeight.w500, 0.1, 1.3, color: muted),
+      labelSmall: style(14.5, FontWeight.w600, 0.2, 1.3, color: muted),
     );
   }
 
@@ -103,7 +106,7 @@ class AppTypography {
     final theme = Theme.of(context);
     return TextStyle(
       fontFamily: fontFamily,
-      fontSize: 12,
+      fontSize: 13.5,
       fontWeight: FontWeight.w700,
       letterSpacing: 0.9,
       height: 1.2,
@@ -116,7 +119,7 @@ class AppTypography {
     final theme = Theme.of(context);
     return TextStyle(
       fontFamily: fontFamily,
-      fontSize: emphasized ? 19 : 16,
+      fontSize: emphasized ? 22 : 18.5,
       fontWeight: emphasized ? FontWeight.w700 : FontWeight.w600,
       letterSpacing: -0.3,
       height: 1.1,

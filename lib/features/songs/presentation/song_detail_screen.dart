@@ -577,12 +577,17 @@ class _Details extends ConsumerWidget {
     ];
     if (pace.isEmpty && song.bpm != null) pace.add('${song.bpm} bpm');
 
-    Widget value(String text) => Text(
-          text,
-          textAlign: TextAlign.end,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+    // Metade da linha para o valor, que quebra dentro dela: solto, com a
+    // fonte maior (12/2026), "G (capo 2)" num celular estreito empurrava o
+    // rótulo para fora da linha.
+    Widget value(String text) => Expanded(
+          child: Text(
+            text,
+            textAlign: TextAlign.end,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
         );
 
     final rows = [

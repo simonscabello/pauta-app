@@ -137,6 +137,17 @@ SongSuggestion _sugestao({
       'alsoSuggestedBy': alsoSuggestedBy,
     });
 
+/// As decisões ficam no fim da página: com a fonte maior (12/2026), abaixo
+/// da dobra de um celular de 812, como para quem usa.
+Future<void> _rolarAte(WidgetTester tester, String texto) async {
+  await tester.scrollUntilVisible(
+    find.text(texto),
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pumpAndSettle();
+}
+
 Future<_RepositorioFake> _montar(
   WidgetTester tester, {
   required SongSuggestion suggestion,
@@ -286,6 +297,7 @@ void main() {
 
     expect(find.text('Ver no repertório'), findsOneWidget);
 
+    await _rolarAte(tester, 'Aceitar sugestão');
     await tester.tap(find.text('Aceitar sugestão'));
     await tester.pumpAndSettle();
 
@@ -319,6 +331,7 @@ void main() {
       suggestion: _sugestao(spotifyUrl: 'https://open.spotify.com/track/x'),
     );
 
+    await _rolarAte(tester, 'Aceitar sugestão');
     await tester.tap(find.text('Aceitar sugestão'));
     await tester.pumpAndSettle();
 
@@ -326,9 +339,9 @@ void main() {
     // quem sugeriu.
     expect(find.text('Adicionar ao repertório'), findsOneWidget);
     expect(find.text('Adicionar música'), findsNothing);
-    // O artista na folha e no cabeçalho atrás dela (sem caixa alta desde
-    // 12/2026, os dois têm o mesmo texto).
-    expect(find.text('Isaías Saad'), findsNWidgets(2));
+    // O artista na folha (sem caixa alta desde 12/2026). O cabeçalho atrás
+    // dela, que repete o nome, já rolou para fora com a fonte maior.
+    expect(find.text('Isaías Saad'), findsWidgets);
 
     await tester.tap(find.text('Adicionar e aceitar'));
     await tester.pumpAndSettle();
@@ -351,6 +364,7 @@ void main() {
       suggestion: _sugestao(spotifyUrl: 'https://open.spotify.com/track/x'),
     );
 
+    await _rolarAte(tester, 'Aceitar sugestão');
     await tester.tap(find.text('Aceitar sugestão'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Escolher outra versão'));
@@ -389,8 +403,10 @@ void main() {
     );
 
     expect(find.text('Recusada'), findsOneWidget);
+    await _rolarAte(tester, 'Já temos duas músicas novas neste mês.');
     expect(find.text('Já temos duas músicas novas neste mês.'), findsOneWidget);
     // Reabrir existe para o toque errado não virar beco sem saída.
+    await _rolarAte(tester, 'Reabrir');
     expect(find.text('Reabrir'), findsOneWidget);
     expect(find.text('Aceitar sugestão'), findsNothing);
   });
@@ -485,6 +501,7 @@ void main() {
       comRotas: true,
     );
 
+    await _rolarAte(tester, 'Aceitar sugestão');
     await tester.tap(find.text('Aceitar sugestão'));
     await tester.pumpAndSettle();
 

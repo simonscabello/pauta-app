@@ -7,6 +7,23 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.69.2 — 16/12/2026
+
+### Melhorias
+- Letras maiores no app inteiro: textos, rótulos e títulos ficaram mais
+  fáceis de ler.
+- No Início, o cartão da próxima escala mostra o sol ou a lua no lugar de
+  "Manhã" e "Noite", e Culto, Ensaio e Ministrante ocupam a linha de ponta a
+  ponta.
+- Na escala, quando você tem mais de uma função, os selos ficam lado a lado
+  embaixo de "Funções".
+
+### Correções
+- O "Agora não" do aviso para receber avisos no navegador voltou a parecer
+  botão e ficou alinhado ao "Ativar avisos".
+- Com letras grandes no celular, a folha "Tudo no Pauta", as telas vazias e o
+  tom da música não cortam mais o texto.
+
 ## 0.69.1 — 16/12/2026
 
 ### Melhorias

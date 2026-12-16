@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/theme/app_icons.dart';
 import '../domain/event_datetime.dart';
+import '../domain/event_models.dart';
 
 /// Sol para o culto de dia, lua a partir das 18:00 (12/2026, no lugar da
 /// igrejinha): de relance se sabe qual dos dois cultos é.
@@ -20,6 +21,32 @@ final _periodLabel = RegExp(
   r'^(culto( d[aeo])?)?\s*(manhã|manha|tarde|noite)?$',
   caseSensitive: false,
 );
+
+/// Os cultos dentro de uma frase, cada um com o seu sol ou lua: "☀ 08:30  ☾ 19:00".
+List<InlineSpan> serviceTimeSpans(
+  List<EventService> services,
+  String timezone,
+  TextStyle? style,
+) =>
+    [
+      for (final (i, service) in services.indexed) ...[
+        if (i > 0) const TextSpan(text: '  '),
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Icon(
+              servicePeriodIcon(service.startsAt, timezone),
+              size: (style?.fontSize ?? 14) + 2,
+              color: style?.color,
+            ),
+          ),
+        ),
+        TextSpan(
+          text: serviceTimeText(service.label, service.startsAt, timezone),
+        ),
+      ],
+    ];
 
 /// Ícone e hora do culto, numa linha: "☀ 08:30".
 class ServiceTimeLabel extends StatelessWidget {

@@ -55,4 +55,48 @@ void main() {
     expect(find.byIcon(AppIcons.clock), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('funções na linha de baixo: lado a lado, alinhadas à direita',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    Widget selo(String nome) =>
+        SizedBox(width: 120, height: 32, child: Text(nome));
+
+    await tester.pumpWidget(
+      _app(
+        AppFactList(
+          facts: [
+            AppFact(
+              icon: AppIcons.musicNotes,
+              label: 'Funções',
+              value: 'Ministra · Vocal · Teclado',
+              valueBelow: true,
+              valueChild: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                runSpacing: 8,
+                children: [selo('Ministra'), selo('Vocal'), selo('Teclado')],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final rotulo = tester.getRect(find.text('Funções'));
+    final ministra = tester.getRect(find.text('Ministra'));
+    final vocal = tester.getRect(find.text('Vocal'));
+    final teclado = tester.getRect(find.text('Teclado'));
+    // Embaixo do rótulo, e não espremidas ao lado dele.
+    expect(ministra.top, greaterThan(rotulo.bottom));
+    // Duas cabem lado a lado; a terceira desce, encostada à direita.
+    expect(vocal.top, ministra.top);
+    expect(teclado.top, greaterThan(vocal.bottom));
+    expect(teclado.right, vocal.right);
+    expect(find.bySemanticsLabel('Ministra · Vocal · Teclado'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

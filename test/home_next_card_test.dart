@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:louvor_app/core/theme/app_icons.dart';
+import 'package:louvor_app/core/theme/app_spacing.dart';
 import 'package:louvor_app/core/theme/app_theme.dart';
 import 'package:louvor_app/features/events/domain/event_models.dart';
 import 'package:louvor_app/features/home/presentation/home_next_card.dart';
@@ -57,12 +59,53 @@ void main() {
       ),
     );
 
-    final cultos = find.text('Manhã 08:30\nNoite 19:00');
+    final noite = find.text('19:00');
     final ensaio = find.text('No dia\n10:45');
-    expect(cultos, findsOneWidget);
+    expect(find.text('08:30'), findsOneWidget);
+    expect(noite, findsOneWidget);
     expect(ensaio, findsOneWidget);
-    // Duas linhas, como o ensaio: nenhum horário quebrou nem foi cortado.
-    expect(tester.getSize(cultos).height, tester.getSize(ensaio).height);
+    // O sol e a lua dizem o que "Manhã" e "Noite" diziam (12/2026).
+    expect(find.byIcon(AppIcons.sun), findsOneWidget);
+    expect(find.byIcon(AppIcons.moon), findsOneWidget);
+    expect(find.textContaining('Manhã'), findsNothing);
+    // Uma linha cada, metade do ensaio: nenhum horário quebrou nem foi cortado.
+    expect(tester.getSize(noite).height * 2, tester.getSize(ensaio).height);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('os fatos vão de ponta a ponta do cartão', (tester) async {
+    tester.view.physicalSize = const Size(412, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: MyNextScheduleCard(
+              event: _event(),
+              positions: const ['Vocal'],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final cartao = tester.getRect(find.byType(MyNextScheduleCard));
+    // O primeiro na margem esquerda, o último na direita (12/2026).
+    expect(
+      tester.getRect(find.text('CULTOS')).left,
+      closeTo(cartao.left + AppSpacing.xl, 0.5),
+    );
+    // E o último alinha rótulo e valor por essa margem.
+    for (final texto in ['ENSAIO', 'No dia\n10:45']) {
+      expect(
+        tester.getRect(find.text(texto)).right,
+        closeTo(cartao.right - AppSpacing.xl, 0.5),
+      );
+    }
     expect(tester.takeException(), isNull);
   });
 }
