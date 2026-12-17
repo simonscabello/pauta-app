@@ -7,6 +7,33 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.70.0 — 17/12/2026
+
+### Novidades
+- **Click do culto**: a partir da escala, as músicas do culto em ordem, cada
+  uma com o metrônomo no BPM dela. No tablet deitado e no computador, a letra
+  fica ao lado e rola sozinha.
+- Na letra e na cifra, o gesto de pinça aumenta e diminui o texto.
+- Arrastar a letra para o lado passa para a próxima música ou volta para a
+  anterior, na escala e no Click do culto.
+
+### Melhorias
+- O leitor de letra e cifra ganhou uma barra flutuante com Tom, Rolagem,
+  Click e Opções. Ela some enquanto você lê e volta quando você chega ao
+  topo ou ao fim. O Tom vai direto a qualquer um dos doze tons e tem o
+  capotraste; a Rolagem tem a velocidade num controle deslizante. Música
+  anterior e próxima viraram setas no alto da tela.
+- A cifra ficou mais espaçada: mais distância entre as linhas e das bordas
+  da tela.
+- No Início, em celulares mais estreitos, Cultos, Ensaio e Ministrante viram
+  uma tabela, com o nome à esquerda e o valor à direita, e os cultos lado a
+  lado. O título do cartão cabe numa linha: "EM 3 DIAS · MINHA ESCALA".
+- O "Modo culto" sempre abre na primeira música.
+
+### Removido
+- "Marcar como tocada": na escala, o número da música voltou a ser só a
+  posição dela.
+
 ## 0.69.4 — 16/12/2026
 
 ### Correções
