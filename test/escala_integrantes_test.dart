@@ -92,7 +92,7 @@ void main() {
     expect(find.text('Meu Deus, meu Rei'), findsOneWidget);
   });
 
-  testWidgets('sem a linha de tons, e a música tocada fica marcada',
+  testWidgets('sem a linha de tons, e o número é só a posição',
       (tester) async {
     await _pumpEscala(
       tester,
@@ -102,12 +102,9 @@ void main() {
     // "Tons: G → Bb → C" saiu em 12/2026: o tom já está em cada música.
     expect(find.textContaining('Tons:', findRichText: true), findsNothing);
 
-    await tester.tap(find.byTooltip('Marcar como tocada').first);
-    await tester.pumpAndSettle();
-    expect(find.byTooltip('Desmarcar como tocada'), findsOneWidget);
-    await tester.tap(find.byTooltip('Desmarcar como tocada'));
-    await tester.pumpAndSettle();
-    expect(find.byTooltip('Marcar como tocada'), findsNWidgets(3));
+    // "Marcar como tocada" saiu em 12/2026: o número não é mais botão.
+    expect(find.byTooltip('Marcar como tocada'), findsNothing);
+    expect(find.text('Modo culto'), findsOneWidget);
   });
 
   testWidgets('"Ver mais" abre a lista e vira "Ver menos"', (tester) async {

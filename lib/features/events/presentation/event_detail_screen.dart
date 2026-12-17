@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/config/feature_flags.dart';
+import '../../../core/metronome/metronome.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
 import '../../../core/theme/app_icons.dart';
@@ -35,9 +36,9 @@ import '../../../shared/widgets/you_highlight.dart';
 import '../../event_reviews/data/event_review_repository.dart';
 import '../../kudos/presentation/event_kudos_section.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../metronome/presentation/event_click_screen.dart';
 import '../../songs/presentation/lyrics_reader.dart';
 import '../application/attendance_queue.dart';
-import '../application/played_songs.dart';
 import '../data/agenda_provider.dart';
 import '../data/event_repository.dart';
 import '../domain/event_datetime.dart';
@@ -2064,33 +2065,53 @@ class _ServiceSongsSection extends StatelessWidget {
               position: i + 1,
               serviceSongs: songs,
             ),
-        // Modo culto: o leitor com a cifra, da primeira música que falta
-        // tocar em diante.
+        // Modo culto: o leitor com a cifra, da primeira música em diante.
         if (songs.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.sm),
           Align(
             alignment: Alignment.centerLeft,
             child: Consumer(
               builder: (context, ref, _) {
-                final played = ref.watch(playedSongsProvider.notifier);
-                ref.watch(playedSongsProvider);
-                final next =
-                    songs.indexWhere((s) => !played.isPlayed(eventId, s));
-                return TextButton.icon(
-                  style: AppButtonStyles.compactText,
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => EventLyricsScreen(
-                        teamId: teamId,
-                        eventId: eventId,
-                        songs: songs,
-                        initialIndex: next < 0 ? 0 : next,
-                        chordMode: true,
+                // Click do culto: só onde há motor e alguma música tem BPM.
+                final click =
+                    (ref.watch(metronomeSupportedProvider).valueOrNull ??
+                            false) &&
+                        songs.any((s) => (s.tempoBpm ?? s.bpm) != null);
+                return Wrap(
+                  spacing: AppSpacing.sm,
+                  children: [
+                    TextButton.icon(
+                      style: AppButtonStyles.compactText,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => EventLyricsScreen(
+                            teamId: teamId,
+                            eventId: eventId,
+                            songs: songs,
+                            initialIndex: 0,
+                            chordMode: true,
+                          ),
+                        ),
                       ),
+                      icon: const Icon(AppIcons.playCircle, size: 18),
+                      label: const Text('Modo culto'),
                     ),
-                  ),
-                  icon: const Icon(AppIcons.playCircle, size: 18),
-                  label: Text(next > 0 ? 'Continuar o culto' : 'Modo culto'),
+                    if (click)
+                      TextButton.icon(
+                        style: AppButtonStyles.compactText,
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => EventClickScreen(
+                              teamId: teamId,
+                              songs: songs,
+                              initialIndex: 0,
+                            ),
+                          ),
+                        ),
+                        icon: const Icon(AppIcons.metronome, size: 18),
+                        label: const Text('Click'),
+                      ),
+                  ],
                 );
               },
             ),
@@ -2149,14 +2170,6 @@ class _SongRow extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final hasKey = song.key != null && song.key!.isNotEmpty;
-    ref.watch(playedSongsProvider);
-    final played = ref.read(playedSongsProvider.notifier);
-    final isPlayed = played.isPlayed(eventId, song);
-    // A próxima: a primeira ainda não tocada, depois que alguma já foi.
-    final isNext = !isPlayed &&
-        serviceSongs.any((s) => played.isPlayed(eventId, s)) &&
-        serviceSongs.firstWhere((s) => !played.isPlayed(eventId, s)) == song;
-
     // `Material` transparente em volta: o [AppCard] é uma superfície pintada,
     // e sem isto a onda do toque ia parar no `Material` do `Scaffold`, atrás
     // do cartão — a linha da música não dava sinal nenhum de ter sido tocada,
@@ -2181,20 +2194,19 @@ class _SongRow extends ConsumerWidget {
           song: song,
           serviceSongs: serviceSongs,
         ),
-        // O número marca a música como tocada, só neste aparelho.
-        leading: IconButton(
-          tooltip: isPlayed ? 'Desmarcar como tocada' : 'Marcar como tocada',
-          visualDensity: VisualDensity.compact,
-          onPressed: () => played.toggle(eventId, song),
-          icon: isPlayed
-              ? const Icon(AppIcons.checkCircleFill)
-              : Text(
-                  '$position',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: isNext ? scheme.primary : scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+        // A posição na ordem do culto. Na largura do botão que marcava a
+        // música como tocada (tirado em 12/2026), para os títulos não andarem.
+        leading: SizedBox(
+          width: 40,
+          child: Center(
+            child: Text(
+              '$position',
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         ),
         // A etiqueta fica ao lado do título, e não no `trailing`: ali já está o
         // tom, e dois selos disputando a mesma ponta espremiam os dois numa
@@ -2208,11 +2220,7 @@ class _SongRow extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
                 // O peso da tela de editar as músicas (12/2026): o nome é o
                 // que se procura na lista.
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: isPlayed ? scheme.onSurfaceVariant : null,
-                  decoration: isPlayed ? TextDecoration.lineThrough : null,
-                  fontWeight: isNext ? FontWeight.w700 : null,
-                ),
+                style: theme.textTheme.titleSmall,
               ),
             ),
             if (song.isNew) ...[

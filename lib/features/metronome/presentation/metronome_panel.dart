@@ -69,7 +69,11 @@ class MetronomePanel extends ConsumerStatefulWidget {
     this.saveTeamId,
     this.onBpmSaved,
     this.pinTransport = false,
+    this.queue,
   });
+
+  /// Anterior e próxima em volta do Tocar (o click do culto).
+  final SongQueue? queue;
 
   /// Tocar preso ao rodapé, com o resto rolando por cima (a tela do
   /// metrônomo livre). Na folha do leitor ele vem logo abaixo dos tempos.
@@ -115,7 +119,7 @@ class _MetronomePanelState extends ConsumerState<MetronomePanel> {
       initial =
           _prefs.forSong(widget.songId!, widget.songBpm!, widget.timeSignature);
     }
-    // Tocando esta mesma música (pela faixa do leitor), continua como está.
+    // Tocando esta mesma música (pelo click da barra do leitor), continua como está.
     // Parado, carrega de novo: a liderança pode ter mudado BPM ou compasso.
     final live = _metronome.track == _track &&
         (_metronome.playing || _metronome.paused);
@@ -254,6 +258,7 @@ class _MetronomePanelState extends ConsumerState<MetronomePanel> {
           canStop: mine && (_metronome.playing || _metronome.paused),
           onToggle: _togglePlay,
           onStop: _metronome.stop,
+          queue: widget.queue,
         );
 
         final outputs = <String?, String>{
@@ -298,18 +303,21 @@ class _MetronomePanelState extends ConsumerState<MetronomePanel> {
                     onBpm: _setBpm,
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  if (widget.free)
-                    Align(
-                      child: _PillButton(
-                        icon: AppIcons.handTap,
-                        label: 'Bater o tempo',
-                        onPressed: () {
-                          HapticFeedback.selectionClick();
-                          final bpm = _tap.tap();
-                          if (bpm != null) _setBpm(bpm);
-                        },
-                      ),
+                  // Na música também (12/2026): como o − e o +, muda só ao
+                  // vivo. O "Salvar" vem EMBAIXO: lado a lado, ele aparecia no
+                  // segundo toque, empurrava o "Bater o tempo", e o toque
+                  // seguinte gravava o BPM na música (visto no tablet).
+                  Align(
+                    child: _PillButton(
+                      icon: AppIcons.handTap,
+                      label: 'Bater o tempo',
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        final bpm = _tap.tap();
+                        if (bpm != null) _setBpm(bpm);
+                      },
                     ),
+                  ),
                   if (canSave)
                     Align(
                       child: _PillButton(
@@ -759,8 +767,10 @@ class _Transport extends StatelessWidget {
     required this.canStop,
     required this.onToggle,
     required this.onStop,
+    this.queue,
   });
 
+  final SongQueue? queue;
   final bool free;
   final bool playing;
   final bool canStop;
@@ -781,6 +791,9 @@ class _Transport extends StatelessWidget {
       ),
       label: Text(playing ? (free ? 'Pausar' : 'Parar') : 'Tocar'),
     );
+    if (queue case final queue?) {
+      return SongQueueRow(queue: queue, child: main);
+    }
     if (!free || !canStop) return main;
     return Row(
       children: [
@@ -795,6 +808,41 @@ class _Transport extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.md),
         Expanded(child: main),
+      ],
+    );
+  }
+}
+
+/// Ir para a música anterior ou a próxima; nulo quando não há.
+typedef SongQueue = ({VoidCallback? previous, VoidCallback? next});
+
+/// O botão principal do click com anterior e próxima dos lados, como no
+/// transporte do pauta-metronomo.
+class SongQueueRow extends StatelessWidget {
+  const SongQueueRow({super.key, required this.queue, required this.child});
+
+  final SongQueue queue;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget step(String tooltip, IconData icon, VoidCallback? onPressed) =>
+        IconButton.filledTonal(
+          tooltip: tooltip,
+          constraints: const BoxConstraints.tightFor(
+            width: AppSpacing.buttonHeight,
+            height: AppSpacing.buttonHeight,
+          ),
+          onPressed: onPressed,
+          icon: Icon(icon),
+        );
+    return Row(
+      children: [
+        step('Música anterior', AppIcons.caretLeft, queue.previous),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(child: child),
+        const SizedBox(width: AppSpacing.md),
+        step('Próxima música', AppIcons.caretRight, queue.next),
       ],
     );
   }

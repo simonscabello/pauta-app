@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -11,8 +12,6 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../../core/metronome/metronome.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_elevation.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -23,7 +22,6 @@ import '../../../shared/widgets/app_menu_item.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/cache_stamp_banner.dart';
 import '../../auth/application/auth_controller.dart';
-import '../../events/application/played_songs.dart';
 import '../../events/data/event_repository.dart';
 import '../../events/domain/event_models.dart';
 import '../../metronome/presentation/metronome_panel.dart';
@@ -34,6 +32,7 @@ import '../domain/song_models.dart';
 import 'chord_versions.dart';
 import 'click_button.dart';
 import 'reader_appearance.dart';
+import 'reader_bar.dart';
 import 'reader_capo.dart';
 import '../../../shared/widgets/open_link.dart';
 
@@ -65,6 +64,10 @@ class LyricsScaleController extends StateNotifier<double> {
 
   Future<void> shrink() => _set(state - step);
   Future<void> grow() => _set(state + step);
+
+  /// Pinça: muda na hora e só grava no fim ([commit]), não a cada quadro.
+  void preview(double value) => state = value.clamp(min, max);
+  Future<void> commit() => _set(state);
 
   Future<void> _set(double value) async {
     state = value.clamp(min, max);
@@ -102,10 +105,9 @@ class LyricsScrollSpeedController extends StateNotifier<int> {
 
   final SharedPreferences? _prefs;
 
-  /// Do mais rápido volta ao mais lento: um botão só, que cabe ao lado do
-  /// tocar sem apertar nada em 320 px.
-  Future<void> next() async {
-    state = (state + 1) % levels.length;
+  /// Pelo controle deslizante do painel da rolagem.
+  Future<void> set(int level) async {
+    state = level.clamp(0, levels.length - 1);
     try {
       await _prefs?.setInt(_key, state);
     } catch (_) {
@@ -125,37 +127,69 @@ final lyricsScrollSpeedProvider =
   return LyricsScrollSpeedController(prefs);
 });
 
-/// A lista do leitor com a rolagem automática: tocar/pausar e a velocidade
-/// numa faixa fina embaixo, junto do "Próxima" ([navigation]). Antes eles
-/// flutuavam sobre a letra e o "Próxima" ocupava uma barra própria, e a cifra
-/// ficava com pouco mais da metade da tela.
+/// O tom da cifra na barra flutuante: o nome do botão e o painel que ele
+/// abre no lugar da barra (o painel recebe como fechar).
+typedef ReaderKeyControl = ({
+  String label,
+  String semanticsLabel,
+  Widget Function(VoidCallback close) panel,
+});
+
+enum _ReaderPanel { none, key, scroll }
+
+/// A lista do leitor, com a barra flutuante embaixo (12/2026): **Tom** (na
+/// cifra), **Rolagem**, o click ([click]) e **Opções** ([options]). Tom e
+/// Rolagem abrem um painel no lugar da barra. A faixa fina que havia antes
+/// ocupava a tela inteira na largura; a barra só aparece enquanto serve.
 ///
-/// Pausa quando a pessoa toca ou arrasta a letra, para no fim e, quando
-/// parou no fim, recomeça do topo na música seguinte ([restartKey]).
-class _AutoScrollList extends ConsumerStatefulWidget {
-  const _AutoScrollList({
+/// A barra some ao tocar na letra ou ao rolar para baixo, e volta com outro
+/// toque, no topo e no fim da música (onde se procura a próxima). Com um
+/// painel aberto ou com o leitor de tela ligado ela não some.
+///
+/// A rolagem automática pausa quando a pessoa toca ou arrasta a letra, para
+/// no fim e, quando parou no fim, recomeça do topo na música seguinte
+/// ([restartKey]). Também rola a letra ao lado do click do culto
+/// (`EventClickScreen`).
+class AutoScrollList extends ConsumerStatefulWidget {
+  const AutoScrollList({
     super.key,
     required this.restartKey,
     required this.children,
-    this.navigation,
+    this.keyControl,
     this.click,
+    this.options,
+    this.onSwipe,
   });
 
   final Object restartKey;
   final List<Widget> children;
-  final Widget? navigation;
+  final ReaderKeyControl? keyControl;
 
   /// O click da música ([ClickButton]), quando ela tem BPM.
   final Widget? click;
 
+  /// O botão **Opções** ([_ReaderMenu]).
+  final Widget? options;
+
+  /// Arrastar a letra para o lado: 1 é a próxima música, −1 a anterior.
+  final ValueChanged<int>? onSwipe;
+
   @override
-  ConsumerState<_AutoScrollList> createState() => _AutoScrollListState();
+  ConsumerState<AutoScrollList> createState() => _AutoScrollListState();
 }
 
-class _AutoScrollListState extends ConsumerState<_AutoScrollList>
+class _AutoScrollListState extends ConsumerState<AutoScrollList>
     with SingleTickerProviderStateMixin {
   final _scroll = ScrollController();
-  late final Ticker _ticker = createTicker(_tick);
+  // Criado já: com a barra, a tela pode nem perguntar se está rolando, e o
+  // `dispose` não pode ser o primeiro a pedir o ticker.
+  late final Ticker _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_tick);
+  }
   Duration _last = Duration.zero;
   bool _ended = false;
 
@@ -163,6 +197,138 @@ class _AutoScrollListState extends ConsumerState<_AutoScrollList>
   static const _pageFraction = 0.8;
 
   bool get _playing => _ticker.isActive;
+
+  // Pinça muda o tamanho da letra (12/2026), o mesmo do A−/A+. Pelo Listener,
+  // e não por um ScaleGestureRecognizer: este disputaria com a rolagem o
+  // arrasto de um dedo só. Aqui só dois dedos contam, e a lista para de rolar
+  // enquanto eles estão na tela.
+  final _pointers = <int, Offset>{};
+  double? _pinchDistance;
+  double _pinchScale = 1;
+
+  List<Offset> get _pair => _pointers.values.take(2).toList();
+
+  bool _barShown = true;
+  _ReaderPanel _panel = _ReaderPanel.none;
+
+  /// Onde o dedo desceu, enquanto ainda pode ser um toque (um dedo só, sem
+  /// arrastar).
+  Offset? _tapAt;
+
+  /// Onde o primeiro dedo desceu, e se entrou outro desde então: a pinça
+  /// não troca de música.
+  Offset? _swipeFrom;
+  bool _multiTouch = false;
+
+  // Pelo Listener, e não por um arrasto horizontal na disputa de gestos: a
+  // letra é SelectableText, e o arrasto dela, mais fundo na árvore, ganhava.
+  // Troca ao soltar, com o dedo bem mais para o lado do que para cima.
+  void _swipeEnd(Offset to) {
+    final from = _swipeFrom;
+    _swipeFrom = null;
+    if (from == null || _multiTouch || widget.onSwipe == null) return;
+    final delta = to - from;
+    if (delta.dx.abs() < 56 || delta.dx.abs() < delta.dy.abs() * 2) return;
+    widget.onSwipe!(delta.dx < 0 ? 1 : -1);
+  }
+
+  void _tapped() => setState(() {
+        switch (_panel) {
+          case _ReaderPanel.key:
+            _panel = _ReaderPanel.none;
+            _barShown = true;
+          case _ReaderPanel.scroll:
+            // O toque já pausou a rolagem; o painel fica para retomar.
+            break;
+          case _ReaderPanel.none:
+            _barShown = !_barShown;
+        }
+      });
+
+  /// Rolar para baixo esconde a barra; o topo e o fim a trazem de volta.
+  /// Subir no meio da música não muda nada.
+  bool _onScroll(ScrollUpdateNotification note) {
+    if (note.depth != 0) return false;
+    final metrics = note.metrics;
+    final edge = metrics.pixels <= metrics.minScrollExtent + 1 ||
+        metrics.pixels >= metrics.maxScrollExtent - 1;
+    final shown = edge || ((note.scrollDelta ?? 0) > 0 ? false : _barShown);
+    if (shown != _barShown) setState(() => _barShown = shown);
+    return false;
+  }
+
+  void _openScroll() => setState(() {
+        _panel = _ReaderPanel.scroll;
+        _start();
+      });
+
+  void _closePanel() {
+    _stop();
+    setState(() {
+      _panel = _ReaderPanel.none;
+      _barShown = true;
+    });
+  }
+
+  void _pinchStart() {
+    final pair = _pair;
+    _pinchDistance = (pair[0] - pair[1]).distance;
+    _pinchScale = ref.read(lyricsScaleProvider);
+  }
+
+  void _pointerDown(PointerDownEvent event) {
+    _stop();
+    _pointers[event.pointer] = event.localPosition;
+    _tapAt = _pointers.length == 1 ? event.localPosition : null;
+    _multiTouch = _pointers.length > 1;
+    if (!_multiTouch) _swipeFrom = event.localPosition;
+    if (_pointers.length == 2) setState(_pinchStart);
+  }
+
+  void _pointerMove(PointerMoveEvent event) {
+    if (!_pointers.containsKey(event.pointer)) return;
+    _pointers[event.pointer] = event.localPosition;
+    if (_tapAt case final at?
+        when (event.localPosition - at).distance > kTouchSlop) {
+      _tapAt = null;
+    }
+    final start = _pinchDistance;
+    if (start == null || start < 1) return;
+    final pair = _pair;
+    final before = ref.read(lyricsScaleProvider);
+    ref
+        .read(lyricsScaleProvider.notifier)
+        .preview(_pinchScale * (pair[0] - pair[1]).distance / start);
+    final after = ref.read(lyricsScaleProvider);
+    if (after == before || !_scroll.hasClients) return;
+    // A linha entre os dedos fica onde está, em vez de a letra crescer a
+    // partir do topo e levar a pessoa para outra estrofe.
+    final focal = (pair[0].dy + pair[1].dy) / 2;
+    _scroll.jumpTo(
+      math.max(0, (_scroll.position.pixels + focal) * after / before - focal),
+    );
+  }
+
+  void _pointerUp(PointerEvent event) {
+    final known = _pointers.remove(event.pointer) != null;
+    if (known && event is PointerUpEvent && _tapAt != null) _tapped();
+    if (known && _pointers.isEmpty) {
+      event is PointerUpEvent
+          ? _swipeEnd(event.localPosition)
+          : _swipeFrom = null;
+    }
+    _tapAt = null;
+    if (!known || _pinchDistance == null) return;
+    ref.read(lyricsScaleProvider.notifier).commit();
+    // Com um terceiro dedo ainda há par: a conta recomeça dele.
+    setState(() {
+      if (_pointers.length >= 2) {
+        _pinchStart();
+      } else {
+        _pinchDistance = null;
+      }
+    });
+  }
 
   void pageDown({VoidCallback? onEnd}) {
     if (!_scroll.hasClients) return;
@@ -176,11 +342,16 @@ class _AutoScrollListState extends ConsumerState<_AutoScrollList>
       position.pixels + position.viewportDimension * _pageFraction,
       position.maxScrollExtent,
     );
-    _scroll.animateTo(
-      target,
-      duration: _pageDuration,
-      curve: AppMotion.standard,
-    );
+    // O fim da lista é estimado até o último item ser desenhado. Quando ele
+    // sai mais curto no meio da animação, a lista parava além do fim, sem
+    // voltar sozinha (visto com o "Próxima: …" no fim da música).
+    _scroll
+        .animateTo(target, duration: _pageDuration, curve: AppMotion.standard)
+        .whenComplete(() {
+      if (!_scroll.hasClients) return;
+      final end = _scroll.position.maxScrollExtent;
+      if (_scroll.position.pixels > end) _scroll.jumpTo(end);
+    });
   }
 
   void pageUp() {
@@ -227,10 +398,13 @@ class _AutoScrollListState extends ConsumerState<_AutoScrollList>
   }
 
   @override
-  void didUpdateWidget(_AutoScrollList old) {
+  void didUpdateWidget(AutoScrollList old) {
     super.didUpdateWidget(old);
-    // A lista nova já nasce no topo (a chave dela muda junto).
-    if (old.restartKey != widget.restartKey && _ended) _start();
+    if (old.restartKey == widget.restartKey) return;
+    // A lista nova já nasce no topo (a chave dela muda junto), e o topo
+    // mostra a barra.
+    _barShown = true;
+    if (_ended) _start();
   }
 
   @override
@@ -242,111 +416,168 @@ class _AutoScrollListState extends ConsumerState<_AutoScrollList>
 
   @override
   Widget build(BuildContext context) {
-    final speed = ref.watch(lyricsScrollSpeedProvider);
-    final scheme = Theme.of(context).colorScheme;
-    final divider = VerticalDivider(
-      width: 1,
-      thickness: 1,
-      color: AppColors.raisedEdge(scheme),
-    );
+    // Sem cifra para transpor (a música ainda carregando, ou sem cifra), o
+    // painel do tom dá lugar à barra; volta sozinho na música que tiver.
+    final panel = _panel == _ReaderPanel.key && widget.keyControl == null
+        ? _ReaderPanel.none
+        : _panel;
+    final showBar = _barShown ||
+        panel != _ReaderPanel.none ||
+        MediaQuery.accessibleNavigationOf(context);
 
-    return Column(
+    return Stack(
       children: [
-        Expanded(
-          child: Listener(
-            onPointerDown: (_) => _stop(),
-            onPointerSignal: (_) => _stop(),
-            child: ListView(
-              key: ValueKey(widget.restartKey),
-              controller: _scroll,
-              // Margem menor que a das outras telas: cada coluna a mais é uma
-              // linha de cifra que deixa de quebrar em duas.
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-                AppSpacing.xl,
+        Positioned.fill(
+          child: NotificationListener<ScrollUpdateNotification>(
+            onNotification: _onScroll,
+            child: Listener(
+              onPointerDown: _pointerDown,
+              onPointerMove: _pointerMove,
+              onPointerUp: _pointerUp,
+              onPointerCancel: _pointerUp,
+              onPointerSignal: (_) => _stop(),
+              child: ListView(
+                key: ValueKey(widget.restartKey),
+                controller: _scroll,
+                physics: _pinchDistance == null
+                    ? null
+                    : const NeverScrollableScrollPhysics(),
+                // Margem menor que a das outras telas (24): cada coluna a
+                // mais é uma linha de cifra que deixa de quebrar em duas; com
+                // 12 a letra encostava na borda. Embaixo, o lugar da barra:
+                // no fim da música ela aparece.
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.fabClearance,
+                ),
+                children: widget.children,
               ),
-              children: widget.children,
             ),
           ),
         ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: scheme.outlineVariant)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.xs,
-            ),
-            child: Row(
-              children: [
-                Expanded(child: widget.navigation ?? const SizedBox.shrink()),
-                // Click, velocidade e rolar num botão só, partido por fios
-                // (12/2026): soltos, eram três caixas disputando a faixa. O
-                // trilho é o do AppChoiceBar; rolar, a ação da faixa, é a
-                // ponta em cobalto.
-                Material(
-                  color: AppColors.raised(scheme),
-                  elevation: AppElevation.touchableElevation,
-                  shadowColor: AppColors.raisedShadow(scheme),
-                  surfaceTintColor: Colors.transparent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                    side: BorderSide(color: AppColors.raisedEdge(scheme)),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Sem motor o ClickButton não ocupa lugar; sem esta
-                        // conta sobraria o fio dele.
-                        if (widget.click != null &&
-                            (ref.watch(metronomeSupportedProvider).valueOrNull ??
-                                false)) ...[
-                          widget.click!,
-                          divider,
-                        ],
-                        Tooltip(
-                          message: 'Velocidade da rolagem',
-                          child: TextButton.icon(
-                            style: readerBarPart,
-                            onPressed: ref
-                                .read(lyricsScrollSpeedProvider.notifier)
-                                .next,
-                            icon: const Icon(AppIcons.gauge),
-                            label: Text(
-                              '${speed + 1}',
-                              semanticsLabel:
-                                  'Velocidade da rolagem: ${speed + 1} de '
-                                  '${LyricsScrollSpeedController.levels.length}',
+        Positioned(
+          left: AppSpacing.md,
+          right: AppSpacing.md,
+          bottom: AppSpacing.md,
+          child: IgnorePointer(
+            ignoring: !showBar,
+            child: ExcludeFocus(
+              excluding: !showBar,
+              child: ExcludeSemantics(
+                excluding: !showBar,
+                child: AnimatedSlide(
+                  offset: showBar ? Offset.zero : const Offset(0, 1.5),
+                  duration: AppMotion.normal,
+                  curve: AppMotion.standard,
+                  child: AnimatedOpacity(
+                    opacity: showBar ? 1 : 0,
+                    duration: AppMotion.normal,
+                    child: Center(
+                      child: AnimatedSwitcher(
+                        duration: AppMotion.fast,
+                        child: switch (panel) {
+                          _ReaderPanel.none => _bar(),
+                          _ReaderPanel.key => ConstrainedBox(
+                              key: const ValueKey(_ReaderPanel.key),
+                              constraints:
+                                  const BoxConstraints(maxWidth: 440),
+                              child: ReaderFloatingSurface(
+                                child: widget.keyControl!.panel(
+                                  () => setState(() {
+                                    _panel = _ReaderPanel.none;
+                                    _barShown = true;
+                                  }),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        divider,
-                        IconButton(
-                          style: IconButton.styleFrom(
-                            backgroundColor: scheme.primary,
-                            foregroundColor: scheme.onPrimary,
-                          ).merge(readerBarPart),
-                          tooltip:
-                              _playing ? 'Pausar a rolagem' : 'Rolar sozinho',
-                          onPressed: () => _playing ? _stop() : setState(_start),
-                          icon: Icon(
-                            _playing ? AppIcons.pause : AppIcons.play,
-                          ),
-                        ),
-                      ],
+                          _ReaderPanel.scroll => _scrollPanel(),
+                        },
+                      ),
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _bar() {
+    final keyControl = widget.keyControl;
+    return ReaderFloatingSurface(
+      key: const ValueKey(_ReaderPanel.none),
+      // Texto grande demais para a largura: a barra encolhe, não corta.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (keyControl != null)
+              ReaderBarItem(
+                icon: AppIcons.arrowsDownUp,
+                label: keyControl.label,
+                semanticsLabel: keyControl.semanticsLabel,
+                onPressed: () => setState(() => _panel = _ReaderPanel.key),
+              ),
+            ReaderBarItem(
+              icon: AppIcons.arrowCircleDown,
+              label: 'Rolagem',
+              tooltip: 'Rolar sozinho',
+              onPressed: _openScroll,
+            ),
+            if (widget.click != null) widget.click!,
+            if (widget.options != null) widget.options!,
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Tocar e pausar, a velocidade e o fechar, que para a rolagem.
+  Widget _scrollPanel() {
+    final scheme = Theme.of(context).colorScheme;
+    final speed = ref.watch(lyricsScrollSpeedProvider);
+    final levels = LyricsScrollSpeedController.levels.length;
+    return ConstrainedBox(
+      key: const ValueKey(_ReaderPanel.scroll),
+      constraints: const BoxConstraints(maxWidth: 440),
+      child: ReaderFloatingSurface(
+        child: Row(
+          children: [
+            IconButton(
+              style: IconButton.styleFrom(
+                backgroundColor: scheme.primary,
+                foregroundColor: scheme.onPrimary,
+              ),
+              tooltip: _playing ? 'Pausar a rolagem' : 'Rolar sozinho',
+              onPressed: () => _playing ? _stop() : setState(_start),
+              icon: Icon(_playing ? AppIcons.pause : AppIcons.play),
+            ),
+            Expanded(
+              child: Slider(
+                value: speed.toDouble(),
+                max: levels - 1.0,
+                divisions: levels - 1,
+                label: 'Velocidade ${speed + 1}',
+                semanticFormatterCallback: (value) =>
+                    'Velocidade da rolagem: ${value.round() + 1} de $levels',
+                onChanged: (value) => ref
+                    .read(lyricsScrollSpeedProvider.notifier)
+                    .set(value.round()),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Fechar a rolagem',
+              onPressed: _closePanel,
+              icon: const Icon(AppIcons.x),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -455,33 +686,9 @@ String? _readerTarget(String? initialKey, String? writtenKey, int? steps) {
   return base == null ? null : shiftMusicalKey(base, steps);
 }
 
-/// Uma barra só: o tom (na cifra) e o ⋮ com o resto (12/2026). O tom e o
-/// A−/A+ tinham uma segunda barra embaixo desta; o tamanho da letra, que se
-/// acerta uma vez e fica guardado, foi para a folha de aparência. O capotraste
-/// mora no próprio tom: tocar nele abre a folha ([_KeyStepper]). Metrônomo,
-/// versão da cifra, aparência e site saíram da barra e de cima da cifra para o
-/// ⋮: o que se usa uma vez por música não disputa lugar com a primeira estrofe.
-AppBar _readerAppBar(
-  BuildContext context, {
-  required String title,
-  required String? url,
-  Widget? keyControl,
-  VoidCallback? onMetronome,
-  ({String label, VoidCallback open})? chordVersion,
-}) {
-  return AppBar(
-    title: Text(title),
-    actions: [
-      if (keyControl != null) keyControl,
-      _ReaderMenu(
-        url: url,
-        onMetronome: onMetronome,
-        chordVersion: chordVersion,
-      ),
-    ],
-  );
-}
-
+/// O alto do leitor tem só o título (e, no modo culto, anterior e próxima).
+/// O tom, a rolagem, o click e o ⋮ — que virou **Opções** — moram na barra
+/// flutuante de baixo (12/2026), que some enquanto se lê ([AutoScrollList]).
 enum _ReaderMenuAction { metronome, chordVersion, appearance, site }
 
 class _ReaderMenu extends ConsumerWidget {
@@ -497,7 +704,7 @@ class _ReaderMenu extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // O click só onde há motor, como o botão dele na faixa de baixo.
+    // O click só onde há motor, como o botão dele na barra.
     final metronome = (ref.watch(metronomeSupportedProvider).valueOrNull ??
             false)
         ? onMetronome
@@ -506,7 +713,11 @@ class _ReaderMenu extends ConsumerWidget {
 
     return PopupMenuButton<_ReaderMenuAction>(
       tooltip: 'Mais opções da leitura',
-      icon: const Icon(AppIcons.dotsThreeVertical),
+      borderRadius: ReaderBarItem.radius,
+      child: const ReaderBarItem(
+        icon: AppIcons.slidersHorizontal,
+        label: 'Opções',
+      ),
       onSelected: (action) => switch (action) {
         _ReaderMenuAction.metronome => metronome?.call(),
         _ReaderMenuAction.chordVersion => chordVersion?.open(),
@@ -547,90 +758,141 @@ class _ReaderMenu extends ConsumerWidget {
   }
 }
 
-class _KeyStepper extends StatelessWidget {
-  const _KeyStepper({
+/// O botão **Tom** da barra e o painel dele: meio tom para baixo e para
+/// cima, os doze tons para ir direto, voltar ao combinado e o capotraste.
+/// Tudo só para esta pessoa; quem lidera grava pelo "Usar … para todos".
+ReaderKeyControl _keyControl({
+  required String currentKey,
+  required int capo,
+  required ValueChanged<int> onStep,
+  required VoidCallback? onReset,
+  required VoidCallback onCapo,
+}) {
+  final hasCapo = capo > 0;
+  final spoken = musicalKeySpokenLabel(currentKey);
+  return (
+    // Com capo, a barra diz a casa e o que soa: é o que se confere antes de
+    // tocar.
+    label: hasCapo ? 'Capo $capo · soa $currentKey' : 'Tom $currentKey',
+    semanticsLabel: hasCapo
+        ? 'Tom: capotraste na $capoª casa, soa $spoken'
+        : 'Tom: $spoken',
+    panel: (close) => _KeyPanel(
+          currentKey: currentKey,
+          capo: capo,
+          onStep: onStep,
+          onReset: onReset,
+          onCapo: onCapo,
+          onClose: close,
+        ),
+  );
+}
+
+class _KeyPanel extends StatelessWidget {
+  const _KeyPanel({
     required this.currentKey,
-    this.capo = 0,
+    required this.capo,
     required this.onStep,
-    this.onCapo,
+    required this.onReset,
+    required this.onCapo,
+    required this.onClose,
   });
 
-  final String? currentKey;
+  final String currentKey;
   final int capo;
-  final ValueChanged<int>? onStep;
-
-  /// Tocar no tom abre o capotraste.
-  final VoidCallback? onCapo;
+  final ValueChanged<int> onStep;
+  final VoidCallback? onReset;
+  final VoidCallback onCapo;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
-    final hasCapo = capo > 0 && currentKey != null;
-    final theme = Theme.of(context);
-    final spoken = currentKey == null
-        ? 'Tom desconhecido'
-        : hasCapo
-            ? 'Capotraste na $capoª casa, soa '
-                '${musicalKeySpokenLabel(currentKey!)}'
-            : musicalKeySpokenLabel(currentKey!);
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          tooltip: 'Baixar meio tom',
-          visualDensity: VisualDensity.compact,
-          icon: const Icon(AppIcons.minus),
-          onPressed: onStep == null ? null : () => onStep!(-1),
-        ),
-        // Com capo, duas linhas curtas na própria barra: "Capo 4" e o tom
-        // que soa. Uma linha só ("Capo 4 · soa B") não cabia ao lado do
-        // título num celular.
-        Tooltip(
-          message: 'Capotraste',
-          child: InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: onCapo,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: 28,
-                minHeight: AppSpacing.touchTarget,
-              ),
-              child: Semantics(
-                button: onCapo != null,
-                label: spoken,
-                excludeSemantics: true,
-                child: Center(
-                  child: hasCapo
-                      ? Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Capo $capo',
-                              style: theme.textTheme.labelSmall,
-                            ),
-                            Text(
-                              'soa $currentKey',
-                              style: theme.textTheme.labelMedium
-                                  ?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        )
-                      : Text(
-                          currentKey ?? '—',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                ),
-              ),
+    final scheme = Theme.of(context).colorScheme;
+    // Na grafia de costume, maior ou menor como a música: D, Eb, F#; Bbm.
+    final keys = [
+      for (var step = 0; step < 12; step++)
+        shiftMusicalKey(isMinorKey(currentKey) ? 'Cm' : 'C', step),
+    ];
+    Widget key(String name) {
+      final distance =
+          (musicalKeyPitch(name) - musicalKeyPitch(currentKey)) % 12;
+      final selected = distance == 0;
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              backgroundColor: selected ? scheme.primary : null,
+              foregroundColor: selected ? scheme.onPrimary : scheme.onSurface,
+            ),
+            onPressed: selected
+                ? null
+                // O caminho mais curto até o tom: subir 7 é descer 5.
+                : () => onStep(distance > 6 ? distance - 12 : distance),
+            child: Text(
+              name,
+              semanticsLabel: musicalKeySpokenLabel(name),
             ),
           ),
         ),
-        IconButton(
-          tooltip: 'Subir meio tom',
-          visualDensity: VisualDensity.compact,
-          icon: const Icon(AppIcons.plus),
-          onPressed: onStep == null ? null : () => onStep!(1),
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Voltar ao tom combinado',
+              onPressed: onReset,
+              icon: const Icon(AppIcons.arrowCounterClockwise),
+            ),
+            Expanded(
+              child: Tooltip(
+                message: 'Baixar meio tom',
+                child: TextButton(
+                  onPressed: () => onStep(-1),
+                  child: const Text('−½ tom'),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Tooltip(
+                message: 'Subir meio tom',
+                child: TextButton(
+                  onPressed: () => onStep(1),
+                  child: const Text('+½ tom'),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Fechar o tom',
+              onPressed: onClose,
+              icon: const Icon(AppIcons.caretDown),
+            ),
+          ],
+        ),
+        Row(children: [for (final name in keys.take(6)) key(name)]),
+        Row(children: [for (final name in keys.skip(6)) key(name)]),
+        Align(
+          alignment: Alignment.centerLeft,
+          heightFactor: 1,
+          child: Tooltip(
+            message: 'Capotraste',
+            child: TextButton.icon(
+              onPressed: onCapo,
+              icon: const Icon(AppIcons.guitar),
+              label: Text(
+                capo > 0
+                    ? 'Capotraste na $capoª casa · soa $currentKey'
+                    : 'Capotraste',
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -697,7 +959,7 @@ List<Widget> _readerHeader(
   ];
 }
 
-/// "Versão da cifra: Original" no ⋮ do leitor. Aparece quando há versões, ou
+/// "Versão da cifra: Original" nas Opções do leitor. Aparece quando há versões, ou
 /// para quem lidera ([manageTeamId]) poder criar a primeira.
 ({String label, VoidCallback open})? _chordVersionAction(
   BuildContext context,
@@ -729,8 +991,8 @@ List<Widget> _readerHeader(
 }
 
 /// O leitor com o fundo que a pessoa escolheu (ou o escuro/claro do app).
-class _ReaderThemed extends ConsumerWidget {
-  const _ReaderThemed({required this.child});
+class ReaderThemed extends ConsumerWidget {
+  const ReaderThemed({super.key, required this.child});
 
   final Widget child;
 
@@ -738,8 +1000,13 @@ class _ReaderThemed extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final chosen = ref.watch(readerAppearanceProvider).palette;
     // "Do app": o leitor fica com o fundo de sempre; só os acordes mudam.
-    if (chosen == null) return child;
-    return Theme(data: readerTheme(chosen), child: child);
+    // Sempre um Theme, também no "Do app": trocar de forma a árvore remontava
+    // o leitor inteiro (perdia a rolagem, o tom e o painel aberto) e quebrava
+    // a semântica com a folha de aparência aberta por cima.
+    return Theme(
+      data: chosen == null ? Theme.of(context) : readerTheme(chosen),
+      child: child,
+    );
   }
 }
 
@@ -875,17 +1142,17 @@ class ChordSheetView extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final base = theme.textTheme.bodyLarge!;
-    // Entrelinha curta: o acorde fica colado à sílaba dele, e cada par
-    // acorde/letra ocupa menos altura — menos rolagem durante a música.
+    // Entrelinha curta, para rolar menos, mas não colada: com 1,15 e 1,3 o
+    // acorde encostava na letra de cima (12/2026).
     final lyricsStyle = base.copyWith(
       fontSize: base.fontSize! * scale,
-      height: 1.3,
+      height: 1.45,
       color: scheme.onSurface,
     );
     final chordStyle = lyricsStyle.copyWith(
       color: chordColor.on(theme.brightness),
       fontWeight: FontWeight.w800,
-      height: 1.15,
+      height: 1.3,
     );
 
     if (chords?.trim().isEmpty ?? true) {
@@ -1351,7 +1618,7 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
   @override
   Widget build(BuildContext context) {
     return KeepScreenOn(
-      child: _ReaderThemed(child: Builder(builder: _buildScreen)),
+      child: ReaderThemed(child: Builder(builder: _buildScreen)),
     );
   }
 
@@ -1367,39 +1634,22 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
     final proxima =
         _index < widget.songs.length - 1 ? widget.songs[_index + 1] : null;
 
-    // Anterior só com o ícone; o "Próxima" diz qual é, que é o que se
-    // procura no meio do culto.
-    final navigation = widget.songs.length < 2
-        ? null
-        : Row(
-            children: [
-              IconButton(
-                tooltip:
-                    anterior == null ? null : 'Anterior: ${anterior.title}',
-                icon: const Icon(AppIcons.caretLeft),
-                onPressed: anterior == null ? null : () => _move(-1),
-              ),
-              if (proxima != null)
-                Flexible(
-                  child: TextButton.icon(
-                    // Desenhado com o alvo inteiro (48), da altura do grupo
-                    // de click, velocidade e rolar ao lado.
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(0, AppSpacing.touchTarget),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: () => _move(1),
-                    iconAlignment: IconAlignment.end,
-                    icon: const Icon(AppIcons.caretRight),
-                    label: Text(
-                      'Próxima: ${proxima.title}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-            ],
-          );
+    // Anterior e próxima no alto, sempre à mão: a barra de baixo some
+    // enquanto se lê. O nome da próxima também fica no fim da música.
+    final navigation = [
+      if (widget.songs.length > 1) ...[
+        IconButton(
+          tooltip: anterior == null ? null : 'Anterior: ${anterior.title}',
+          icon: const Icon(AppIcons.caretLeft),
+          onPressed: anterior == null ? null : () => _move(-1),
+        ),
+        IconButton(
+          tooltip: proxima == null ? null : 'Próxima: ${proxima.title}',
+          icon: const Icon(AppIcons.caretRight),
+          onPressed: proxima == null ? null : () => _move(1),
+        ),
+      ],
+    ];
 
     final title = widget.chordMode ? 'Cifra' : 'Letra';
     final song = full.valueOrNull?.data;
@@ -1467,65 +1717,7 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
       onNextSong: proxima == null ? null : () => _move(1),
       onPreviousSong: anterior == null ? null : () => _move(-1),
       child: Scaffold(
-        appBar: _readerAppBar(
-          context,
-          keyControl: widget.chordMode
-              ? _KeyStepper(
-                  currentKey: currentKey,
-                  capo: capo,
-                  onStep: canTranspose
-                      ? (step) => setState(() => _steps = (_steps ?? 0) + step)
-                      : null,
-                  onCapo: canTranspose
-                      ? () async {
-                          final songId = atual.songId;
-                          final picked = await showCapoSheet(
-                            context,
-                            selected: capo,
-                            soundingKey: currentKey,
-                          );
-                          if (picked != null && mounted) {
-                            await ref
-                                .read(songCapoProvider(songId).notifier)
-                                .setFret(picked);
-                          }
-                        }
-                      : null,
-                )
-              : null,
-          title: title,
-          url: widget.chordMode
-              ? (song?.hasChords == false
-                  ? null
-                  : song?.chordsUrl ?? atual.chordsUrl)
-              : atual.lyricsUrl,
-          chordVersion: !widget.chordMode
-              ? null
-              : _chordVersionAction(
-                  context,
-                  ref,
-                  song: song,
-                  selectedId: version?.id,
-                  // Criar versão da cifra mexe na música do repertório:
-                  // continua da liderança.
-                  manageTeamId:
-                      canManage && leadsTeam ? widget.teamId : null,
-                  onPicked: (id, _) => setState(() {
-                    _version = (id: id);
-                    _steps = null;
-                  }),
-                ),
-          onMetronome: tempoBpm == null
-              ? null
-              : () => showMetronomeSheet(
-                    context,
-                    songId: atual.songId,
-                    title: atual.title,
-                    bpm: tempoBpm,
-                    timeSignature: meter,
-                    saveTeamId: leadsTeam ? widget.teamId : null,
-                  ),
-        ),
+        appBar: AppBar(title: Text(title), actions: navigation),
         body: SafeArea(
           top: false,
           child: AppContentWidth.reading(
@@ -1579,10 +1771,70 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
                     ),
                   ),
                 Expanded(
-                  child: _AutoScrollList(
+                  child: AutoScrollList(
                     key: _listKey,
                     restartKey: '$_index:${atual.songId}',
-                    navigation: navigation,
+                    onSwipe: (delta) {
+                      final to = _index + delta;
+                      if (to >= 0 && to < widget.songs.length) _move(delta);
+                    },
+                    keyControl: widget.chordMode && canTranspose
+                        ? _keyControl(
+                            currentKey: currentKey!,
+                            capo: capo,
+                            onStep: (step) =>
+                                setState(() => _steps = (_steps ?? 0) + step),
+                            onReset: _steps == null
+                                ? null
+                                : () => setState(() => _steps = null),
+                            onCapo: () async {
+                              final songId = atual.songId;
+                              final picked = await showCapoSheet(
+                                context,
+                                selected: capo,
+                                soundingKey: currentKey,
+                              );
+                              if (picked != null && mounted) {
+                                await ref
+                                    .read(songCapoProvider(songId).notifier)
+                                    .setFret(picked);
+                              }
+                            },
+                          )
+                        : null,
+                    options: _ReaderMenu(
+                      url: widget.chordMode
+                          ? (song?.hasChords == false
+                              ? null
+                              : song?.chordsUrl ?? atual.chordsUrl)
+                          : atual.lyricsUrl,
+                      chordVersion: !widget.chordMode
+                          ? null
+                          : _chordVersionAction(
+                              context,
+                              ref,
+                              song: song,
+                              selectedId: version?.id,
+                              // Criar versão da cifra mexe na música do
+                              // repertório: continua da liderança.
+                              manageTeamId:
+                                  canManage && leadsTeam ? widget.teamId : null,
+                              onPicked: (id, _) => setState(() {
+                                _version = (id: id);
+                                _steps = null;
+                              }),
+                            ),
+                      onMetronome: tempoBpm == null
+                          ? null
+                          : () => showMetronomeSheet(
+                                context,
+                                songId: atual.songId,
+                                title: atual.title,
+                                bpm: tempoBpm,
+                                timeSignature: meter,
+                                saveTeamId: leadsTeam ? widget.teamId : null,
+                              ),
+                    ),
                     click: tempoBpm == null
                         ? null
                         : ClickButton(
@@ -1646,36 +1898,17 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
                                     ),
                                   ),
                       ),
-                      // No fim da música, e não no "Próxima": passar as cifras
-                      // no ensaio não pode riscar o repertório do culto.
-                      if (widget.eventId != null)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          heightFactor: 1,
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: AppSpacing.lg),
-                            child: Consumer(
-                              builder: (context, ref, _) {
-                                ref.watch(playedSongsProvider);
-                                final played =
-                                    ref.read(playedSongsProvider.notifier);
-                                final isPlayed =
-                                    played.isPlayed(widget.eventId!, atual);
-                                return TextButton.icon(
-                                  onPressed: () =>
-                                      played.toggle(widget.eventId!, atual),
-                                  icon: Icon(
-                                    isPlayed
-                                        ? AppIcons.checkCircleFill
-                                        : AppIcons.checkCircle,
-                                  ),
-                                  label: Text(
-                                    isPlayed
-                                        ? 'Tocada. Desmarcar'
-                                        : 'Marcar como tocada',
-                                  ),
-                                );
-                              },
+                      // Onde a música acaba é onde se procura a próxima.
+                      if (proxima != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.lg),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: () => _move(1),
+                              iconAlignment: IconAlignment.end,
+                              icon: const Icon(AppIcons.caretRight),
+                              label: Text('Próxima: ${proxima.title}'),
                             ),
                           ),
                         ),
@@ -1749,68 +1982,15 @@ class _SongLyricsScreenState extends ConsumerState<SongLyricsScreen> {
     final tempo = _tempo ?? song.tempoBpm;
 
     return KeepScreenOn(
-      child: _ReaderThemed(
+      child: ReaderThemed(
         child: Builder(
           builder: (context) => _ReaderShortcuts(
             onPageDown: () => _listKey.currentState?.pageDown(),
             onScrollDown: () => _listKey.currentState?.pageDown(),
             onPageUp: () => _listKey.currentState?.pageUp(),
             child: Scaffold(
-              appBar: _readerAppBar(
-                context,
-                keyControl: widget.chordMode
-                    ? _KeyStepper(
-                        currentKey: currentKey,
-                        capo: capo,
-                        onStep: canTranspose
-                            ? (step) =>
-                                setState(() => _steps = (_steps ?? 0) + step)
-                            : null,
-                        onCapo: canTranspose
-                            ? () async {
-                                final picked = await showCapoSheet(
-                                  context,
-                                  selected: capo,
-                                  soundingKey: currentKey,
-                                );
-                                if (picked != null && mounted) {
-                                  await ref
-                                      .read(songCapoProvider(song.id).notifier)
-                                      .setFret(picked);
-                                }
-                              }
-                            : null,
-                      )
-                    : null,
-                title: widget.chordMode ? 'Cifra' : 'Letra',
-                url: widget.chordMode && !song.hasChords ? null : url,
-                chordVersion: !widget.chordMode
-                    ? null
-                    : _chordVersionAction(
-                        context,
-                        ref,
-                        song: song,
-                        selectedId: version?.id,
-                        manageTeamId: widget.manageTeamId,
-                        onPicked: (id, updated) => setState(() {
-                          _song = updated;
-                          _versionId = id;
-                          _steps = null;
-                        }),
-                      ),
-                onMetronome: tempo == null
-                    ? null
-                    : () => showMetronomeSheet(
-                          context,
-                          songId: song.id,
-                          title: song.title,
-                          bpm: tempo,
-                          timeSignature: song.timeSignature,
-                          saveTeamId: widget.manageTeamId,
-                          onBpmSaved: (bpm) {
-                            if (mounted) setState(() => _tempo = bpm);
-                          },
-                        ),
+              appBar: AppBar(
+                title: Text(widget.chordMode ? 'Cifra' : 'Letra'),
               ),
               body: SafeArea(
                 top: false,
@@ -1820,9 +2000,69 @@ class _SongLyricsScreenState extends ConsumerState<SongLyricsScreen> {
                       if (widget.cachedAt != null)
                         CacheStampBanner(cachedAt: widget.cachedAt!),
                       Expanded(
-                        child: _AutoScrollList(
+                        child: AutoScrollList(
                           key: _listKey,
                           restartKey: song.id,
+                          keyControl: widget.chordMode && canTranspose
+                              ? _keyControl(
+                                  currentKey: currentKey!,
+                                  capo: capo,
+                                  onStep: (step) => setState(
+                                    () => _steps = (_steps ?? 0) + step,
+                                  ),
+                                  onReset: _steps == null
+                                      ? null
+                                      : () => setState(() => _steps = null),
+                                  onCapo: () async {
+                                    final picked = await showCapoSheet(
+                                      context,
+                                      selected: capo,
+                                      soundingKey: currentKey,
+                                    );
+                                    if (picked != null && mounted) {
+                                      await ref
+                                          .read(
+                                            songCapoProvider(song.id).notifier,
+                                          )
+                                          .setFret(picked);
+                                    }
+                                  },
+                                )
+                              : null,
+                          options: _ReaderMenu(
+                            url: widget.chordMode && !song.hasChords
+                                ? null
+                                : url,
+                            chordVersion: !widget.chordMode
+                                ? null
+                                : _chordVersionAction(
+                                    context,
+                                    ref,
+                                    song: song,
+                                    selectedId: version?.id,
+                                    manageTeamId: widget.manageTeamId,
+                                    onPicked: (id, updated) => setState(() {
+                                      _song = updated;
+                                      _versionId = id;
+                                      _steps = null;
+                                    }),
+                                  ),
+                            onMetronome: tempo == null
+                                ? null
+                                : () => showMetronomeSheet(
+                                      context,
+                                      songId: song.id,
+                                      title: song.title,
+                                      bpm: tempo,
+                                      timeSignature: song.timeSignature,
+                                      saveTeamId: widget.manageTeamId,
+                                      onBpmSaved: (bpm) {
+                                        if (mounted) {
+                                          setState(() => _tempo = bpm);
+                                        }
+                                      },
+                                    ),
+                          ),
                           click: tempo == null
                               ? null
                               : ClickButton(

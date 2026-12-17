@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/core/storage/read_cache.dart';
 import 'package:louvor_app/core/storage/shared_preferences_provider.dart';
 import 'package:louvor_app/core/theme/app_theme.dart';
@@ -163,13 +164,13 @@ void main() {
           await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
           await tester.pumpAndSettle();
         }
-        expect(find.text('Próxima: Segunda música'), findsOneWidget);
+        expect(find.bySemanticsLabel('Próxima: Segunda música'), findsOneWidget);
         expect(position().pixels, closeTo(position().maxScrollExtent, 1.0));
 
         // Seta para baixo no fim não pula de música.
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
         await tester.pumpAndSettle();
-        expect(find.text('Próxima: Segunda música'), findsOneWidget);
+        expect(find.bySemanticsLabel('Próxima: Segunda música'), findsOneWidget);
 
         // PageDown já no fim passa para a próxima música.
         await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
@@ -252,7 +253,10 @@ void main() {
         expect(find.text('B'), findsWidgets);
         expect(find.text('F#'), findsOneWidget);
 
-        // Tocar no tom abre a folha; escolhe a 4ª casa (soa B -> formas de G, C, D).
+        // Tom › Capotraste abre a folha; escolhe a 4ª casa (soa B -> formas
+        // de G, C, D).
+        await tester.tap(find.byIcon(AppIcons.arrowsDownUp));
+        await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Capotraste'));
         await tester.pumpAndSettle();
         expect(find.text('Sem capo'), findsOneWidget);
@@ -262,9 +266,15 @@ void main() {
 
         await tester.tap(find.text('4ª casa'));
         await tester.pumpAndSettle();
+        expect(
+          find.text('Capotraste na 4ª casa · soa B'),
+          findsOneWidget,
+        );
+        // Fechado o painel, a grade de tons sai e a barra diz o capo.
+        await tester.tap(find.byTooltip('Fechar o tom'));
+        await tester.pumpAndSettle();
 
-        expect(find.text('Capo 4'), findsOneWidget);
-        expect(find.text('soa B'), findsOneWidget);
+        expect(find.text('Capo 4 · soa B'), findsOneWidget);
         expect(find.text('G'), findsOneWidget);
         expect(find.text('C'), findsOneWidget);
         expect(find.text('D'), findsOneWidget);
@@ -273,9 +283,12 @@ void main() {
         expect(tester.takeException(), isNull);
 
         // Subir meio tom (+): soa C, com capo 4 usa bemóis (Ab, Db, Eb).
-        await tester.tap(find.byTooltip('Subir meio tom'));
+        await tester.tap(find.byIcon(AppIcons.arrowsDownUp));
         await tester.pumpAndSettle();
-        expect(find.text('soa C'), findsOneWidget);
+        await tester.tap(find.byTooltip('Subir meio tom'));
+        await tester.tap(find.byTooltip('Fechar o tom'));
+        await tester.pumpAndSettle();
+        expect(find.text('Capo 4 · soa C'), findsOneWidget);
         expect(find.text('Ab'), findsOneWidget);
         expect(find.text('Db'), findsOneWidget);
         expect(find.text('Eb'), findsOneWidget);
@@ -318,27 +331,32 @@ void main() {
           ],
         );
 
-        expect(find.text('soa B'), findsOneWidget);
+        expect(find.text('Capo 4 · soa B'), findsOneWidget);
         expect(find.text('G'), findsOneWidget);
 
         // Próxima música (outro songId) não herda o capo.
-        await tester.tap(find.text('Próxima: Outra'));
+        await tester.tap(find.byTooltip('Próxima: Outra'));
         await tester.pumpAndSettle();
-        expect(find.text('soa B'), findsNothing);
+        expect(find.textContaining('soa B'), findsNothing);
         expect(find.text('D'), findsWidgets);
         expect(find.text('A'), findsOneWidget);
 
         // Volta para a primeira e escolhe "Sem capo" -> apaga a preferência.
         await tester.tap(find.byTooltip('Anterior: Santo'));
         await tester.pumpAndSettle();
-        expect(find.text('soa B'), findsOneWidget);
+        expect(find.text('Capo 4 · soa B'), findsOneWidget);
 
+        await tester.tap(find.byIcon(AppIcons.arrowsDownUp));
+        await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Capotraste'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Sem capo'));
         await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Fechar o tom'));
+        await tester.pumpAndSettle();
 
-        expect(find.text('soa B'), findsNothing);
+        expect(find.textContaining('soa B'), findsNothing);
+        expect(find.text('Tom B'), findsOneWidget);
         expect(find.text('F#'), findsOneWidget);
         expect(
           prefs.containsKey(SongCapoController.prefKey('song-b')),

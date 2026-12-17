@@ -6,6 +6,7 @@ import 'package:louvor_app/core/storage/shared_preferences_provider.dart';
 import 'package:louvor_app/core/theme/app_colors.dart';
 import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/features/songs/presentation/click_button.dart';
+import 'package:louvor_app/features/songs/presentation/reader_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _channel = MethodChannel('pauta/metronome');
@@ -88,9 +89,8 @@ void main() {
     // O primeiro tempo acende em lima, como o pulso do metrônomo.
     await beat(tester, 0);
     expect(find.text('1'), findsOneWidget);
-    final button = tester.widget<TextButton>(find.byType(TextButton));
     expect(
-      button.style?.backgroundColor?.resolve({}),
+      tester.widget<ReaderBarItem>(find.byType(ReaderBarItem)).background,
       AppColors.brandLime,
     );
 

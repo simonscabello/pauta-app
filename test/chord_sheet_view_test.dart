@@ -74,6 +74,8 @@ void main() {
       tester.widget<Text>(find.text('B/D#').first).style!.fontSize,
       greaterThan(fontBefore),
     );
+    await tester.tap(find.byIcon(AppIcons.arrowsDownUp));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Subir meio tom'));
     await tester.pumpAndSettle();
     expect(find.text('C/E'), findsNWidgets(2));
@@ -191,6 +193,8 @@ void main() {
     await _open(tester, const SongLyricsScreen(song: song, chordMode: true));
     expect(find.text('A cifra está como foi escrita, em D.'), findsOneWidget);
     expect(find.text('A/C#'), findsNWidgets(2));
+    await tester.tap(find.byIcon(AppIcons.arrowsDownUp));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Baixar meio tom'));
     await tester.pumpAndSettle();
     expect(find.text('Ab/C'), findsNWidgets(2));
@@ -207,12 +211,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('A/C#'), findsNWidgets(2));
-    expect(
-      tester
-          .widget<IconButton>(find.widgetWithIcon(IconButton, AppIcons.plus))
-          .onPressed,
-      isNull,
-    );
+    // Sem o tom escrito não há o que transpor: a barra fica sem o Tom.
+    expect(find.byIcon(AppIcons.arrowsDownUp), findsNothing);
   });
 
   testWidgets(
@@ -254,48 +254,94 @@ void main() {
       ],
     );
     expect(find.text('C/E'), findsOneWidget);
+    await tester.tap(find.byIcon(AppIcons.arrowsDownUp));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Baixar meio tom'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Próxima: Segunda'));
+    await tester.tap(find.byTooltip('Próxima: Segunda'));
     await tester.pumpAndSettle();
     expect(find.text('2 de 3'), findsOneWidget);
     expect(find.text('F/A'), findsOneWidget);
-    await tester.tap(find.text('Próxima: Terceira'));
+    // O painel do tom segue aberto, já no tom desta música.
+    expect(find.byTooltip('Subir meio tom'), findsOneWidget);
+    await tester.tap(find.byTooltip('Próxima: Terceira'));
     await tester.pumpAndSettle();
     expect(
       find.text('A cifra desta música ainda não foi guardada no Pauta.'),
       findsOneWidget,
     );
     expect(find.widgetWithText(TextButton, 'Abrir no site'), findsOneWidget);
+    // Sem cifra para transpor, o painel do tom dá lugar à barra.
+    expect(find.byTooltip('Subir meio tom'), findsNothing);
+    expect(find.text('Rolagem'), findsOneWidget);
     expect(teams, ['equipe', 'equipe', 'equipe']);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('no fim da letra da escala dá para marcar a música como tocada',
+  testWidgets('arrastar para o lado troca de música; rolar e a pinça, não',
       (tester) async {
     await _open(
       tester,
       const EventLyricsScreen(
         teamId: 'equipe',
         eventId: 'escala',
-        songs: [EventSong(songId: '1', serviceId: 'culto', title: 'Primeira')],
+        songs: [
+          EventSong(songId: '1', serviceId: 'culto', title: 'Primeira'),
+          EventSong(songId: '2', serviceId: 'culto', title: 'Segunda'),
+        ],
         initialIndex: 0,
       ),
       overrides: [
         songProvider.overrideWith(
           (ref, args) async => CachedValue(
             fromCache: false,
-            data: Song(id: args.songId, title: 'Primeira', lyrics: 'Canto'),
+            data: Song(
+              id: args.songId,
+              title: args.songId == '1' ? 'Primeira' : 'Segunda',
+              // A letra é SelectableText: o arrasto começa em cima dela.
+              lyrics: List.filled(30, 'Canto ${args.songId}').join('\n'),
+            ),
           ),
         ),
       ],
     );
-    await tester.tap(find.text('Marcar como tocada'));
+    // "Marcar como tocada" saiu em 12/2026.
+    expect(find.text('Marcar como tocada'), findsNothing);
+    final center = tester.getCenter(find.byType(AutoScrollList));
+
+    await tester.dragFrom(center, const Offset(-200, 0));
     await tester.pumpAndSettle();
-    expect(find.text('Tocada. Desmarcar'), findsOneWidget);
-    await tester.tap(find.text('Tocada. Desmarcar'));
+    expect(find.text('Segunda'), findsOneWidget);
+
+    await tester.dragFrom(center, const Offset(200, 0));
     await tester.pumpAndSettle();
-    expect(find.text('Marcar como tocada'), findsOneWidget);
+    expect(find.text('Primeira'), findsOneWidget);
+
+    // Na primeira, para trás não há nada.
+    await tester.dragFrom(center, const Offset(200, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Primeira'), findsOneWidget);
+
+    // Rolar com o dedo meio torto continua sendo rolar.
+    await tester.dragFrom(center, const Offset(40, -200));
+    await tester.pumpAndSettle();
+    expect(find.text('Segunda'), findsNothing);
+
+    // A pinça que anda para o lado muda a letra, não a música.
+    final a = await tester.startGesture(center - const Offset(20, 0));
+    final b =
+        await tester.startGesture(center + const Offset(20, 0), pointer: 9);
+    for (var i = 0; i < 10; i++) {
+      await a.moveBy(const Offset(-20, 0));
+      await b.moveBy(const Offset(-5, 0));
+      await tester.pump();
+    }
+    // O que andou mais sai por último: sozinho, seria um arrasto para o lado.
+    await b.up();
+    await a.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Segunda'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   group('versões da cifra', () {

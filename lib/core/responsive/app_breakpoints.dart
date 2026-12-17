@@ -66,6 +66,12 @@ class AppBreakpoints {
   /// lado a lado sem que uma linha de texto vire uma travessia.
   static const double formMaxWidthDesktop = 520;
 
+  /// A partir daqui cabem **dois painéis de celular lado a lado** (o click do
+  /// culto e a letra). Medido no espaço recebido, não na janela: o tablet
+  /// deitado (~1140) abre a barra lateral e deixa ~870 para a tela, abaixo de
+  /// [desktop]; em pé ele deixa ~610 e fica com uma coluna.
+  static const double twoPanes = 840;
+
   /// Teto de uma tela de **leitura** (detalhe da escala, música, perfil). Mais
   /// estreito de propósito: ali se lê de cima a baixo, e coluna larga cansa.
   static const double readingContentMaxWidth = 820;
