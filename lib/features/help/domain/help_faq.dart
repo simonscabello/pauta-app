@@ -45,16 +45,21 @@ const helpFaq = <FaqEntry>[
         'cifra está guardada no Pauta, ela abre no próprio aplicativo; os '
         'outros abrem no site ou no aplicativo de cada um.\n\n'
         'A cifra guardada abre no tom combinado para a escala (ou no tom da '
-        'equipe, pelo Repertório). Os botões **−** e **+** sobem e descem meio '
-        'tom só para você, e o **⋮** no topo tem **Aparência da leitura**, com **Acordes em graus**. Quando a música tem mais de uma versão da cifra, **Versão da cifra**, no mesmo **⋮**, troca entre elas; quem lidera cria versões ali mesmo, sem mexer na original. Quem lidera guarda a cifra em **Editar música**, '
+        'equipe, pelo Repertório). Embaixo da cifra flutua uma barra: **Tom** '
+        'sobe e desce meio tom, ou vai direto a um dos doze, só para você, e '
+        '**Opções** tem **Aparência da leitura**, com **Acordes em graus**. A '
+        'barra some enquanto você lê; toque na letra para ela voltar (no topo '
+        'e no fim da música ela volta sozinha). Quando a música tem mais de uma versão da cifra, **Versão da cifra**, nas mesmas **Opções**, troca entre elas; quem lidera cria versões ali mesmo, sem mexer na original. Quem lidera guarda a cifra em **Editar música**, '
         'na aba **Cifra**, dizendo de onde ela vem. Com o link da cifra '
         'na música, **Abrir no Cifra Club** leva ao site: copie a cifra lá, '
         'volte e toque em **Colar cifra**.\n\n'
         'Aberta pela escala, a cifra muda sozinha quando quem lidera ou quem '
         'ministra troca o tom (no próprio leitor, em **Usar … para '
-        'todos**). O botão de tocar, embaixo, rola a letra sozinho, e '
-        '**Aparência da leitura**, no **⋮** do alto, muda o tamanho da letra, '
-        'o fundo e a cor dos acordes. A música com BPM tem também o botão com o número, embaixo, '
+        'todos**). **Rolagem**, na barra, rola a letra sozinha, na velocidade '
+        'que você escolher, e **Aparência da leitura**, em **Opções**, muda o '
+        'tamanho da letra, '
+        'o fundo e a cor dos acordes; o tamanho também muda com dois dedos, '
+        'em pinça, sobre a letra ou a cifra. A música com BPM tem também, na barra, o botão com o número, '
         'que toca o click no andamento da equipe (ele para com a tela '
         'bloqueada ou o Pauta em segundo plano); quem lidera grava o BPM em '
         '**Editar música**, na aba **Tom**, e **Bater o tempo** acha o número no toque. As suas escalas publicadas dos próximos 30 dias (e as do '
@@ -70,14 +75,16 @@ const helpFaq = <FaqEntry>[
   ),
   FaqEntry(
     question: 'Toco com capotraste ou pedal. O leitor ajuda?',
-    answer: 'Com capotraste, toque no tom, no alto da cifra, e escolha a casa. '
-        'A barra passa a dizer **Capo 4** e **soa B**, e a cifra mostra as '
+    answer: 'Com capotraste, toque em **Tom**, na barra embaixo da cifra, e em '
+        '**Capotraste**, e escolha a casa. A barra passa a dizer **Capo 4 · '
+        'soa B**, e a cifra mostra as '
         'formas que você toca. Vale só para você, em qualquer escala com a '
         'música, e não muda o tom da equipe.\n\n'
         'Um pedal Bluetooth ou um teclado também passam a página: Page Down, '
         'seta para baixo ou espaço descem; Page Up ou seta para cima sobem. '
-        'Aberto pela escala, as setas para os lados trocam de música, e no fim '
-        'de uma o pedal já passa para a próxima.',
+        'Aberto pela escala, as setas para os lados trocam de música (na tela, '
+        'são as setas do alto, ou arraste a letra para o lado com o dedo), e '
+        'no fim de uma o pedal já passa para a próxima.',
   ),
   FaqEntry(
     question: 'Posso anotar algo só para mim numa música?',
@@ -112,10 +119,10 @@ const helpFaq = <FaqEntry>[
   FaqEntry(
     question: 'Como ajusto o metrônomo?',
     answer: 'Na letra ou na cifra de uma música com BPM, o botão com o número, '
-        'embaixo, liga e desliga o click; na página da música, tocar em '
-        '**Andamento** abre o metrônomo no BPM dela. No **⋮** do alto, **Metrônomo** abre o '
+        'na barra de baixo, liga e desliga o click; na página da música, tocar em '
+        '**Andamento** abre o metrônomo no BPM dela. Em **Opções**, na mesma barra, **Metrônomo** abre o '
         'metrônomo inteiro: **−** e **+** mudam o BPM (segure para pular de 5 '
-        'em 5), cada tempo alterna entre normal, acento e mudo (o que soa '
+        'em 5) e **Bater o tempo** acha o número no toque, só daquela vez; cada tempo alterna entre normal, acento e mudo (o que soa '
         'acende em verde-limão), a subdivisão se escolhe pela figura rítmica, e '
         'em **Ritmo** e **Som** ficam a contagem de entrada, o timbre e os '
         'volumes (no Android, também a saída de áudio).\n\n'
@@ -123,7 +130,12 @@ const helpFaq = <FaqEntry>[
         '**Editar música** (aba **Tom**) ou em **Salvar … bpm na música**, depois de acertar '
         'no ensaio. O resto cada um escolhe no seu aparelho, e ele lembra por '
         'música. Para estudar sem música, use **Perfil › Ferramentas › Metrônomo**. O click '
-        'para com a tela bloqueada ou o Pauta em segundo plano.',
+        'para com a tela bloqueada ou o Pauta em segundo plano.\n\n'
+        'Quem cuida do click no culto tem, na escala, **Click** ao lado de '
+        '**Modo culto**: as músicas do culto em ordem, cada uma com o metrônomo '
+        'inteiro, anterior e próxima dos lados do **Tocar** e, no tablet deitado '
+        'ou no computador, a letra ao lado, que rola sozinha como no leitor e, '
+        'arrastada para o lado, troca de música. Trocar de música para o click.',
   ),
   FaqEntry(
     question: 'Como informo minha disponibilidade?',

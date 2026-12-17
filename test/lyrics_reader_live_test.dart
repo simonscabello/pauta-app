@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:louvor_app/core/storage/read_cache.dart';
 import 'package:louvor_app/core/storage/shared_preferences_provider.dart';
+import 'package:louvor_app/core/theme/app_icons.dart';
 import 'package:louvor_app/core/theme/app_theme.dart';
 import 'package:louvor_app/features/auth/application/auth_controller.dart';
 import 'package:louvor_app/features/auth/domain/auth_models.dart';
@@ -132,6 +133,18 @@ Future<_Escala> _openReader(
   return escala;
 }
 
+/// Sobe [steps] meios tons pelo painel do Tom e fecha o painel, para a grade
+/// de tons não se confundir com os acordes da cifra.
+Future<void> _raise(WidgetTester tester, int steps) async {
+  await tester.tap(find.byIcon(AppIcons.arrowsDownUp));
+  await tester.pumpAndSettle();
+  for (var i = 0; i < steps; i++) {
+    await tester.tap(find.byTooltip('Subir meio tom'));
+  }
+  await tester.tap(find.byTooltip('Fechar o tom'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('o tom muda no servidor e a cifra aberta acompanha',
       (tester) async {
@@ -139,16 +152,16 @@ void main() {
     expect(find.text('A'), findsOneWidget);
 
     // A transposição pessoal vale até o tom combinado mudar.
-    await tester.tap(find.byTooltip('Subir meio tom'));
-    await tester.pump();
-    expect(find.text('Eb'), findsOneWidget);
+    await _raise(tester, 1);
+    expect(find.text('Tom Eb'), findsOneWidget);
+    expect(find.text('Bb'), findsOneWidget);
     expect(find.textContaining('para todos'), findsNothing);
 
     escala.key = 'F';
     await tester.pump(const Duration(seconds: 5));
     await tester.pump();
     expect(find.text('Tom mudou para F.'), findsOneWidget);
-    expect(find.text('F'), findsOneWidget);
+    expect(find.text('Tom F'), findsOneWidget);
     expect(find.text('C'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
@@ -159,9 +172,7 @@ void main() {
     final escala = await _openReader(tester, role: 'LEADER');
     expect(find.textContaining('para todos'), findsNothing);
 
-    await tester.tap(find.byTooltip('Subir meio tom'));
-    await tester.tap(find.byTooltip('Subir meio tom'));
-    await tester.pump();
+    await _raise(tester, 2);
     await tester.tap(find.text('Usar E para todos'));
     await tester.pumpAndSettle();
     expect(escala.saved, ['E']);
@@ -184,8 +195,7 @@ void main() {
       ministerMembershipId: 'm1',
     );
 
-    await tester.tap(find.byTooltip('Subir meio tom'));
-    await tester.pump();
+    await _raise(tester, 1);
     await tester.tap(find.text('Usar Eb para todos'));
     await tester.pumpAndSettle();
     expect(escala.saved, ['Eb']);
@@ -216,12 +226,14 @@ void main() {
     double offset() =>
         tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels;
 
-    await tester.tap(find.byTooltip('Velocidade da rolagem'));
+    // Rolagem abre o painel e já rola, como era o botão de tocar.
+    await tester.tap(find.text('Rolagem'));
     await tester.pump();
-    expect(prefs.getInt('lyrics_scroll_speed'), 2);
+    expect(find.byTooltip('Pausar a rolagem'), findsOneWidget);
+    await tester.drag(find.byType(Slider), const Offset(400, 0));
+    await tester.pump();
+    expect(prefs.getInt('lyrics_scroll_speed'), 3);
 
-    await tester.tap(find.byTooltip('Rolar sozinho'));
-    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
     final rolou = offset();
@@ -234,10 +246,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await toque.up();
     expect(offset(), rolou);
+    // Pausou, e o painel ficou para retomar; fechar volta à barra.
     expect(find.byTooltip('Rolar sozinho'), findsOneWidget);
+    await tester.tap(find.byTooltip('Fechar a rolagem'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rolagem'), findsOneWidget);
   });
 
-  testWidgets('click, velocidade e rolar são um grupo só, sem fio sobrando',
+  testWidgets('a barra traz o click só onde há motor',
       (tester) async {
     const channel = MethodChannel('pauta/metronome');
     addTearDown(
@@ -275,32 +291,147 @@ void main() {
 
     await open(engine: true);
     expect(find.byTooltip('Tocar o click'), findsOneWidget);
-    expect(find.byType(VerticalDivider), findsNWidgets(2));
+    expect(find.text('72'), findsOneWidget);
 
     await open(engine: false);
     expect(find.byTooltip('Tocar o click'), findsNothing);
-    expect(find.byTooltip('Velocidade da rolagem'), findsOneWidget);
-    expect(find.byTooltip('Rolar sozinho'), findsOneWidget);
-    expect(find.byType(VerticalDivider), findsOneWidget);
+    expect(find.text('Rolagem'), findsOneWidget);
+    expect(find.text('Opções'), findsOneWidget);
+    // Na letra não há Tom: ele é da cifra.
+    expect(find.byIcon(AppIcons.arrowsDownUp), findsNothing);
   });
 
-  testWidgets('"Próxima" tem a altura do grupo ao lado', (tester) async {
+  testWidgets('a barra some ao tocar e ao descer, e volta no topo e no fim',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: SongLyricsScreen(
+            song: Song(
+              id: '1',
+              title: 'Longa',
+              lyrics: List.generate(200, (i) => 'Linha $i').join('\n'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final bar = find.text('Rolagem').hitTestable();
+    final list = find.byType(ListView);
+    expect(bar, findsOneWidget);
+
+    // Um toque na letra esconde; outro traz de volta.
+    await tester.tap(list);
+    await tester.pumpAndSettle();
+    expect(bar, findsNothing);
+    await tester.tap(list);
+    await tester.pumpAndSettle();
+    expect(bar, findsOneWidget);
+
+    // Descer esconde; subir um pouco não traz; chegar ao topo traz.
+    await tester.drag(list, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(bar, findsNothing);
+    await tester.drag(list, const Offset(0, 200));
+    await tester.pumpAndSettle();
+    expect(bar, findsNothing);
+    await tester.drag(list, const Offset(0, 2000));
+    await tester.pumpAndSettle();
+    expect(bar, findsOneWidget);
+
+    // No fim da música ela volta também: é onde se procura a próxima.
+    await tester.drag(list, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(bar, findsNothing);
+    await tester.fling(list, const Offset(0, -20000), 20000);
+    await tester.pumpAndSettle();
+    expect(bar, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('anterior e próxima no alto, e o nome da próxima no fim',
+      (tester) async {
+    // O S23: 360 de largura, com Tom, Rolagem e Opções na barra.
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await _openReader(
       tester,
       role: 'MEMBER',
       songs: const [
         EventSong(songId: '1', serviceId: 'culto', title: 'Primeira', key: 'D'),
-        EventSong(songId: '2', serviceId: 'culto', title: 'Segunda', key: 'G'),
+        EventSong(
+          songId: '2',
+          serviceId: 'culto',
+          title: 'Teu Amor Não Falha',
+          key: 'G',
+        ),
       ],
     );
-    final proxima = find.ancestor(
-      of: find.text('Próxima: Segunda'),
-      matching: find.byType(TextButton),
+    expect(find.byTooltip('Anterior: Primeira'), findsNothing);
+    await tester.tap(find.text('Próxima: Teu Amor Não Falha'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 de 2'), findsOneWidget);
+    expect(find.textContaining('Próxima:'), findsNothing);
+    await tester.tap(find.byTooltip('Anterior: Primeira'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 de 2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Próxima: Teu Amor Não Falha'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 de 2'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('o painel do Tom vai direto a um tom e volta ao combinado',
+      (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: SongLyricsScreen(
+            song: Song(
+              id: '1',
+              title: 'Canto',
+              chordsKey: 'D',
+              defaultKey: 'D',
+              chords: '[A]Canto',
+            ),
+            chordMode: true,
+          ),
+        ),
+      ),
     );
-    final grupo = find.ancestor(
-      of: find.byType(VerticalDivider),
-      matching: find.byType(IntrinsicHeight),
-    );
-    expect(tester.getSize(proxima).height, tester.getSize(grupo).height);
+    await tester.pumpAndSettle();
+    Finder chord(String name) => find.descendant(
+          of: find.byType(ChordSheetView),
+          matching: find.text(name),
+        );
+    IconButton reset() => tester.widget<IconButton>(
+          find.widgetWithIcon(IconButton, AppIcons.arrowCounterClockwise),
+        );
+
+    await tester.tap(find.text('Tom D'));
+    await tester.pumpAndSettle();
+    // Sem mexer, não há o que desfazer.
+    expect(reset().onPressed, isNull);
+
+    await tester.tap(find.bySemanticsLabel('G maior'));
+    await tester.pumpAndSettle();
+    expect(chord('D'), findsOneWidget);
+    expect(reset().onPressed, isNotNull);
+
+    // De um tom escolhido a outro, sem voltar ao combinado.
+    await tester.tap(find.bySemanticsLabel('B bemol maior'));
+    await tester.pumpAndSettle();
+    expect(chord('F'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Voltar ao tom combinado'));
+    await tester.tap(find.byTooltip('Fechar o tom'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tom D'), findsOneWidget);
+    expect(chord('A'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

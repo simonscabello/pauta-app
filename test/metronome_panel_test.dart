@@ -138,6 +138,8 @@ void main() {
     );
     expect(find.text('Compasso 4/4, da música'), findsOneWidget);
     expect(find.text('7/8'), findsNothing); // o compasso é da música
+    // Bater o tempo também na música, ao vivo como o − e o +.
+    expect(find.text('Bater o tempo'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Aumentar o BPM (segure para 5)'));
     await tester.pump();
     expect(lastSet()['bpm'], 73);
@@ -159,11 +161,15 @@ void main() {
       ),
     );
     expect(find.textContaining('Salvar'), findsNothing);
+    final tap = tester.getCenter(find.text('Bater o tempo'));
     await tester.longPress(
       find.bySemanticsLabel('Aumentar o BPM (segure para 5)'),
     );
     await tester.pump();
     expect(lastSet()['bpm'], 77);
     expect(find.text('Salvar 77 bpm na música'), findsOneWidget);
+    // O "Salvar" aparecendo não tira o "Bater o tempo" de baixo do dedo: o
+    // toque seguinte gravaria o BPM na música (aconteceu no tablet).
+    expect(tester.getCenter(find.text('Bater o tempo')), tap);
   });
 }

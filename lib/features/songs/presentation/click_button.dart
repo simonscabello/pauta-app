@@ -5,19 +5,11 @@ import '../../../core/metronome/metronome.dart';
 import '../../../core/metronome/metronome_prefs.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
-import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import 'reader_bar.dart';
 
-/// Uma parte do grupo da faixa de baixo do leitor (click, velocidade,
-/// rolar): sem caixa nem canto próprios — o canto é o do grupo, e o
-/// preenchimento de uma parte vai até o fio da vizinha.
-final readerBarPart = AppButtonStyles.flat.copyWith(
-  shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
-);
-
-/// O click da música, a primeira parte do grupo da faixa de baixo do leitor:
-/// o BPM no botão e, tocando, o número do tempo que soa, com o primeiro aceso
-/// na cor forte.
+/// O click da música, um botão da barra flutuante do leitor: o BPM no botão
+/// e, tocando, o número do tempo que soa, com o primeiro aceso na cor forte.
 ///
 /// Uma instância por música (o leitor passa a chave): trocar de música ou
 /// sair do leitor para o click, e o andamento novo entra no próximo toque.
@@ -93,42 +85,30 @@ class _ClickButtonState extends ConsumerState<ClickButton> {
           // Na contagem de entrada o botão mostra quantos tempos faltam.
           final left = _metronome.count.value;
           final first = beat == 0 && left == 0;
-          return Tooltip(
-            message: playing ? 'Parar o click' : 'Tocar o click',
-            child: TextButton.icon(
-              // Acende sem transição: a tela acompanha o som, não o atrasa.
-              style: !playing
-                  ? readerBarPart
-                  : TextButton.styleFrom(
-                      animationDuration: Duration.zero,
-                      // O primeiro tempo em lima, como o pulso do metrônomo.
-                      // Os outros em cobalto cheio: parado, é a parte sem
-                      // caixa do grupo.
-                      backgroundColor:
-                          first ? AppColors.brandLime : scheme.primary,
-                      foregroundColor:
-                          first ? AppColors.brandInk : scheme.onPrimary,
-                    ).merge(readerBarPart),
-              onPressed: _toggle,
-              icon: Icon(
-                playing ? AppIcons.stop : AppIcons.musicNote,
-              ),
-              // Largura fixa: trocar "72" por "3" não mexe no resto da faixa.
-              label: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 28),
-                child: Text(
-                  !playing
-                      ? '${widget.bpm}'
-                      : left > 0
-                          ? '$left'
-                          : beat < 0
-                              ? '·'
-                              : '${beat + 1}',
-                  textAlign: TextAlign.center,
-                  semanticsLabel: 'Click a ${widget.bpm} bpm',
-                ),
-              ),
-            ),
+          return ReaderBarItem(
+            tooltip: playing ? 'Parar o click' : 'Tocar o click',
+            onPressed: _toggle,
+            icon: playing ? AppIcons.stop : AppIcons.metronome,
+            // O primeiro tempo em lima, como o pulso do metrônomo; os outros
+            // em cobalto cheio.
+            background: !playing
+                ? null
+                : first
+                    ? AppColors.brandLime
+                    : scheme.primary,
+            foreground: !playing
+                ? null
+                : first
+                    ? AppColors.brandInk
+                    : scheme.onPrimary,
+            label: !playing
+                ? '${widget.bpm}'
+                : left > 0
+                    ? '$left'
+                    : beat < 0
+                        ? '·'
+                        : '${beat + 1}',
+            semanticsLabel: 'Click a ${widget.bpm} bpm',
           );
         },
       ),

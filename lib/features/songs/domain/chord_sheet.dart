@@ -311,6 +311,9 @@ String transposeChord(String chord, int semitones, {bool preferFlats = false}) {
   return '${shift(match[1]!)}${match[2]}${bass == null ? '' : '/${shift(bass)}'}';
 }
 
+/// A altura do tom, de 0 (C) a 11, em qualquer grafia: Eb e D# dão 3.
+int musicalKeyPitch(String key) => _pitch(key) % 12;
+
 /// Tom do controle de leitura, sempre calculado a partir do tom inicial.
 ///
 /// A grafia é a de costume do tom de chegada: D sobe para Eb, e não D#.
