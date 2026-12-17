@@ -57,7 +57,7 @@ void main() {
       ],
     );
 
-    expect(find.textContaining('MINHA PRÓXIMA ESCALA'), findsOneWidget);
+    expect(find.textContaining('· MINHA ESCALA'), findsOneWidget);
     expect(find.text('Domingo,\n20 de setembro'), findsOneWidget);
     // Uma função, um selo.
     expect(find.text('Vocal'), findsOneWidget);
@@ -67,7 +67,9 @@ void main() {
     expect(find.text('Ana'), findsOneWidget);
     expect(find.text('MÚSICAS'), findsNothing);
     expect(find.text('ENSAIO'), findsOneWidget);
-    expect(find.text('Sábado\n19:30'), findsOneWidget);
+    // Em 400 os três não cabem numa linha (a fonte dos testes é larga): na
+    // tabela, o ensaio sai numa linha só.
+    expect(find.text('Sábado · 19:30'), findsOneWidget);
     // O cartão inteiro abre a escala; o botão "Ver escala" repetia a porta.
     expect(find.text('Ver escala'), findsNothing);
   });

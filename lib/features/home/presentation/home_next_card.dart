@@ -16,19 +16,26 @@ import '../../events/presentation/event_schedule_facts.dart';
 import '../../events/presentation/service_period.dart';
 import '../../team/domain/position_visuals.dart';
 
-/// A sobrancelha da manchete: "HOJE · MINHA PRÓXIMA ESCALA".
+/// A sobrancelha da manchete: "HOJE · MINHA ESCALA".
+///
+/// Com o quando na frente, o "próxima" já está dito e sai: "EM 3 DIAS · MINHA
+/// PRÓXIMA ESCALA" quebrava em duas linhas ao lado da seta no celular de 360
+/// (12/2026). O "minha" fica, porque é ele que diz que a escala é a sua, e não
+/// a da equipe.
 ///
 /// Rascunho só chega aqui para quem gerencia — a equipe não recebe escala não
 /// publicada. Dizer isso na sobrancelha evita que quem monta a escala leia o
 /// próprio rascunho como compromisso firmado.
 String heroEyebrow({required int? daysAway, required bool isDraft}) {
-  final parts = [
-    if (daysAway == 0) 'HOJE',
-    if (daysAway == 1) 'AMANHÃ',
+  final when = switch (daysAway) {
+    0 => 'HOJE',
+    1 => 'AMANHÃ',
     // Até um mês: além disso a contagem não ajuda a se preparar.
-    if (daysAway != null && daysAway >= 2 && daysAway <= 30)
-      'EM $daysAway DIAS',
-    'MINHA PRÓXIMA ESCALA',
+    final days? when days >= 2 && days <= 30 => 'EM $days DIAS',
+    _ => null,
+  };
+  final parts = [
+    if (when != null) ...[when, 'MINHA ESCALA'] else 'MINHA PRÓXIMA ESCALA',
     if (isDraft) 'RASCUNHO',
   ];
   return parts.join(' · ');
@@ -76,7 +83,7 @@ class MyNextScheduleCard extends StatelessWidget {
   final List<({Event event, List<String> roles})> sameDay;
 
   /// Dias civis até a escala (0 hoje, 1 amanhã). Vira o começo da sobrancelha
-  /// — "HOJE · MINHA PRÓXIMA ESCALA" — no lugar do aviso que repetia a
+  /// — "HOJE · MINHA ESCALA" — no lugar do aviso que repetia a
   /// manchete logo abaixo dela.
   final int? daysAway;
 
@@ -384,14 +391,17 @@ class _AfterThis extends StatelessWidget {
   }
 }
 
-/// Um fato da escala: o rótulo pequeno em cima e o valor embaixo.
-/// Os fatos de ponta a ponta, como um `Wrap` com `spaceBetween`.
+/// Os fatos da escala: cultos, ensaio e quem ministra.
 ///
-/// O que encosta na margem direita (o último de uma linha com mais de um)
-/// alinha rótulo e valor por ela; o que desce sozinho fica à esquerda. Para
-/// saber quem cai onde, a quebra é contada antes, com a largura de cada fato:
-/// no celular de 360 o ministrante desce, e alinhado à direita o nome ficava
-/// solto no meio do rótulo (12/2026).
+/// **Cabendo numa linha, de ponta a ponta**, como um `Wrap` com
+/// `spaceBetween`: o primeiro na margem esquerda, o último na direita, com
+/// rótulo e valor alinhados por ela.
+///
+/// **Não cabendo, uma tabela** (12/2026): uma linha por fato, o rótulo
+/// encostado na margem esquerda e o valor na direita, e os cultos lado a lado
+/// ("08:30 · 19:00"). No celular de 360 (S23) a quebra do `Wrap` deixava dois
+/// fatos em cima, um de cada lado, e o ministrante sozinho embaixo, com o
+/// ensaio partido em duas linhas na margem direita.
 class _Facts extends StatelessWidget {
   const _Facts({required this.facts});
 
@@ -401,30 +411,26 @@ class _Facts extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // A mesma conta do `Wrap`: o fato desce quando não cabe na linha.
-        final ends = <int>{};
-        var run = <int>[];
-        var used = 0.0;
-        for (final (i, fact) in facts.indexed) {
-          final width = fact.width(context);
-          if (run.isNotEmpty &&
-              used + AppSpacing.xl + width > constraints.maxWidth) {
-            if (run.length > 1) ends.add(run.last);
-            run = [];
-            used = 0;
-          }
-          used += (run.isEmpty ? 0 : AppSpacing.xl) + width;
-          run.add(i);
+        final row = facts.fold(0.0, (sum, fact) => sum + fact.width(context)) +
+            AppSpacing.xl * (facts.length - 1);
+        if (row <= constraints.maxWidth) {
+          return Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: AppSpacing.xl,
+            runSpacing: AppSpacing.md,
+            children: [
+              for (final (i, fact) in facts.indexed)
+                i > 0 && i == facts.length - 1 ? fact.alignedEnd() : fact,
+            ],
+          );
         }
-        if (run.length > 1) ends.add(run.last);
-
-        return Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: AppSpacing.xl,
-          runSpacing: AppSpacing.md,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final (i, fact) in facts.indexed)
-              ends.contains(i) ? fact.alignedEnd() : fact,
+            for (final (i, fact) in facts.indexed) ...[
+              if (i > 0) const SizedBox(height: AppSpacing.sm),
+              fact.inTable(),
+            ],
           ],
         );
       },
@@ -432,6 +438,8 @@ class _Facts extends StatelessWidget {
   }
 }
 
+/// Um fato da escala: o rótulo pequeno em cima e o valor embaixo, ou, na
+/// tabela, o rótulo ao lado.
 class _Fact extends StatelessWidget {
   const _Fact({
     required this.label,
@@ -439,6 +447,7 @@ class _Fact extends StatelessWidget {
     this.services,
     this.timezone,
     this.alignEnd = false,
+    this.inTableRow = false,
   }) : assert(value != null || (services != null && timezone != null));
 
   final String label;
@@ -451,12 +460,26 @@ class _Fact extends StatelessWidget {
   /// Encostado na margem direita: rótulo e valor alinhados por ela.
   final bool alignEnd;
 
+  /// Na tabela: o rótulo à esquerda e o valor à direita, na mesma linha.
+  final bool inTableRow;
+
   _Fact alignedEnd() => _Fact(
         label: label,
         value: value,
         services: services,
         timezone: timezone,
         alignEnd: true,
+      );
+
+  /// Na tabela o valor tem o resto da linha: o ensaio sai numa só ("No dia ·
+  /// 10:45"), e não partido como na coluna.
+  _Fact inTable() => _Fact(
+        label: label,
+        value: value?.replaceAll('\n', ' · '),
+        services: services,
+        timezone: timezone,
+        alignEnd: true,
+        inTableRow: true,
       );
 
   static TextStyle _labelStyle(BuildContext context) =>
@@ -472,21 +495,12 @@ class _Fact extends StatelessWidget {
   /// A largura que o fato ocupa na linha: a do rótulo ou a do valor mais
   /// comprido, medidos no mesmo estilo do texto desenhado.
   double width(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(context);
-    double measure(String text, TextStyle style) {
-      final painter = TextPainter(
-        text: TextSpan(text: text, style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-      )..layout();
-      final width = painter.width;
-      painter.dispose();
-      return width;
-    }
+    double measure(String text, TextStyle style) =>
+        _measure(context, text, style);
 
     final style = _valueStyle(context);
     final widths = [
-      measure(label.toUpperCase(), _labelStyle(context)),
+      labelWidth(context),
       if (services case final services?)
         for (final service in services)
           // O ícone de [ServiceTimeLabel] não acompanha a escala do texto.
@@ -503,40 +517,94 @@ class _Fact extends StatelessWidget {
     return widths.reduce((a, b) => a > b ? a : b);
   }
 
+  double labelWidth(BuildContext context) =>
+      _measure(context, label.toUpperCase(), _labelStyle(context));
+
+  static double _measure(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
   @override
   Widget build(BuildContext context) {
     final valueStyle = _valueStyle(context);
+    final labelText = Text(label.toUpperCase(), style: _labelStyle(context));
 
-    // Sem `maxLines`: um culto por linha, e cortar o terceiro culto seria
-    // esconder um horário.
+    // Sem `maxLines`: cortar o terceiro culto seria esconder um horário. Na
+    // coluna, um culto por linha; na tabela, lado a lado, separados por um
+    // ponto, e o que não couber desce, ainda pela margem direita.
+    final Widget valueWidget;
+    if (services == null) {
+      valueWidget = Text(
+        value!,
+        style: valueStyle,
+        textAlign: alignEnd ? TextAlign.end : TextAlign.start,
+      );
+    } else if (inTableRow) {
+      valueWidget = Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpacing.sm,
+        children: [
+          for (final (i, service) in services!.indexed) ...[
+            if (i > 0) Text('·', style: valueStyle),
+            ServiceTimeLabel(
+              label: service.label,
+              startsAt: service.startsAt,
+              timezone: timezone!,
+              style: valueStyle,
+            ),
+          ],
+        ],
+      );
+    } else {
+      valueWidget = Column(
+        crossAxisAlignment:
+            alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final service in services!)
+            ServiceTimeLabel(
+              label: service.label,
+              startsAt: service.startsAt,
+              timezone: timezone!,
+              style: valueStyle,
+            ),
+        ],
+      );
+    }
+
+    if (inTableRow) {
+      // O rótulo na altura da primeira linha do valor, pela linha de base.
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          labelText,
+          const SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: valueWidget,
+            ),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment:
           alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label.toUpperCase(), style: _labelStyle(context)),
+        labelText,
         const SizedBox(height: 2),
-        if (services case final services?)
-          Column(
-            crossAxisAlignment:
-                alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final service in services)
-                ServiceTimeLabel(
-                  label: service.label,
-                  startsAt: service.startsAt,
-                  timezone: timezone!,
-                  style: valueStyle,
-                ),
-            ],
-          )
-        else
-          Text(
-            value!,
-            style: valueStyle,
-            textAlign: alignEnd ? TextAlign.end : TextAlign.start,
-          ),
+        valueWidget,
       ],
     );
   }
