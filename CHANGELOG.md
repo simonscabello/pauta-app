@@ -7,6 +7,13 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.71.0 — 20/12/2026
+
+### Correções
+- O tom que você muda na cifra com − e + agora fica guardado no aparelho
+  para cada música. Se você abaixou o tom na passagem, a cifra abre nesse
+  tom no culto. Se quem lidera mudar o tom da escala, vale o tom novo.
+
 ## 0.70.0 — 17/12/2026
 
 ### Novidades
