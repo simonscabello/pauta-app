@@ -213,3 +213,43 @@ class _CapoOptionRow extends StatelessWidget {
     );
   }
 }
+
+/// O −/+ que esta pessoa deixou na cifra de cada música, guardado neste
+/// aparelho junto com o tom sobre o qual foi feito ([base]). Abrir a cifra de
+/// novo volta ao mesmo tom; se o tom combinado mudou, o ajuste deixa de valer.
+abstract final class SongKeySteps {
+  static String prefKey(String songId) => 'song_key_steps_$songId';
+
+  static SharedPreferences? prefsOf(WidgetRef ref) {
+    try {
+      return ref.read(sharedPreferencesProvider);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static int? read(SharedPreferences? prefs, String songId, String? base) {
+    final saved = prefs?.getString(prefKey(songId));
+    if (saved == null) return null;
+    final sep = saved.lastIndexOf('|');
+    if (sep < 0 || saved.substring(0, sep) != (base ?? '')) return null;
+    return int.tryParse(saved.substring(sep + 1));
+  }
+
+  static Future<void> write(
+    SharedPreferences? prefs,
+    String songId,
+    String? base,
+    int? steps,
+  ) async {
+    try {
+      if (steps == null || steps % 12 == 0) {
+        await prefs?.remove(prefKey(songId));
+      } else {
+        await prefs?.setString(prefKey(songId), '${base ?? ''}|$steps');
+      }
+    } catch (_) {
+      // Preferência que não gravou vale só para esta sessão.
+    }
+  }
+}

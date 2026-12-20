@@ -293,7 +293,7 @@ void main() {
         expect(find.text('Db'), findsOneWidget);
         expect(find.text('Eb'), findsOneWidget);
 
-        // Outra escala com a mesma música lembra o capo; outra música não tem.
+        // Outra escala com a mesma música lembra o capo e o tom; outra música não.
         await _mount(
           tester,
           const EventLyricsScreen(
@@ -331,8 +331,9 @@ void main() {
           ],
         );
 
-        expect(find.text('Capo 4 · soa B'), findsOneWidget);
-        expect(find.text('G'), findsOneWidget);
+        // O +1 de antes também volta: a escala está no mesmo tom (B).
+        expect(find.text('Capo 4 · soa C'), findsOneWidget);
+        expect(find.text('Ab'), findsOneWidget);
 
         // Próxima música (outro songId) não herda o capo.
         await tester.tap(find.byTooltip('Próxima: Outra'));
@@ -344,7 +345,7 @@ void main() {
         // Volta para a primeira e escolhe "Sem capo" -> apaga a preferência.
         await tester.tap(find.byTooltip('Anterior: Santo'));
         await tester.pumpAndSettle();
-        expect(find.text('Capo 4 · soa B'), findsOneWidget);
+        expect(find.text('Capo 4 · soa C'), findsOneWidget);
 
         await tester.tap(find.byIcon(AppIcons.arrowsDownUp));
         await tester.pumpAndSettle();
@@ -355,9 +356,9 @@ void main() {
         await tester.tap(find.byTooltip('Fechar o tom'));
         await tester.pumpAndSettle();
 
-        expect(find.textContaining('soa B'), findsNothing);
-        expect(find.text('Tom B'), findsOneWidget);
-        expect(find.text('F#'), findsOneWidget);
+        expect(find.textContaining('soa '), findsNothing);
+        expect(find.text('Tom C'), findsOneWidget);
+        expect(find.text('G'), findsOneWidget);
         expect(
           prefs.containsKey(SongCapoController.prefKey('song-b')),
           isFalse,

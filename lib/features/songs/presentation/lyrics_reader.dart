@@ -686,6 +686,10 @@ String? _readerTarget(String? initialKey, String? writtenKey, int? steps) {
   return base == null ? null : shiftMusicalKey(base, steps);
 }
 
+/// O tom sobre o qual o −/+ conta: o mesmo `base` de [_readerTarget].
+String? _stepsBase(String? initialKey, String? writtenKey) =>
+    normalizeMusicalKey(initialKey) ?? normalizeMusicalKey(writtenKey);
+
 /// O alto do leitor tem só o título (e, no modo culto, anterior e próxima).
 /// O tom, a rolagem, o click e o ⋮ — que virou **Opções** — moram na barra
 /// flutuante de baixo (12/2026), que some enquanto se lê ([AutoScrollList]).
@@ -1659,7 +1663,11 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
     final version = song?.chordVersion(versionId);
     final sourceKey =
         normalizeMusicalKey(version?.chordsKey ?? song?.chordsKey);
-    final target = _readerTarget(atualKey, sourceKey, _steps);
+    final stepsBase = _stepsBase(atualKey, sourceKey);
+    final prefs = SongKeySteps.prefsOf(ref);
+    final steps =
+        _steps ?? SongKeySteps.read(prefs, atual.songId, stepsBase);
+    final target = _readerTarget(atualKey, sourceKey, steps);
     final capo = ref.watch(songCapoProvider(atual.songId));
     final currentKey = sourceKey == null ? null : target ?? sourceKey;
     final displayTarget = capoTargetKey(
@@ -1688,7 +1696,7 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
         leadsTeam;
     final canManage = widget.chordMode && widget.eventId != null && editsSongs;
     final offerKey = canManage &&
-            _steps != null &&
+            steps != null &&
             target != null &&
             target != normalizeMusicalKey(atualKey)
         ? target
@@ -1782,11 +1790,21 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
                         ? _keyControl(
                             currentKey: currentKey!,
                             capo: capo,
-                            onStep: (step) =>
-                                setState(() => _steps = (_steps ?? 0) + step),
-                            onReset: _steps == null
+                            onStep: (step) {
+                              final next = (_steps ?? steps ?? 0) + step;
+                              setState(() => _steps = next);
+                              SongKeySteps.write(
+                                  prefs, atual.songId, stepsBase, next,
+                              );
+                            },
+                            onReset: steps == null
                                 ? null
-                                : () => setState(() => _steps = null),
+                                : () {
+                                    setState(() => _steps = null);
+                                    SongKeySteps.write(
+                                        prefs, atual.songId, stepsBase, null,
+                                    );
+                                  },
                             onCapo: () async {
                               final songId = atual.songId;
                               final picked = await showCapoSheet(
@@ -1970,7 +1988,10 @@ class _SongLyricsScreenState extends ConsumerState<SongLyricsScreen> {
     final version = song.chordVersion(_versionId);
     final url = widget.chordMode ? song.chordsUrl : song.lyricsUrl;
     final sourceKey = normalizeMusicalKey(version?.chordsKey ?? song.chordsKey);
-    final target = _readerTarget(song.defaultKey, sourceKey, _steps);
+    final stepsBase = _stepsBase(song.defaultKey, sourceKey);
+    final prefs = SongKeySteps.prefsOf(ref);
+    final steps = _steps ?? SongKeySteps.read(prefs, song.id, stepsBase);
+    final target = _readerTarget(song.defaultKey, sourceKey, steps);
     final capo = ref.watch(songCapoProvider(song.id));
     final currentKey = sourceKey == null ? null : target ?? sourceKey;
     final displayTarget = capoTargetKey(
@@ -2007,12 +2028,21 @@ class _SongLyricsScreenState extends ConsumerState<SongLyricsScreen> {
                               ? _keyControl(
                                   currentKey: currentKey!,
                                   capo: capo,
-                                  onStep: (step) => setState(
-                                    () => _steps = (_steps ?? 0) + step,
-                                  ),
-                                  onReset: _steps == null
+                                  onStep: (step) {
+                                    final next = (_steps ?? steps ?? 0) + step;
+                                    setState(() => _steps = next);
+                                    SongKeySteps.write(
+                                        prefs, song.id, stepsBase, next,
+                                    );
+                                  },
+                                  onReset: steps == null
                                       ? null
-                                      : () => setState(() => _steps = null),
+                                      : () {
+                                          setState(() => _steps = null);
+                                          SongKeySteps.write(
+                                              prefs, song.id, stepsBase, null,
+                                          );
+                                        },
                                   onCapo: () async {
                                     final picked = await showCapoSheet(
                                       context,
