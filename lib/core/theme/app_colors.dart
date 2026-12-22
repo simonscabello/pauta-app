@@ -199,6 +199,15 @@ class AppColors {
           ? brandInk.withValues(alpha: 0.5)
           : scheme.shadow;
 
+  /// O botão cheio e o chip desligados: o cobalto aguado sobre o cartão.
+  static Color disabledFill(ColorScheme scheme) => Color.alphaBlend(
+        scheme.primary.withValues(alpha: 0.12),
+        scheme.surfaceContainerLowest,
+      );
+
+  static Color disabledText(ColorScheme scheme) =>
+      scheme.onSurfaceVariant.withValues(alpha: 0.75);
+
   /// Borda de controle: campo, botão contornado, o que se toca. 3:1.
   static const Color lightOutline = Color(0xFF7A8196);
 

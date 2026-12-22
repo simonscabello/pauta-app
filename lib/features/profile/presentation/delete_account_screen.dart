@@ -7,6 +7,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_feedback.dart';
+import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/form_scaffold.dart';
 import '../../auth/application/auth_controller.dart';
@@ -219,26 +220,17 @@ class _WhatHappens extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return AppGroup(
+      title: 'O que acontece',
+      dividerIndent: AppGroup.textIndent,
       children: [
-        Text('O que acontece', style: theme.textTheme.titleMedium),
-        const SizedBox(height: AppSpacing.md),
         for (final item in _items)
           Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.only(right: AppSpacing.sm),
-                  child: Text('•'),
-                ),
-                Expanded(
-                  child: Text(item, style: theme.textTheme.bodyMedium),
-                ),
-              ],
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
             ),
+            child: Text(item, style: theme.textTheme.bodyMedium),
           ),
       ],
     );

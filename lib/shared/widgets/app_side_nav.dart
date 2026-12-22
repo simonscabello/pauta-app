@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/responsive/app_breakpoints.dart';
 import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_status_colors.dart';
 import 'app_avatar.dart';
@@ -69,6 +70,7 @@ class AppSideNav extends StatelessWidget {
     required this.onSelect,
     required this.onLogout,
     this.avatarUrl,
+    this.avatarName,
     this.teamName,
     this.teams = const [],
     this.activeTeamId,
@@ -81,6 +83,10 @@ class AppSideNav extends StatelessWidget {
   final bool expanded;
   final String userName;
   final String? avatarUrl;
+
+  /// O nome completo, de onde sai o desenho de quem não tem foto. Nulo usa
+  /// [userName].
+  final String? avatarName;
   final String? teamName;
   final List<({String id, String name})> teams;
   final String? activeTeamId;
@@ -168,12 +174,11 @@ class AppSideNav extends StatelessWidget {
                             AppSpacing.sm,
                           ),
                           child: Text(
-                            section.title!.toUpperCase(),
+                            section.title!,
                             style:
-                                Theme.of(context).textTheme.labelSmall?.copyWith(
-                                      color: scheme.onSurfaceVariant,
+                                Theme.of(context).textTheme.labelMedium?.copyWith(
+                                      color: AppColors.sectionLabel(scheme),
                                       fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.8,
                                     ),
                           ),
                         )
@@ -205,6 +210,7 @@ class AppSideNav extends StatelessWidget {
               expanded: expanded,
               name: userName,
               avatarUrl: avatarUrl,
+              avatarName: avatarName ?? userName,
               selected: selected == profileRoute,
               onOpenProfile: () => onSelect(profileRoute),
               onLogout: onLogout,
@@ -447,6 +453,7 @@ class _UserFooter extends StatelessWidget {
     required this.expanded,
     required this.name,
     required this.avatarUrl,
+    required this.avatarName,
     required this.selected,
     required this.onOpenProfile,
     required this.onLogout,
@@ -455,6 +462,7 @@ class _UserFooter extends StatelessWidget {
   final bool expanded;
   final String name;
   final String? avatarUrl;
+  final String avatarName;
   final bool selected;
   final VoidCallback onOpenProfile;
   final VoidCallback onLogout;
@@ -482,7 +490,11 @@ class _UserFooter extends StatelessWidget {
               message: 'Perfil',
               child: IconButton(
                 onPressed: onOpenProfile,
-                icon: AppAvatar(name: name, imageUrl: avatarUrl, radius: 14),
+                icon: AppAvatar(
+                  name: avatarName,
+                  imageUrl: avatarUrl,
+                  radius: 14,
+                ),
               ),
             ),
             logout,
@@ -515,7 +527,11 @@ class _UserFooter extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      AppAvatar(name: name, imageUrl: avatarUrl, radius: 16),
+                      AppAvatar(
+                        name: avatarName,
+                        imageUrl: avatarUrl,
+                        radius: 16,
+                      ),
                       const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: Column(

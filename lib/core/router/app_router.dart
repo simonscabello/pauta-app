@@ -63,7 +63,9 @@ import '../../features/team/presentation/service_moments_screen.dart';
 import '../../features/team/presentation/service_templates_screen.dart';
 import '../../features/team/presentation/team_settings_screen.dart';
 import '../../features/team/presentation/workload_report_screen.dart';
+import '../../shared/widgets/app_states.dart';
 import '../../shared/widgets/unsaved_changes_guard.dart';
+import '../theme/app_icons.dart';
 import 'page_title.dart';
 import '../../features/unavailability/presentation/team_unavailability_screen.dart';
 import '../../features/whatsapp/presentation/whatsapp_settings_screen.dart';
@@ -190,6 +192,19 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   final router = GoRouter(
     initialLocation: '/',
+    // O endereço errado (link antigo, letra a mais) caía na tela em inglês do
+    // go_router, com o texto da exceção.
+    errorBuilder: (context, _) => Scaffold(
+      body: SafeArea(
+        child: AppEmptyState(
+          icon: AppIcons.magnifyingGlassMinus,
+          title: 'Página não encontrada',
+          message: 'O link pode estar errado ou ter mudado.',
+          actionLabel: 'Ir para o Início',
+          onAction: () => context.go('/inicio'),
+        ),
+      ),
+    ),
     refreshListenable: Listenable.merge([refresh, splashOpeningLanded]),
     redirect: (context, state) {
       final status = ref.read(authControllerProvider).status;

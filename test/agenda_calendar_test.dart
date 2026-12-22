@@ -24,6 +24,25 @@ void main() {
     expect(_tracos(tester, '2026-09-14'), 0);
   });
 
+  testWidgets('num celular de 360 o sábado aparece inteiro', (tester) async {
+    for (final scale in [1.0, 1.5]) {
+      await _pump(tester, size: const Size(312, 1200), textScale: scale);
+      final saturday = tester.getRect(
+        find.byKey(const ValueKey('agenda-day-2026-09-12')),
+      );
+      final grid = tester.getRect(
+        find
+            .ancestor(
+              of: find.byType(Table),
+              matching: find.byType(SingleChildScrollView),
+            )
+            .first,
+      );
+      expect(saturday.right, lessThanOrEqualTo(grid.right + 0.01));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('dois compromissos, dois traços; muitos param em três',
       (tester) async {
     await _pump(

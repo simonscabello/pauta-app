@@ -17,6 +17,7 @@ import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/position_icon.dart';
 import '../../../shared/widgets/app_primary_action.dart';
+import '../../../shared/widgets/section_header.dart';
 import '../data/team_repository.dart';
 import '../domain/team_models.dart';
 
@@ -143,8 +144,10 @@ class _PositionList extends StatelessWidget {
         const SizedBox(height: AppSpacing.xl),
         for (final category in _categoryOrder)
           if (byCategory[category] != null) ...[
-            _CategoryHeader(category: category),
-            const SizedBox(height: AppSpacing.sm),
+            SectionHeader(
+              title: _categories[category]?.label ?? category,
+              subtitle: _categories[category]?.help,
+            ),
             AppCard(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.lg,
@@ -163,35 +166,15 @@ class _PositionList extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.xl),
           ],
         if (inactive.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.sm),
-          // No mesmo desenho dos cabeçalhos de categoria acima: era um
-          // cabeçalho de seção, maior e mais claro, e parecia outro assunto.
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Desativadas',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                Text(
-                  'Não aparecem ao escalar. As escalas antigas que as usaram '
-                  'continuam como estão.',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
+          const SectionHeader(
+            title: 'Desativadas',
+            subtitle: 'Não aparecem ao escalar. As escalas antigas que as '
+                'usaram continuam como estão.',
           ),
           AppCard(
-            surface: CardSurface.sunken,
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
               vertical: AppSpacing.xs,
@@ -210,42 +193,6 @@ class _PositionList extends StatelessWidget {
             ),
           ),
         ],
-      ],
-    );
-  }
-}
-
-class _CategoryHeader extends StatelessWidget {
-  const _CategoryHeader({required this.category});
-
-  final String category;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final info = _categories[category];
-
-    return Row(
-      children: [
-        Text(
-          info?.label ?? category,
-          // Cinza, como os cabeçalhos de grupo do resto do app.
-          style: theme.textTheme.titleSmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(
-            info?.help ?? '',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
       ],
     );
   }

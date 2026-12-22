@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_hero_card.dart';
 import '../../../shared/widgets/position_icon.dart';
 import '../../events/application/attendance_queue.dart';
@@ -230,19 +231,31 @@ class MyNextScheduleCard extends StatelessWidget {
                   const SizedBox(height: AppSpacing.md),
                   const HeroDivider(),
                   const SizedBox(height: AppSpacing.md),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: following == null
-                            ? const SizedBox.shrink()
-                            : _AfterThis(event: following!),
-                      ),
-                      if (needsAnswer) ...[
-                        const SizedBox(width: AppSpacing.md),
-                        _ConfirmButton(eventId: event.id),
+                  // Com a fonte do celular aumentada o botão desce: ao lado
+                  // dele sobrava "E d…" da escala seguinte.
+                  if (following != null &&
+                      needsAnswer &&
+                      MediaQuery.textScalerOf(context).scale(10) > 13) ...[
+                    _AfterThis(event: following!),
+                    const SizedBox(height: AppSpacing.md),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: _ConfirmButton(eventId: event.id),
+                    ),
+                  ] else
+                    Row(
+                      children: [
+                        Expanded(
+                          child: following == null
+                              ? const SizedBox.shrink()
+                              : _AfterThis(event: following!),
+                        ),
+                        if (needsAnswer) ...[
+                          const SizedBox(width: AppSpacing.md),
+                          _ConfirmButton(eventId: event.id),
+                        ],
                       ],
-                    ],
-                  ),
+                    ),
                 ],
               ],
             ),
@@ -324,9 +337,7 @@ class _ConfirmButtonState extends ConsumerState<_ConfirmButton> {
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.onHero,
         foregroundColor: AppColors.brandInk,
-        minimumSize: const Size(0, AppSpacing.compactButtonHeight),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      ),
+      ).merge(AppButtonStyles.compact),
       icon: const Icon(AppIcons.check, size: 18),
       label: const Text('Confirmo'),
     );
@@ -354,15 +365,11 @@ class _AfterThis extends StatelessWidget {
         event.timezone.isEmpty ? 'America/Sao_Paulo' : event.timezone;
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 1),
-          child: Icon(
-            AppIcons.repeat,
-            size: 16,
-            color: AppColors.onHeroVariant,
-          ),
+        const Icon(
+          AppIcons.repeat,
+          size: 18,
+          color: AppColors.onHeroVariant,
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(

@@ -18,6 +18,7 @@ import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_options_sheet.dart';
+import '../../../shared/widgets/section_header.dart';
 import '../../songs/data/song_repository.dart';
 import 'rhythm_figure.dart';
 
@@ -308,7 +309,7 @@ class _MetronomePanelState extends ConsumerState<MetronomePanel> {
                   // segundo toque, empurrava o "Bater o tempo", e o toque
                   // seguinte gravava o BPM na música (visto no tablet).
                   Align(
-                    child: _PillButton(
+                    child: _StageButton(
                       icon: AppIcons.handTap,
                       label: 'Bater o tempo',
                       onPressed: () {
@@ -320,7 +321,7 @@ class _MetronomePanelState extends ConsumerState<MetronomePanel> {
                   ),
                   if (canSave)
                     Align(
-                      child: _PillButton(
+                      child: _StageButton(
                         icon: AppIcons.floppyDisk,
                         label: 'Salvar ${c.bpm} bpm na música',
                         onPressed: _savingBpm ? null : _saveBpm,
@@ -365,7 +366,7 @@ class _MetronomePanelState extends ConsumerState<MetronomePanel> {
               transport,
             ],
             const SizedBox(height: AppSpacing.xl),
-            const _GroupLabel('Subdivisão'),
+            const SectionHeader(title: 'Subdivisão'),
             _SubdivisionBar(
               meter: meter,
               selected: c.subdivision,
@@ -469,7 +470,10 @@ class _MetronomePanelState extends ConsumerState<MetronomePanel> {
                 child: AppContentWidth(child: content),
               ),
             ),
-            AppBottomActionBar(maxWidth: 640, action: transport),
+            AppBottomActionBar(
+              maxWidth: AppSpacing.contentMaxWidth,
+              action: transport,
+            ),
           ],
         );
       },
@@ -616,7 +620,7 @@ class _BeatBlocks extends StatelessWidget {
                               ? Colors.transparent
                               : state == 1
                                   ? scheme.primaryContainer
-                                  : scheme.surfaceContainer,
+                                  : AppColors.disabledFill(scheme),
                       shape: RoundedRectangleBorder(
                         borderRadius: radius,
                         side: i == current
@@ -625,8 +629,8 @@ class _BeatBlocks extends StatelessWidget {
                                 color: state == 1
                                     ? scheme.primary
                                     : state == 2
-                                        ? scheme.outline.withValues(alpha: 0.5)
-                                        : scheme.outlineVariant,
+                                        ? scheme.outline
+                                        : AppColors.raisedEdge(scheme),
                                 width: state == 1 ? 2 : 1,
                               ),
                       ),
@@ -706,11 +710,7 @@ class _BeatLegend extends StatelessWidget {
               runSpacing: AppSpacing.xs,
               children: [
                 item(scheme.primaryContainer, scheme.primary, 'Acento'),
-                item(
-                  Colors.transparent,
-                  scheme.outline.withValues(alpha: 0.6),
-                  'Mudo',
-                ),
+                item(Colors.transparent, scheme.outline, 'Mudo'),
               ],
             ),
           ),
@@ -728,9 +728,10 @@ class _BeatLegend extends StatelessWidget {
   }
 }
 
-/// Botão em pílula dentro do palco ("Bater o tempo", "Salvar … na música").
-class _PillButton extends StatelessWidget {
-  const _PillButton({
+/// Botão dentro do palco ("Bater o tempo", "Salvar … na música"), com o canto
+/// de controle do app.
+class _StageButton extends StatelessWidget {
+  const _StageButton({
     required this.icon,
     required this.label,
     required this.onPressed,
@@ -744,7 +745,9 @@ class _PillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextButton.icon(
       style: TextButton.styleFrom(
-        shape: const StadiumBorder(),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        ),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.sm,
@@ -848,29 +851,9 @@ class SongQueueRow extends StatelessWidget {
   }
 }
 
-/// O rótulo cinza de um bloco, no lugar do título de [AppGroup] quando o
-/// bloco não é um grupo de linhas.
-class _GroupLabel extends StatelessWidget {
-  const _GroupLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Text(
-        text,
-        style: theme.textTheme.titleSmall
-            ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-      ),
-    );
-  }
-}
-
 /// As subdivisões do compasso com a figura rítmica e o nome embaixo; a
-/// escolhida em cobalto.
+/// escolhida em cobalto. Quando os rótulos não cabem numa linha sem encolher
+/// abaixo de 13px, quebra em duas colunas para preservar a leitura.
 class _SubdivisionBar extends StatelessWidget {
   const _SubdivisionBar({
     required this.meter,
@@ -882,76 +865,126 @@ class _SubdivisionBar extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelected;
 
+  bool _fitsOneRow(
+    BuildContext context,
+    double maxWidth,
+    TextStyle? style,
+  ) {
+    if (!maxWidth.isFinite || meter.subdivisions.isEmpty) return true;
+    final cell = maxWidth / meter.subdivisions.length - AppSpacing.sm;
+    final scaler = MediaQuery.textScalerOf(context);
+    for (final label in meter.subdivisions.values) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+      )..layout();
+      final fits = painter.width <= cell;
+      painter.dispose();
+      if (!fits) return false;
+    }
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final radius = BorderRadius.circular(AppSpacing.radiusMd);
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.xs + 2),
-      child: Row(
-        children: [
-          for (final o in meter.subdivisions.entries)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Semantics(
-                  button: true,
-                  selected: o.key == selected,
-                  label: 'Subdivisão: ${o.value}',
-                  excludeSemantics: true,
-                  onTap: () => onSelected(o.key),
-                  child: Material(
+    final entries = meter.subdivisions.entries.toList();
+    final labelStyle = theme.textTheme.labelSmall?.copyWith(
+      fontWeight: FontWeight.w600,
+    );
+
+    Widget tile(MapEntry<int, String> o) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Semantics(
+            button: true,
+            selected: o.key == selected,
+            label: 'Subdivisão: ${o.value}',
+            excludeSemantics: true,
+            onTap: () => onSelected(o.key),
+            child: Material(
+              color: o.key == selected
+                  ? AppColors.brandCobalt
+                  : Colors.transparent,
+              borderRadius: radius,
+              child: InkWell(
+                borderRadius: radius,
+                onTap: () => onSelected(o.key),
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(
                     color: o.key == selected
-                        ? scheme.primary
-                        : Colors.transparent,
-                    borderRadius: radius,
-                    child: InkWell(
-                      borderRadius: radius,
-                      onTap: () => onSelected(o.key),
-                      child: DefaultTextStyle.merge(
-                        style: TextStyle(
-                          color: o.key == selected
-                              ? scheme.onPrimary
-                              : scheme.onSurface,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
-                          child: Column(
-                            children: [
-                              SizedBox(
-                                height: 36,
-                                child: Center(
-                                  child: RhythmFigureView(
-                                    rhythmFigureFor(meter, o.key),
-                                    height: 34,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                o.value,
-                                maxLines: 1,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: o.key == selected
-                                      ? scheme.onPrimary
-                                      : scheme.onSurface,
-                                ),
-                              ),
-                              ),
-                            ],
+                        ? Colors.white
+                        : scheme.onSurface,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: 36,
+                          child: Center(
+                            child: RhythmFigureView(
+                              rhythmFigureFor(meter, o.key),
+                              height: 34,
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 2),
+                        // Só encolhe com a fonte do celular bem aumentada:
+                        // "Semicolcheias" partida no meio não se lê.
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            o.value,
+                            style: labelStyle?.copyWith(
+                              color: o.key == selected
+                                  ? Colors.white
+                                  : scheme.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
-        ],
+          ),
+        );
+
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.xs + 2),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (entries.length <= 2 ||
+              _fitsOneRow(context, constraints.maxWidth, labelStyle)) {
+            return Row(
+              children: [for (final o in entries) Expanded(child: tile(o))],
+            );
+          }
+          return Column(
+            children: [
+              for (var i = 0; i < entries.length; i += 2) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.xs),
+                Row(
+                  children: [
+                    Expanded(child: tile(entries[i])),
+                    Expanded(
+                      child: i + 1 < entries.length
+                          ? tile(entries[i + 1])
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -1066,6 +1099,7 @@ class _VolumeSlider extends StatelessWidget {
                 ),
                 Slider(
                   value: value,
+                  inactiveColor: scheme.primaryContainer,
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                   semanticFormatterCallback: (v) =>
                       '$label ${(v * 100).round()} por cento',

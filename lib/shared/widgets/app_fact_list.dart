@@ -130,12 +130,19 @@ class _FactRow extends StatelessWidget {
       color: fact.highlight ? scheme.primary : scheme.onSurface,
     );
 
-    final label = Padding(
-      padding: EdgeInsets.only(top: multiline ? 2 : 0),
-      child: Text(
-        fact.label,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: scheme.onSurfaceVariant,
+    // Tem a largura do que diz, até 40% da tela: com a fonte aumentada, "Tom
+    // nesta escala" quebra em vez de empurrar o valor para fora.
+    final label = ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(top: multiline ? 2 : 0),
+        child: Text(
+          fact.label,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
         ),
       ),
     );
@@ -163,10 +170,9 @@ class _FactRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.md),
-          if (fact.valueChild == null) Expanded(flex: 2, child: label) else label,
+          label,
           const SizedBox(width: AppSpacing.md),
           Expanded(
-            flex: 3,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,

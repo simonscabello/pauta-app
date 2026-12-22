@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../data/hymnal_repository.dart';
@@ -107,7 +108,7 @@ class HymnalRefsField extends ConsumerWidget {
         enabled && disponiveis.length > refs.length && disponiveis.isNotEmpty;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Hinários', style: theme.textTheme.titleSmall),
         if (refs.length > 1)
@@ -187,41 +188,63 @@ class _RefRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final radius = BorderRadius.circular(AppSpacing.radiusMd);
 
+    // Mesma caixa e recuo dos outros campos do formulário, para a linha não
+    // ficar solta no papel.
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-      child: Row(
-        children: [
-          Expanded(
-            child: InkWell(
-              onTap: enabled ? onEdit : null,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                child: Text(
-                  '${item.name} ${item.number}',
-                  style: theme.textTheme.bodyLarge,
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Material(
+        color: AppColors.raised(scheme),
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: enabled ? scheme.outline : scheme.outlineVariant,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSpacing.buttonHeight),
+          child: Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: enabled ? onEdit : null,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      // O campo com contorno soma 4 ao recuo do tema.
+                      horizontal: AppSpacing.lg + AppSpacing.xs,
+                      vertical: AppSpacing.md,
+                    ),
+                    child: Text(
+                      '${item.name} ${item.number}',
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          if (showPrimary)
-            IconButton(
-              tooltip: item.isPrimary
-                  ? 'Aparece na escala'
-                  : 'Usar esta na escala',
-              icon: Icon(
-                item.isPrimary ? AppIcons.starFill : AppIcons.star,
-                size: 20,
-                color: item.isPrimary ? scheme.primary : scheme.onSurfaceVariant,
+              if (showPrimary)
+                IconButton(
+                  tooltip: item.isPrimary
+                      ? 'Aparece na escala'
+                      : 'Usar esta na escala',
+                  icon: Icon(
+                    item.isPrimary ? AppIcons.starFill : AppIcons.star,
+                    size: 20,
+                    color: item.isPrimary
+                        ? scheme.primary
+                        : scheme.onSurfaceVariant,
+                  ),
+                  onPressed: enabled && !item.isPrimary ? onMakePrimary : null,
+                ),
+              IconButton(
+                tooltip: 'Tirar ${item.name}',
+                icon: const Icon(AppIcons.x, size: 20),
+                onPressed: enabled ? onRemove : null,
               ),
-              onPressed: enabled && !item.isPrimary ? onMakePrimary : null,
-            ),
-          IconButton(
-            tooltip: 'Tirar ${item.name}',
-            icon: const Icon(AppIcons.x, size: 20),
-            onPressed: enabled ? onRemove : null,
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

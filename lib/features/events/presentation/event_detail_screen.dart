@@ -835,24 +835,26 @@ class _EventNotes extends StatelessWidget {
     if (!hasPalette && !hasNotes && !hasRehearsal) {
       return const SizedBox.shrink();
     }
+    final notesStyle = Theme.of(context).textTheme.bodyMedium;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       child: AppCard(
-        surface: CardSurface.sunken,
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (hasPalette)
-              _MetaLine(
+              DetailMetaLine(
+                style: notesStyle,
                 icon: AppIcons.palette,
                 text: 'Roupas: ${event.colorPalette}',
                 maxLines: 2,
               ),
             if (hasPalette && hasNotes) const SizedBox(height: AppSpacing.sm),
             if (hasNotes)
-              _MetaLine(
+              DetailMetaLine(
+                style: notesStyle,
                 icon: AppIcons.note,
                 text: event.notes!,
                 maxLines: 4,
@@ -860,7 +862,8 @@ class _EventNotes extends StatelessWidget {
             if (hasRehearsal && (hasPalette || hasNotes))
               const SizedBox(height: AppSpacing.sm),
             if (hasRehearsal)
-              _MetaLine(
+              DetailMetaLine(
+                style: notesStyle,
                 icon: AppIcons.listChecks,
                 text: 'Pauta do ensaio: ${event.rehearsalNotes}',
                 maxLines: 12,
@@ -868,48 +871,6 @@ class _EventNotes extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Linha de apoio (paleta, observações): ícone à esquerda, texto que ocupa o
-/// resto da largura.
-class _MetaLine extends StatelessWidget {
-  const _MetaLine({
-    required this.icon,
-    required this.text,
-    required this.maxLines,
-  });
-
-  final IconData icon;
-  final String text;
-  final int maxLines;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Icon(
-            icon,
-            size: 15,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(
-            text,
-            maxLines: maxLines,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyMedium,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -1369,7 +1330,6 @@ class _EmptySection extends StatelessWidget {
     final theme = Theme.of(context);
 
     return AppCard(
-      surface: CardSurface.sunken,
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2046,7 +2006,7 @@ class _ServiceSongsSection extends StatelessWidget {
         // vazio: quer dizer que falta montar este aqui.
         if (songs.isEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xs, left: 23),
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
             child: Text(
               onTheFly
                   ? 'Definido na hora.'
@@ -2181,6 +2141,8 @@ class _SongRow extends ConsumerWidget {
         // Folga à direita e canto redondo: o realce do toque vira uma faixa
         // dentro do cartão, e o selo do tom sai da borda.
         contentPadding: const EdgeInsets.only(right: AppSpacing.sm),
+        minLeadingWidth: 24,
+        horizontalTitleGap: AppSpacing.md,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
         ),
@@ -2194,10 +2156,10 @@ class _SongRow extends ConsumerWidget {
           song: song,
           serviceSongs: serviceSongs,
         ),
-        // A posição na ordem do culto. Na largura do botão que marcava a
-        // música como tocada (tirado em 12/2026), para os títulos não andarem.
+        // A posição na ordem do culto. Cresce com a fonte: em 24 fixos o "10"
+        // quebrava em duas linhas.
         leading: SizedBox(
-          width: 40,
+          width: MediaQuery.textScalerOf(context).scale(24),
           child: Center(
             child: Text(
               '$position',
@@ -2244,8 +2206,10 @@ class _SongRow extends ConsumerWidget {
             ? null
             : Text(
                 _subtitleOf(song)!,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
+                // O `dense` encolhia a linha para 12px.
+                style: theme.textTheme.bodySmall,
               ),
         trailing: !hasKey
             ? null

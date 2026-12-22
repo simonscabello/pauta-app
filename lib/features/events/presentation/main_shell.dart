@@ -71,6 +71,8 @@ class MainShell extends ConsumerWidget {
       // os cartões não projetam sombra, não sobrou nada separando os dois.
       bottomNavigationBar: showNav
           ? DecoratedBox(
+              // Por cima: a barra pinta o próprio fundo e cobria o fio.
+              position: DecorationPosition.foreground,
               decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: scheme.outlineVariant)),
               ),
@@ -103,7 +105,9 @@ class MainShell extends ConsumerWidget {
                     // O avatar como ícone: a aba é sobre a própria pessoa, e
                     // isso identifica melhor que um boneco genérico.
                     icon: AppAvatar(
-                      name: name,
+                      // O nome inteiro: o desenho sai dele, e com o primeiro
+                      // nome a aba mostrava outro avatar que o do Perfil.
+                      name: user?.name ?? name,
                       imageUrl: user?.avatarUrl,
                       radius: 13,
                     ),
@@ -152,6 +156,7 @@ class _WideShell extends ConsumerWidget {
             expanded: expanded,
             currentPath: path,
             userName: auth.user?.firstName ?? '?',
+            avatarName: auth.user?.name,
             avatarUrl: auth.user?.avatarUrl,
             teamName: team?.name,
             activeTeamId: activeTeamId,

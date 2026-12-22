@@ -328,7 +328,14 @@ class _AddSongScreenState extends ConsumerState<AddSongScreen> {
                       onChanged: (v) => setState(() => _isNew = v),
                       contentPadding: EdgeInsets.zero,
                       dense: true,
-                      title: const Text('Entra como música nova'),
+                      // `dense` no M3 força 13px; estilo explícito mantém a
+                      // escala do app.
+                      title: Text(
+                        'Entra como música nova',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                      ),
                     ),
                     SongThemeStrip(
                       themes: _themes,

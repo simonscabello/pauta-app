@@ -66,6 +66,7 @@ class AppNotice extends StatelessWidget {
     final theme = Theme.of(context);
     final palette =
         AppStatusColors.of(context).resolve(tone, theme.colorScheme);
+    final dark = theme.brightness == Brightness.dark;
 
     return Semantics(
       liveRegion: liveRegion,
@@ -78,17 +79,34 @@ class AppNotice extends StatelessWidget {
           action == null ? AppSpacing.lg : AppSpacing.sm,
           AppSpacing.md,
         ),
+        // O tom aguado com um fio, e não o bloco cheio: dois avisos seguidos
+        // (presença e troca) pesavam mais que a própria escala.
         decoration: BoxDecoration(
-          color: palette.container,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          color: Color.alphaBlend(
+            palette.container.withValues(alpha: 0.55),
+            theme.colorScheme.surfaceContainerLowest,
+          ),
+          border: Border.all(color: palette.foreground.withValues(alpha: 0.2)),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         ),
         // Estreito, a ação desce para baixo do texto: ao lado dele, um botão
         // comprido ("Ver em Ministério de Louvor", "Tirar de todas as
         // funções") espremia a frase numa coluna de uma palavra por linha.
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final icone =
-                Icon(icon ?? _iconFor(tone), size: 20, color: palette.onContainer);
+            // No meio da primeira linha do texto, qualquer que seja a letra.
+            final first = title == null
+                ? theme.textTheme.bodyMedium!
+                : theme.textTheme.titleSmall!;
+            final icone = SizedBox(
+              height: MediaQuery.textScalerOf(context).scale(first.fontSize!) *
+                  (first.height ?? 1.3),
+              child: Icon(
+                icon ?? _iconFor(tone),
+                size: 20,
+                color: palette.foreground,
+              ),
+            );
             final textos = Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -119,9 +137,11 @@ class AppNotice extends StatelessWidget {
                     data: TextButtonThemeData(
                       style: TextButton.styleFrom(
                         foregroundColor: palette.onContainer,
-                        // A caixa do botão de texto, no tom do aviso.
-                        backgroundColor:
-                            palette.onContainer.withValues(alpha: 0.08),
+                        // Branco sobre o tom, como o botão em relevo na
+                        // página: tingido, ele parecia desligado.
+                        backgroundColor: dark
+                            ? palette.onContainer.withValues(alpha: 0.14)
+                            : theme.colorScheme.surfaceContainerLowest,
                         minimumSize:
                             const Size(0, AppSpacing.compactButtonHeight),
                         padding: const EdgeInsets.symmetric(
@@ -130,6 +150,17 @@ class AppNotice extends StatelessWidget {
                         shape: RoundedRectangleBorder(
                           borderRadius:
                               BorderRadius.circular(AppSpacing.radiusXs),
+                        ),
+                      ).copyWith(
+                        // O fio separa o branco do aviso claro, e o anel de
+                        // foco do tema se perdia ao trocar o estilo aqui.
+                        side: WidgetStateProperty.resolveWith(
+                          (states) => states.contains(WidgetState.focused)
+                              ? BorderSide(color: palette.onContainer, width: 2)
+                              : BorderSide(
+                                  color: palette.foreground
+                                      .withValues(alpha: 0.35),
+                                ),
                         ),
                       ),
                     ),

@@ -499,7 +499,9 @@ class _Header extends StatelessWidget {
     final theme = Theme.of(context);
 
     return AppDetailHeader(
-      title: song.displayTitle,
+      // O número já vai na linha dos hinários abaixo; repeti-lo no título
+      // mostrava o mesmo número duas vezes.
+      title: song.title,
       badges: [
         if (song.isNew)
           const AppBadge(

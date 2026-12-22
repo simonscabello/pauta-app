@@ -688,10 +688,14 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                   if (team.canManage && janelaLarga)
                     TourTarget(
                       id: TourTargetIds.agendaNew,
-                      child: IconButton.filled(
-                        tooltip: 'Criar escala ou evento',
-                        onPressed: create,
-                        icon: const Icon(AppIcons.plus),
+                      child: Tooltip(
+                        message: 'Criar escala ou evento',
+                        child: FilledButton.icon(
+                          onPressed: create,
+                          icon: const Icon(AppIcons.plus, size: 18),
+                          label: const Text('Nova'),
+                          style: AppButtonStyles.compact,
+                        ),
                       ),
                     ),
                 ],

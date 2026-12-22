@@ -51,18 +51,21 @@ class TeamEventTile extends StatelessWidget {
       weekday: formatEventBadgeWeekday(event.startsAt, timezone),
       day: formatEventDayNumber(event.startsAt, timezone),
       month: formatEventBadgeMonth(event.startsAt, timezone),
+      // O bloco diz a data; a linha, o resto — como na linha da escala.
+      semanticsLabel: formatEventBadgeSemantics(event.startsAt, timezone),
     );
 
     final title = Text(
       event.title,
-      style: theme.textTheme.titleMedium,
+      style: theme.textTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+      ),
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
     );
 
     final quando = Text(
       [
-        formatEventDayMonth(event.startsAt, timezone),
         teamEventHours(event),
         if (event.hasLocation) event.location!,
       ].join(' · '),

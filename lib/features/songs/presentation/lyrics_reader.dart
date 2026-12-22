@@ -12,6 +12,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../../core/metronome/metronome.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -562,6 +563,7 @@ class _AutoScrollListState extends ConsumerState<AutoScrollList>
                 value: speed.toDouble(),
                 max: levels - 1.0,
                 divisions: levels - 1,
+                inactiveColor: scheme.primaryContainer,
                 label: 'Velocidade ${speed + 1}',
                 semanticFormatterCallback: (value) =>
                     'Velocidade da rolagem: ${value.round() + 1} de $levels',
@@ -959,7 +961,7 @@ List<Widget> _readerHeader(
         ],
       ),
     ],
-    const SizedBox(height: AppSpacing.md),
+    const SizedBox(height: AppSpacing.lg),
   ];
 }
 
@@ -1226,6 +1228,7 @@ class ChordSheetView extends ConsumerWidget {
               lyricsStyle,
               chordStyle,
               scheme.onSurfaceVariant,
+              AppColors.sectionLabel(scheme),
             ),
           ),
       ],
@@ -1258,15 +1261,21 @@ class ChordSheetView extends ConsumerWidget {
     TextStyle lyricsStyle,
     TextStyle chordStyle,
     Color labelColor,
+    Color sectionColor,
   ) {
     final text = line.map((s) => s.text).join();
+    final sectionStyle = lyricsStyle.copyWith(
+      fontWeight: FontWeight.w700,
+      color: sectionColor,
+    );
     if (!line.any((s) => s.chord != null)) {
-      return Text(
-        text,
-        style: isChordSectionLabel(text)
-            ? lyricsStyle.copyWith(color: labelColor)
-            : lyricsStyle,
-      );
+      if (isChordSectionLabel(text)) {
+        return Semantics(
+          header: true,
+          child: Text(_displaySectionLabel(text), style: sectionStyle),
+        );
+      }
+      return Text(text, style: lyricsStyle);
     }
 
     // Intro, solo, "Intro: D A | Bm x2": sem letra embaixo, tudo numa linha só.
@@ -1284,18 +1293,11 @@ class ChordSheetView extends ConsumerWidget {
         container: true,
         excludeSemantics: true,
         label: text,
-        child: Wrap(
-          children: [
-            for (final word in _chordWords(line))
-              _ChordWord(
-                text: word.text,
-                chords: word.chords,
-                lyricsStyle: isChordSectionLabel(word.text)
-                    ? lyricsStyle.copyWith(color: labelColor)
-                    : lyricsStyle,
-                chordStyle: chordStyle,
-              ),
-          ],
+        child: _ChordLyricLine(
+          words: _chordWords(line),
+          lyricsStyle: lyricsStyle,
+          sectionStyle: sectionStyle,
+          chordStyle: chordStyle,
         ),
       );
     }
@@ -1311,14 +1313,31 @@ class ChordSheetView extends ConsumerWidget {
             if (s.chord != null) Text(s.chord!, style: chordStyle),
             if (s.text.trim().isNotEmpty)
               Text(
-                s.text.trim(),
-                style: lyricsStyle.copyWith(color: labelColor),
+                isChordSectionLabel(s.text)
+                    ? _displaySectionLabel(s.text)
+                    : s.text.trim(),
+                style: isChordSectionLabel(s.text)
+                    ? sectionStyle
+                    : lyricsStyle.copyWith(color: labelColor),
               ),
           ],
         ],
       ),
     );
   }
+}
+
+/// Exibe "[Verso 1]" como "Verso 1" só na tela; o texto guardado e o parser
+/// continuam com os colchetes.
+String _displaySectionLabel(String text) {
+  final trimmed = text.trim();
+  if (trimmed.length > 2 &&
+      trimmed.startsWith('[') &&
+      trimmed.endsWith(']') &&
+      !trimmed.substring(1, trimmed.length - 1).contains('[')) {
+    return trimmed.substring(1, trimmed.length - 1).trim();
+  }
+  return trimmed;
 }
 
 typedef _Word = ({String text, List<(int, String)> chords});
@@ -1357,20 +1376,20 @@ List<_Word> _chordWords(List<ChordSegment> line) {
   return words;
 }
 
-/// Uma palavra inteira, com os acordes em cima na posição da sílaba deles. O
-/// acorde que encostaria no anterior anda para a direita, e a palavra fica
-/// mais larga que a letra: a folga sobra depois dela, não no meio.
-class _ChordWord extends StatelessWidget {
-  const _ChordWord({
-    required this.text,
-    required this.chords,
+/// Linha de letra com acordes por cima: quando um acorde passa do fim de uma
+/// palavra, ele avança sobre a palavra seguinte em vez de abrir buraco na
+/// frase, e só empurra a próxima palavra quando há outro acorde colidindo.
+class _ChordLyricLine extends StatelessWidget {
+  const _ChordLyricLine({
+    required this.words,
     required this.lyricsStyle,
+    required this.sectionStyle,
     required this.chordStyle,
   });
 
-  final String text;
-  final List<(int, String)> chords;
+  final List<_Word> words;
   final TextStyle lyricsStyle;
+  final TextStyle sectionStyle;
   final TextStyle chordStyle;
 
   @override
@@ -1383,6 +1402,7 @@ class _ChordWord extends StatelessWidget {
     final letterSpacing = MediaQuery.maybeLetterSpacingOverrideOf(context);
     final wordSpacing = MediaQuery.maybeWordSpacingOverrideOf(context);
     double width(String value, TextStyle style) {
+      if (value.isEmpty) return 0;
       var effective = base.merge(style);
       if (bold) {
         effective = effective.merge(const TextStyle(fontWeight: FontWeight.bold));
@@ -1401,42 +1421,155 @@ class _ChordWord extends StatelessWidget {
       return result;
     }
 
-    final placed = <(double, String)>[];
-    var end = 0.0;
-    for (final (at, chord) in chords) {
-      final left = math.max(width(text.substring(0, at), lyricsStyle), end);
-      placed.add((left, chord));
-      // A folga impede "A4 A" no fim da linha de virar "A4A".
-      end = left + width(chord, chordStyle) + AppSpacing.xs;
-    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth;
+        final rows = <({
+          double width,
+          List<({double left, String text, TextStyle style})> words,
+          List<({double left, String chord})> chords,
+        })>[];
 
-    // Palavra com acordes mais larga que a tela (A+ no máximo, celular
-    // estreito) encolhe até caber, em vez de sair cortada.
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.topLeft,
-      child: SizedBox(
-        width: math.max(width(text, lyricsStyle), end),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Text(' ', style: chordStyle),
-                for (final (left, chord) in placed)
-                  Positioned(
-                    left: left,
-                    top: 0,
-                    child: Text(chord, style: chordStyle, softWrap: false),
-                  ),
-              ],
+        var lineWords = <({double left, String text, TextStyle style})>[];
+        var lineChords = <({double left, String chord})>[];
+        var x = 0.0;
+        var chordRight = 0.0;
+        var chordMax = 0.0;
+
+        for (final word in words) {
+          final isLabel =
+              word.chords.isEmpty && isChordSectionLabel(word.text);
+          final wordStyle = isLabel ? sectionStyle : lyricsStyle;
+          final displayText = isLabel
+              ? '${_displaySectionLabel(word.text)}'
+                  '${word.text.substring(word.text.trimRight().length)}'
+              : word.text;
+          final wordWidth = width(displayText, wordStyle);
+
+          final localChords = <(double, String, double)>[];
+          var localChordEnd = 0.0;
+          for (final (at, chord) in word.chords) {
+            final atWidth = width(displayText.substring(0, at), wordStyle);
+            final left = localChords.isEmpty
+                ? atWidth
+                : math.max(atWidth, localChordEnd);
+            final cw = width(chord, chordStyle);
+            localChords.add((left, chord, cw));
+            // A folga impede "A4 A" no fim da linha de virar "A4A".
+            localChordEnd = left + cw + AppSpacing.xs;
+          }
+
+          var textX = localChords.isEmpty
+              ? x
+              : math.max(x, chordRight - localChords.first.$1);
+          var nextX = textX + wordWidth;
+          var nextChordMax = localChords.isEmpty
+              ? chordMax
+              : math.max(
+                  chordMax,
+                  textX + localChords.last.$1 + localChords.last.$3,
+                );
+
+          if (lineWords.isNotEmpty &&
+              maxWidth.isFinite &&
+              math.max(nextX, nextChordMax) > maxWidth) {
+            rows.add(
+              (
+                width: math.max(x, chordMax),
+                words: lineWords,
+                chords: lineChords,
+              ),
+            );
+            lineWords = [];
+            lineChords = [];
+            x = 0;
+            chordRight = 0;
+            chordMax = 0;
+            textX = 0;
+            nextX = wordWidth;
+            nextChordMax = localChords.isEmpty
+                ? 0
+                : localChords.last.$1 + localChords.last.$3;
+          }
+
+          lineWords.add((left: textX, text: displayText, style: wordStyle));
+          for (final (left, chord, cw) in localChords) {
+            lineChords.add((left: textX + left, chord: chord));
+            chordMax = math.max(chordMax, textX + left + cw);
+            chordRight = math.max(
+              chordRight,
+              textX + left + cw + AppSpacing.xs,
+            );
+          }
+          x = nextX;
+        }
+
+        if (lineWords.isNotEmpty) {
+          rows.add(
+            (
+              width: math.max(x, chordMax),
+              words: lineWords,
+              chords: lineChords,
             ),
-            Text(text, style: lyricsStyle, softWrap: false),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final row in rows)
+              // Palavra com acordes mais larga que a tela (A+ no máximo,
+              // celular estreito) encolhe até caber, em vez de sair cortada.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: row.width,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (row.chords.isNotEmpty)
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Text(' ', style: chordStyle),
+                            for (final c in row.chords)
+                              Positioned(
+                                left: c.left,
+                                top: 0,
+                                child: Text(
+                                  c.chord,
+                                  style: chordStyle,
+                                  softWrap: false,
+                                ),
+                              ),
+                          ],
+                        ),
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Text(' ', style: lyricsStyle),
+                          for (final w in row.words)
+                            Positioned(
+                              left: w.left,
+                              top: 0,
+                              child: Text(
+                                w.text,
+                                style: w.style,
+                                softWrap: false,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -1735,9 +1868,9 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
                 if (offerKey != null)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md,
+                      AppSpacing.lg,
                       AppSpacing.xs,
-                      AppSpacing.md,
+                      AppSpacing.lg,
                       0,
                     ),
                     child: Align(
@@ -1755,9 +1888,9 @@ class _EventLyricsScreenState extends ConsumerState<EventLyricsScreen> {
                 if (offerVersion)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md,
+                      AppSpacing.lg,
                       AppSpacing.xs,
-                      AppSpacing.md,
+                      AppSpacing.lg,
                       0,
                     ),
                     child: Align(

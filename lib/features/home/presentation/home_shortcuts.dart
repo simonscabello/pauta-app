@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/section_header.dart';
 
 /// A cor da pastilha do ícone num atalho da Home.
 enum ShortcutTone {
@@ -28,6 +29,7 @@ class HomeShortcutTile extends StatelessWidget {
     this.subtitle,
     this.tone = ShortcutTone.primary,
     this.badge,
+    this.badgeTone = ShortcutTone.action,
     this.badgeSemantics,
     this.dot = false,
     this.wide = false,
@@ -40,8 +42,13 @@ class HomeShortcutTile extends StatelessWidget {
   final VoidCallback onTap;
   final ShortcutTone tone;
 
-  /// O número no selo lima. Nulo ou zero: sem selo.
+  /// O número no selo. Nulo ou zero: sem selo.
   final int? badge;
+
+  /// Lima só no que espera uma resposta sua; contagem que é notícia (músicas
+  /// novas, elogios) fica no azul suave. Com oito selos lima na tela, nenhum
+  /// dizia nada.
+  final ShortcutTone badgeTone;
 
   /// O que o leitor de tela diz do selo ("2 escalas para responder").
   final String? badgeSemantics;
@@ -79,26 +86,33 @@ class HomeShortcutTile extends StatelessWidget {
 
     final count = badge ?? 0;
     final Widget? marker = count > 0
-        ? _LimeBadge(count: count)
+        ? _CountBadge(count: count, tone: badgeTone)
         : dot
             ? const _LimeDot()
             : null;
+
+    final name = Text(
+      title,
+      style: theme.textTheme.titleSmall?.copyWith(
+        fontWeight: FontWeight.w700,
+        color: highlighted ? scheme.primary : null,
+      ),
+      // Duas linhas, e não reticências: "Minha disponibilidade" cortada em
+      // "Minha disponibi…" não se lê.
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
 
     final texts = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          title,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: highlighted ? scheme.primary : null,
-          ),
-          // Duas linhas, e não reticências: "Minha disponibilidade" cortada
-          // em "Minha disponibi…" não se lê.
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
+        // Uma palavra só não tem onde quebrar: com a fonte aumentada ela
+        // encolhe até caber, em vez de virar "Rascunho/s".
+        if (title.contains(' '))
+          name
+        else
+          FittedBox(fit: BoxFit.scaleDown, child: name),
         if (subtitle != null)
           Text(
             subtitle!,
@@ -137,9 +151,6 @@ class HomeShortcutTile extends StatelessWidget {
                     children: [pill, const Spacer(), if (marker != null) marker],
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  // O nome encosta embaixo: ladrilhos de alturas iguais com o
-                  // texto em alturas diferentes liam-se como desalinho.
-                  const Spacer(),
                   texts,
                 ],
               ),
@@ -148,23 +159,32 @@ class HomeShortcutTile extends StatelessWidget {
   }
 }
 
-class _LimeBadge extends StatelessWidget {
-  const _LimeBadge({required this.count});
+class _CountBadge extends StatelessWidget {
+  const _CountBadge({required this.count, required this.tone});
 
   final int count;
+  final ShortcutTone tone;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final (background, foreground) = switch (tone) {
+      ShortcutTone.action => (AppColors.brandLime, AppColors.brandInk),
+      ShortcutTone.primary => (
+          scheme.primaryContainer,
+          scheme.onPrimaryContainer,
+        ),
+    };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: AppColors.brandLime,
+        color: background,
         borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
       ),
       child: Text(
         '$count',
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: AppColors.brandInk,
+              color: foreground,
               fontWeight: FontWeight.w800,
               fontFeatures: AppTypography.tabular,
             ),
@@ -190,7 +210,7 @@ class _LimeDot extends StatelessWidget {
   }
 }
 
-/// Um grupo de atalhos com o seu título ("LIDERANÇA", "MINHA PARTICIPAÇÃO").
+/// Um grupo de atalhos com o seu título ("Liderança", "Minha participação").
 ///
 /// Dois por linha no celular e quatro quando o espaço recebido passa de 640 —
 /// a largura que chega ao bloco, e não a da janela. Um ladrilho `wide` ocupa a
@@ -207,22 +227,10 @@ class HomeShortcutGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.md),
-          child: Semantics(
-            header: true,
-            child: Text(
-              title.toUpperCase(),
-              style: AppTypography.eyebrow(context)
-                  .copyWith(color: AppColors.sectionLabel(scheme)),
-            ),
-          ),
-        ),
+        SectionHeader(title: title),
         LayoutBuilder(
           builder: (context, constraints) {
             final perRow = constraints.maxWidth >= 640 ? 4 : 2;

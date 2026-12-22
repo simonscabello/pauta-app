@@ -11,6 +11,7 @@ import '../../../core/push/push_service.dart';
 import '../../../core/push/web_push_prompt.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
 import '../../../core/responsive/app_breakpoints.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
@@ -443,6 +444,7 @@ class _HomeBody extends ConsumerWidget {
                   final n => '$n escalas que a equipe não vê',
                 },
                 badge: summary.draftCount,
+                badgeTone: ShortcutTone.primary,
                 badgeSemantics: '${summary.draftCount} em rascunho',
                 onTap: () => context.go('/agenda?filtro=rascunhos'),
               ),
@@ -467,6 +469,7 @@ class _HomeBody extends ConsumerWidget {
                   final n => '$n para avaliar',
                 },
                 badge: reviews.length,
+                badgeTone: ShortcutTone.primary,
                 badgeSemantics: '${reviews.length} para avaliar',
                 onTap: () => context.push(
                   _reviewsRoute(reviews.firstOrNull, reviewsTimezone),
@@ -516,6 +519,7 @@ class _HomeBody extends ConsumerWidget {
           title: 'Músicas novas',
           subtitle: learningShortcutSubtitle(learning),
           badge: learningCount,
+          badgeTone: ShortcutTone.primary,
           badgeSemantics: '$learningCount para estudar',
           onTap: () => showAdaptiveSheet<void>(
             context: context,
@@ -535,6 +539,7 @@ class _HomeBody extends ConsumerWidget {
             final n => 'Você recebeu $n esta semana',
           },
           badge: kudosThisWeek,
+          badgeTone: ShortcutTone.primary,
           badgeSemantics: kudosThisWeek == 1
               ? '1 elogio esta semana'
               : '$kudosThisWeek elogios esta semana',
@@ -545,6 +550,7 @@ class _HomeBody extends ConsumerWidget {
           title: 'Tudo no Pauta',
           subtitle: 'Todas as funções',
           highlighted: true,
+          wide: true,
           onTap: () => showEverythingSheet(context),
         ),
       ],
@@ -560,14 +566,6 @@ class _HomeBody extends ConsumerWidget {
             ),
           )
         : null;
-
-    final shortcuts = [
-      if (leadership != null) ...[
-        leadership,
-        const SizedBox(height: AppSpacing.xl),
-      ],
-      mine,
-    ];
 
     return Column(
       children: [
@@ -603,16 +601,23 @@ class _HomeBody extends ConsumerWidget {
                               flex: 3,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [hero, if (setup != null) setup],
+                                // O que pede providência embaixo da
+                                // manchete: empilhado na outra coluna, ele
+                                // deixava meia tela vazia aqui.
+                                children: [
+                                  hero,
+                                  if (setup != null) setup,
+                                  if (leadership != null) ...[
+                                    const SizedBox(height: AppSpacing.xl),
+                                    leadership,
+                                  ],
+                                ],
                               ),
                             ),
-                            const SizedBox(width: AppSpacing.lg),
+                            const SizedBox(width: AppSpacing.xl),
                             Expanded(
                               flex: 2,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: shortcuts,
-                              ),
+                              child: mine,
                             ),
                           ],
                         )
@@ -622,7 +627,11 @@ class _HomeBody extends ConsumerWidget {
                             hero,
                             if (setup != null) setup,
                             const SizedBox(height: AppSpacing.xl),
-                            ...shortcuts,
+                            if (leadership != null) ...[
+                              leadership,
+                              const SizedBox(height: AppSpacing.xl),
+                            ],
+                            mine,
                           ],
                         ),
                 ),
@@ -651,11 +660,8 @@ class _HomeBody extends ConsumerWidget {
       icon: AppIcons.warningCircle,
       title: 'Avisos',
       tone: notices.isEmpty ? ShortcutTone.primary : ShortcutTone.action,
-      subtitle: switch (notices.length) {
-        0 => 'Nada pendente',
-        1 => firstTitle,
-        final n => '$firstTitle · e mais ${n - 1}',
-      },
+      // Só o primeiro: o selo já diz quantos são, e o "· e mais 2" era cortado.
+      subtitle: firstTitle ?? 'Nada pendente',
       badge: notices.length,
       badgeSemantics: notices.length == 1
           ? '1 aviso'
@@ -843,7 +849,7 @@ class _HomeSkeleton extends StatelessWidget {
           Container(
             height: 250,
             decoration: BoxDecoration(
-              color: scheme.surfaceContainerHigh,
+              color: AppColors.disabledFill(scheme),
               borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
             ),
           ),

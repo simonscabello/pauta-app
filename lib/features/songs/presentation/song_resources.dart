@@ -157,12 +157,16 @@ class _GridTile extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
-              child: Text(
-                resource.label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: available ? scheme.onSurface : muted,
+              // Uma palavra só: com a fonte aumentada encolhe até caber, em
+              // vez de partir no meio.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  resource.label,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: available ? scheme.onSurface : muted,
+                  ),
                 ),
               ),
             ),

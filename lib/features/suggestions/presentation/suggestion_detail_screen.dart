@@ -774,7 +774,6 @@ class _Body extends StatelessWidget {
           ),
           AppCard(
             padding: const EdgeInsets.all(AppSpacing.lg),
-            surface: CardSurface.sunken,
             child: Text(s.declineReason!, style: theme.textTheme.bodyMedium),
           ),
         ],
