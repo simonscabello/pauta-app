@@ -11,6 +11,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../core/theme/theme_mode_controller.dart';
 import '../../../shared/widgets/app_badge.dart';
+import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_feedback.dart';
@@ -80,35 +81,38 @@ class ProfileScreen extends ConsumerWidget {
                     // O nome sobe para o tamanho de manchete. É a única coisa nesta
                     // tela que identifica de quem ela é, e estava no mesmo corpo dos
                     // títulos de bloco logo abaixo.
-                    Row(
-                      children: [
-                        const ProfilePhoto(radius: 34),
-                        const SizedBox(width: AppSpacing.lg),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                user.name,
-                                style: theme.textTheme.headlineSmall,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                user.email,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: scheme.onSurfaceVariant,
+                    AppCard(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Row(
+                        children: [
+                          const ProfilePhoto(radius: 34),
+                          const SizedBox(width: AppSpacing.lg),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  user.name,
+                                  style: theme.textTheme.headlineSmall,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
+                                const SizedBox(height: 2),
+                                Text(
+                                  user.email,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: AppSpacing.xxl),
+                    const SizedBox(height: AppSpacing.xl),
 
                     // "Minha disponibilidade" abre a tela e saiu de "Equipe". Não é
                     // uma configuração: é a única coisa que um integrante **faz**
@@ -127,7 +131,7 @@ class ProfileScreen extends ConsumerWidget {
                       ],
                     ),
 
-                    const SizedBox(height: AppSpacing.xxl),
+                    const SizedBox(height: AppSpacing.xl),
                     // O metrônomo é ferramenta, não participação: morava ao
                     // lado da disponibilidade sem ter nada a ver com ela.
                     AppGroup(
@@ -146,7 +150,7 @@ class ProfileScreen extends ConsumerWidget {
                       ],
                     ),
 
-                    const SizedBox(height: AppSpacing.xxl),
+                    const SizedBox(height: AppSpacing.xl),
                     AppGroup(
                       title: 'Conta',
                       children: [
@@ -171,7 +175,7 @@ class ProfileScreen extends ConsumerWidget {
                       ],
                     ),
 
-                    const SizedBox(height: AppSpacing.xxl),
+                    const SizedBox(height: AppSpacing.xl),
                     AppGroup(
                       title: 'Segurança',
                       children: [
@@ -195,14 +199,14 @@ class ProfileScreen extends ConsumerWidget {
                       ],
                     ),
 
-                    const SizedBox(height: AppSpacing.xxl),
+                    const SizedBox(height: AppSpacing.xl),
                     const SectionHeader(
                       title: 'Aparência',
                       padding: EdgeInsets.only(bottom: AppSpacing.md),
                     ),
                     const _ThemeModeCard(),
 
-                    const SizedBox(height: AppSpacing.xxl),
+                    const SizedBox(height: AppSpacing.xl),
                     // Sair e diagnóstico viraram linhas de um grupo, no fim da tela.
                     // Como botão vermelho de largura inteira, "Sair" era o elemento
                     // mais pesado do Perfil — e ele é a coisa que menos se faz ali. O
@@ -223,6 +227,13 @@ class ProfileScreen extends ConsumerWidget {
                           title: 'Diagnóstico de conexão',
                           onTap: () => context.push('/diagnostico'),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    // Num cartão só seu: entre Ajuda e Diagnóstico, um toque
+                    // torto saía da conta.
+                    AppGroup(
+                      children: [
                         AppGroupRow(
                           icon: AppIcons.signOut,
                           title: 'Sair da conta',

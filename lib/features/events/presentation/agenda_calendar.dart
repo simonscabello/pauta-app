@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/date/civil_date.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_month_grid.dart';
 
@@ -119,7 +120,9 @@ class AgendaCalendar extends StatelessWidget {
                 child: Text(
                   monthYearLabel(month),
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               IconButton(
@@ -170,7 +173,12 @@ class AgendaCalendar extends StatelessWidget {
             },
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.sm,
+              AppSpacing.sm,
+              0,
+              0,
+            ),
             child: Row(
               children: [
                 Expanded(
@@ -189,7 +197,11 @@ class AgendaCalendar extends StatelessWidget {
                     ],
                   ),
                 ),
-                TextButton(onPressed: onToday, child: const Text('Hoje')),
+                TextButton(
+                  style: AppButtonStyles.link,
+                  onPressed: onToday,
+                  child: const Text('Hoje'),
+                ),
               ],
             ),
           ),
@@ -212,7 +224,7 @@ class _LegendItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         chip,
-        const SizedBox(width: AppSpacing.xs),
+        const SizedBox(width: AppSpacing.sm),
         // Flexível: com fonte grande em tela estreita o rótulo quebra em vez de
         // estourar a linha.
         Flexible(

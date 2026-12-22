@@ -205,7 +205,7 @@ void main() {
     await tester.tap(ver);
     await tester.pumpAndSettle();
     expect(find.text('Como a cifra vai aparecer'), findsOneWidget);
-    expect(find.text('[Refrão]'), findsOneWidget);
+    expect(find.text('Refrão'), findsOneWidget);
     // O campo atrás da folha ainda tem o texto colado; a prévia, não.
     expect(
       find.descendant(

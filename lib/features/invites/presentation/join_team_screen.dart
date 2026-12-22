@@ -167,6 +167,8 @@ class _JoinTeamScreenState extends ConsumerState<JoinTeamScreen> {
             controller: _code,
             decoration: InputDecoration(
               hintText: 'ABCDE-FGHIJ-KLMNO-PQRST',
+              helperText: 'O código tem 20 caracteres. Maiúsculas, minúsculas '
+                  'e hífens tanto faz.',
               suffixIcon: IconButton(
                 tooltip: 'Colar',
                 icon: const Icon(AppIcons.clipboard),
@@ -217,15 +219,6 @@ class _JoinTeamScreenState extends ConsumerState<JoinTeamScreen> {
                 busy ? null : () => context.go('/cadastro?convite=$code'),
             child: const Text('Não tenho conta. Criar agora'),
           ),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          'O código tem 20 caracteres. Maiúsculas, minúsculas e hífens tanto '
-          'faz.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          textAlign: TextAlign.center,
-        ),
       ],
     );
   }

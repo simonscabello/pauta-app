@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_elevation.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
@@ -104,6 +106,7 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final query = SongQuery(
       teamId: widget.teamId,
       search: _search,
@@ -238,11 +241,8 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
               // e deixar tirar.
               if (!widget.archived)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.screenPadding,
-                    0,
-                    AppSpacing.screenPadding - AppSpacing.sm,
-                    0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.screenPadding,
                   ),
                   child: Row(
                     children: [
@@ -277,9 +277,29 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
-                      SongThemeFilterButton(
-                        selected: _themes,
-                        onChanged: (themes) => setState(() => _themes = themes),
+                      // Mesmo relevo e canto do AppChoiceBar ao lado, para não
+                      // flutuar solto no papel.
+                      Material(
+                        color: AppColors.raised(scheme),
+                        elevation: AppElevation.touchableElevation,
+                        shadowColor: AppColors.raisedShadow(scheme),
+                        surfaceTintColor: Colors.transparent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius:
+                              BorderRadius.circular(AppSpacing.radiusMd),
+                          side: BorderSide(
+                            color: AppColors.raisedEdge(scheme),
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: SizedBox.square(
+                          dimension: AppSpacing.touchTarget,
+                          child: SongThemeFilterButton(
+                            selected: _themes,
+                            onChanged: (themes) =>
+                                setState(() => _themes = themes),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -452,6 +472,7 @@ class _SongList extends ConsumerWidget {
       height: 1,
       thickness: 1,
       indent: AppSpacing.lg,
+      endIndent: AppSpacing.lg,
       color: scheme.outlineVariant,
     );
     const corner = Radius.circular(AppSpacing.radiusLg);

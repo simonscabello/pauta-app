@@ -175,29 +175,40 @@ class _PlayedStats extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-          child: Row(
-            children: [
-              Expanded(
-                child: _Stat(
-                  value: health.usedInLast3Months,
-                  label: 'em 3 meses',
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _Stat(
+                    value: health.usedInLast3Months,
+                    label: 'em 3 meses',
+                  ),
                 ),
-              ),
-              Container(width: 1, height: 36, color: scheme.outlineVariant),
-              Expanded(
-                child: _Stat(
-                  value: health.usedInLast6Months,
-                  label: 'em 6 meses',
+                VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: scheme.outlineVariant,
                 ),
-              ),
-              Container(width: 1, height: 36, color: scheme.outlineVariant),
-              Expanded(
-                child: _Stat(
-                  value: health.usedInLast12Months,
-                  label: 'em 12 meses',
+                Expanded(
+                  child: _Stat(
+                    value: health.usedInLast6Months,
+                    label: 'em 6 meses',
+                  ),
                 ),
-              ),
-            ],
+                VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: scheme.outlineVariant,
+                ),
+                Expanded(
+                  child: _Stat(
+                    value: health.usedInLast12Months,
+                    label: 'em 12 meses',
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],

@@ -16,6 +16,7 @@ import '../../../shared/widgets/app_primary_action.dart';
 import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
+import '../../../shared/widgets/section_header.dart';
 import '../../events/domain/service_moments.dart';
 import '../data/team_repository.dart';
 
@@ -179,23 +180,12 @@ class _MomentListState extends ConsumerState<_MomentList> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'Excluídos',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                  const SectionHeader(
+                    title: 'Excluídos',
+                    subtitle: 'Não aparecem nas escolhas. As escalas que já os '
+                        'usam continuam com o nome.',
                   ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'Não aparecem nas escolhas. As escalas que já os usam '
-                    'continuam com o nome.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
                   AppCard(
-                    surface: CardSurface.sunken,
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.lg,
                     ),
@@ -215,45 +205,63 @@ class _MomentListState extends ConsumerState<_MomentList> {
       onReorderItem: _reorder,
       itemBuilder: (context, index) {
         final m = _ativos[index];
-        return Material(
+        final first = index == 0;
+        final last = index == _ativos.length - 1;
+        const corner = Radius.circular(AppSpacing.radiusLg);
+        final radius = BorderRadius.vertical(
+          top: first ? corner : Radius.zero,
+          bottom: last ? corner : Radius.zero,
+        );
+        final edge = BorderSide(color: scheme.outlineVariant);
+        // Cada linha desenha a sua parte do fio do cartão: a lista
+        // reordenável não aceita um cartão em volta.
+        return Container(
           key: ValueKey(m.id),
-          color: scheme.surfaceContainerLowest,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(
-              top: index == 0 ? const Radius.circular(16) : Radius.zero,
-              bottom: index == _ativos.length - 1
-                  ? const Radius.circular(16)
-                  : Radius.zero,
+          foregroundDecoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border(
+              left: edge,
+              right: edge,
+              top: first ? edge : BorderSide.none,
+              bottom: last ? edge : BorderSide.none,
             ),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (index > 0)
-                const Divider(height: 1, indent: AppSpacing.lg),
-              ListTile(
-                contentPadding: const EdgeInsets.only(
-                  left: AppSpacing.lg,
-                  right: AppSpacing.xs,
-                ),
-                onTap: () => widget.onEdit(m),
-                title: Text(m.name),
-                trailing: ReorderableDragStartListener(
-                  index: index,
-                  child: Semantics(
-                    label: 'Arrastar para reordenar ${m.name}',
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Icon(
-                        AppIcons.dotsSix,
-                        color: scheme.onSurfaceVariant,
+          child: Material(
+            color: scheme.surfaceContainerLowest,
+            shape: RoundedRectangleBorder(borderRadius: radius),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (index > 0)
+                  const Divider(
+                    height: 1,
+                    indent: AppSpacing.lg,
+                    endIndent: AppSpacing.lg,
+                  ),
+                ListTile(
+                  contentPadding: const EdgeInsets.only(
+                    left: AppSpacing.lg,
+                    right: AppSpacing.xs,
+                  ),
+                  onTap: () => widget.onEdit(m),
+                  title: Text(m.name),
+                  trailing: ReorderableDragStartListener(
+                    index: index,
+                    child: Semantics(
+                      label: 'Arrastar para reordenar ${m.name}',
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Icon(
+                          AppIcons.dotsSix,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

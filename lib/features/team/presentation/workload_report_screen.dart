@@ -310,18 +310,16 @@ class _WorkloadRow extends StatelessWidget {
                 // ponta: com um `Spacer` ao lado de um `Flexible`, os dois
                 // dividiam a folga e o número parava no meio da linha.
                 Expanded(
-                  child: Row(
+                  child: Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Flexible(
-                        child: Text(
-                          member.displayName,
-                          style: theme.textTheme.titleSmall,
-                        ),
+                      Text(
+                        member.displayName,
+                        style: theme.textTheme.titleSmall,
                       ),
-                      if (member.onLeave) ...[
-                        const SizedBox(width: AppSpacing.sm),
-                        const OnLeaveBadge(),
-                      ],
+                      if (member.onLeave) const OnLeaveBadge(),
                     ],
                   ),
                 ),

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/app_states.dart';
@@ -58,19 +59,28 @@ class EventHistoryScreen extends ConsumerWidget {
               return RefreshIndicator(
                 onRefresh: () async =>
                     ref.refresh(eventHistoryProvider(eventId).future),
-                child: ListView.builder(
+                child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.xl,
+                    AppSpacing.screenPadding,
                     AppSpacing.lg,
-                    AppSpacing.xl,
+                    AppSpacing.screenPadding,
                     AppSpacing.xxl,
                   ),
-                  itemCount: changes.length,
-                  itemBuilder: (_, index) => _ChangeRow(
-                    change: changes[index],
-                    isLast: index == changes.length - 1,
-                  ),
+                  children: [
+                    AppCard(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Column(
+                        children: [
+                          for (final (index, change) in changes.indexed)
+                            _ChangeRow(
+                              change: change,
+                              isLast: index == changes.length - 1,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               );
             },

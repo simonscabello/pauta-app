@@ -84,38 +84,57 @@ class _Overline extends StatelessWidget {
   }
 }
 
-/// Uma linha de apoio com ícone: local, destino da sugestão.
+/// Uma linha de apoio com ícone: local, destino da sugestão, o estado da
+/// escala na agenda, as observações.
+///
+/// **O ícone fica no meio da primeira linha**, medido pela altura dela: com
+/// folga fixa em cima, ele boiava acima do texto em cada tamanho de letra.
 class DetailMetaLine extends StatelessWidget {
   const DetailMetaLine({
     super.key,
     required this.icon,
     required this.text,
     this.maxLines = 2,
+    this.color,
+    this.style,
+    this.expand = true,
   });
 
   final IconData icon;
   final String text;
-  final int maxLines;
+  final int? maxLines;
+
+  /// Cor do ícone e do texto. Nula: o cinza de apoio.
+  final Color? color;
+
+  /// Nulo: `bodyMedium` no cinza. A cor que vier aqui vale só para o texto.
+  final TextStyle? style;
+
+  /// Ocupa a largura toda. Desligado, tem a largura do que diz (alinhado à
+  /// direita na linha larga da agenda).
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
+    final muted = color ?? theme.colorScheme.onSurfaceVariant;
+    final base = style ?? theme.textTheme.bodyMedium!;
+    final line = MediaQuery.textScalerOf(context).scale(base.fontSize!) *
+        (base.height ?? 1.3);
 
     return Row(
+      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Icon(icon, size: 16, color: muted),
-        ),
+        SizedBox(height: line, child: Icon(icon, size: 18, color: muted)),
         const SizedBox(width: AppSpacing.sm),
-        Expanded(
+        Flexible(
+          fit: expand ? FlexFit.tight : FlexFit.loose,
           child: Text(
             text,
             maxLines: maxLines,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+            overflow: maxLines == null ? null : TextOverflow.ellipsis,
+            style: base.copyWith(color: color ?? style?.color ?? muted),
           ),
         ),
       ],

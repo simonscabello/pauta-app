@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../core/text/text_search.dart';
@@ -895,8 +896,6 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
             AppSpacing.xxl,
           ),
           children: [
-            Text(event.dateAndTitle, style: theme.textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.lg),
             if (_copiarDeOutroCulto(event) case final copiar?) copiar,
             if (_substituirNotice(event) case final aviso?) aviso,
             if (_regrasNotice() case final regras?) regras,
@@ -905,6 +904,15 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // A data no cartão, como em Músicas da escala.
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Text(
+                      event.dateAndTitle,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                  ),
+                  Divider(height: 1, color: scheme.outlineVariant),
                   // **Ministrante no topo.** Era a última linha, depois de Som
                   // e de "Direção do culto" — a responsabilidade maior da
                   // escala escondida no fim, ao lado de um nome parecido. A
@@ -914,6 +922,7 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
                   Divider(
                     height: 1,
                     indent: AppSpacing.lg,
+                    endIndent: AppSpacing.lg,
                     color: scheme.outlineVariant,
                   ),
                   for (final position in activePositions) ...[
@@ -935,6 +944,7 @@ class _AssignmentFormScreenState extends ConsumerState<AssignmentFormScreen> {
                       Divider(
                         height: 1,
                         indent: AppSpacing.lg,
+                        endIndent: AppSpacing.lg,
                         color: scheme.outlineVariant,
                       ),
                   ],
@@ -987,7 +997,7 @@ class _PositionsTable extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            color: scheme.surfaceContainerLow,
+            color: AppColors.disabledFill(scheme),
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
               vertical: AppSpacing.sm,
@@ -1232,7 +1242,9 @@ class _MinisterRow extends StatelessWidget {
       trailing: !enabled || assigned.isEmpty
           ? null
           : Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
+              // A linha do grupo já dá 16 à direita; as funções abaixo somam
+              // o mesmo, e os lápis caem na mesma vertical.
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
               child: Icon(
                 current == null ? AppIcons.plus : AppIcons.pencilSimple,
                 size: 20,

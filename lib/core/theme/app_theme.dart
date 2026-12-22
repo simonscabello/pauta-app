@@ -69,6 +69,11 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
         titleTextStyle: textTheme.titleLarge,
+        // Sem a seta, o título começa na margem da página; com ela, em 72,
+        // como sempre foi. As ações terminam na mesma margem, à direita.
+        titleSpacing: AppSpacing.screenPadding,
+        leadingWidth: AppSpacing.touchTarget,
+        actionsPadding: const EdgeInsets.only(right: AppSpacing.md),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
@@ -89,6 +94,12 @@ class AppTheme {
         // parecia ter ficado para trás dos botões.
         filled: true,
         fillColor: AppColors.raised(scheme),
+        // A ajuda e o erro quebram a linha em vez de terminar em reticências.
+        helperMaxLines: 3,
+        errorMaxLines: 3,
+        helperStyle: textTheme.bodySmall?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
         // Campo mais alto: 12 de folga vertical dava um campo de ~44px, mais
         // baixo que o botão logo abaixo dele no mesmo formulário. Campo e botão
         // encostados com alturas diferentes é o detalhe que faz um formulário
@@ -144,6 +155,10 @@ class AppTheme {
           // parecia apagado; o cobalto é a cor da marca, a do "Entrar".
           backgroundColor: AppColors.brandCobalt,
           foregroundColor: Colors.white,
+          // O cobalto aguado, e não o cinza: sobre o papel, o cinza do
+          // Material virava uma mancha encardida.
+          disabledBackgroundColor: AppColors.disabledFill(scheme),
+          disabledForegroundColor: AppColors.disabledText(scheme),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           ),
@@ -250,7 +265,7 @@ class AppTheme {
         ),
         color: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.disabled)) {
-            return scheme.onSurface.withValues(alpha: 0.08);
+            return AppColors.disabledFill(scheme);
           }
           return states.contains(WidgetState.selected)
               ? AppColors.brandCobalt
@@ -275,7 +290,7 @@ class AppTheme {
           fontWeight: FontWeight.w600,
           color: WidgetStateColor.resolveWith(
             (states) => states.contains(WidgetState.disabled)
-                ? scheme.onSurface.withValues(alpha: 0.38)
+                ? AppColors.disabledText(scheme)
                 : states.contains(WidgetState.selected)
                     ? Colors.white
                     : scheme.onSurface,

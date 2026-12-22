@@ -77,6 +77,31 @@ class AppChoiceBar<T> extends StatelessWidget {
     // Trilho em relevo, como o chip e o botão secundário (12/2026): o
     // neutro era quase a cor da página, e o azul suave fazia a barra inteira
     // parecer escolhida. Só o segmento escolhido é cobalto.
+    final segments = Padding(
+      padding: const EdgeInsets.all(_barPadding),
+      child: Row(
+        mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
+        children: [
+          for (final option in options)
+            if (expanded)
+              Expanded(
+                child: _Segment(
+                  option: option,
+                  selected: option.value == value,
+                  expanded: true,
+                  stacked: stacked,
+                  onTap: () => onChanged(option.value),
+                ),
+              )
+            else
+              _Segment(
+                option: option,
+                selected: option.value == value,
+                onTap: () => onChanged(option.value),
+              ),
+        ],
+      ),
+    );
     final bar = Material(
       color: AppColors.raised(scheme),
       elevation: AppElevation.touchableElevation,
@@ -86,44 +111,22 @@ class AppChoiceBar<T> extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         side: BorderSide(color: AppColors.raisedEdge(scheme)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(_barPadding),
-        child: Row(
-          mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
-          children: [
-            for (final option in options)
-              if (expanded)
-                Expanded(
-                  child: _Segment(
-                    option: option,
-                    selected: option.value == value,
-                    expanded: true,
-                    stacked: stacked,
-                    onTap: () => onChanged(option.value),
-                  ),
-                )
-              else
-                _Segment(
-                  option: option,
-                  selected: option.value == value,
-                  onTap: () => onChanged(option.value),
-                ),
-          ],
-        ),
-      ),
+      clipBehavior: expanded ? Clip.none : Clip.antiAlias,
+      child: expanded
+          ? segments
+          // Rótulo comprido com a fonte do sistema aumentada estourava a
+          // linha. Rolar é melhor que cortar o texto de uma opção, e as opções
+          // rolam **dentro** da moldura: rolando a barra inteira, ela saía
+          // cortada em ângulo reto na ponta.
+          : SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: segments,
+            ),
     );
 
     if (expanded) return bar;
 
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: SingleChildScrollView(
-        // Rótulo comprido com a fonte do sistema aumentada estourava a linha.
-        // Rolar é melhor que cortar o texto de uma opção.
-        scrollDirection: Axis.horizontal,
-        child: bar,
-      ),
-    );
+    return Align(alignment: Alignment.centerLeft, child: bar);
   }
 
   /// Cabe ícone e rótulo lado a lado em **todos** os segmentos?

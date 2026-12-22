@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_date_badge.dart';
+import '../../../shared/widgets/app_detail_header.dart';
 import '../../../shared/widgets/app_pressable.dart';
 import '../../../shared/widgets/you_highlight.dart';
 import '../application/attendance_queue.dart';
@@ -95,6 +96,7 @@ class CompactScheduleTile extends StatelessWidget {
     final title = Text(
       event.hasTitle ? event.title! : facts.times,
       style: theme.textTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.w700,
         fontFeatures: event.hasTitle ? null : AppTypography.tabular,
       ),
       maxLines: 2,
@@ -444,25 +446,17 @@ class _StatusLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 16, color: palette.foreground),
-        const SizedBox(width: AppSpacing.sm),
-        Flexible(
-          child: Text(
-            text,
-            // 13px, e não os 11,5 do rótulo miúdo: "Rascunho · falta equipe"
-            // é informação que pede providência, e em corpo de legenda
-            // esmaecido ela não era lida (WCAG 1.4.4).
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: palette.foreground,
-                  fontWeight: FontWeight.w600,
-                ),
+    return DetailMetaLine(
+      icon: icon,
+      text: text,
+      maxLines: null,
+      expand: false,
+      color: palette.foreground,
+      // Corpo de apoio, e não o rótulo miúdo: "Rascunho · falta equipe" é
+      // informação que pede providência (WCAG 1.4.4).
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            fontWeight: FontWeight.w600,
           ),
-        ),
-      ],
     );
   }
 }

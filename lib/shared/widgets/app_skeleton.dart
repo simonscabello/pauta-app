@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 
-/// Bloco cinza no lugar do conteúdo que ainda não chegou.
+/// Bloco azulado no lugar do conteúdo que ainda não chegou.
 ///
 /// **Por que não um rodinha centralizada.** A rodinha diz "espere" e nada mais:
 /// a tela fica vazia, salta para cheia, e o olho recomeça a leitura do zero. O
@@ -51,7 +52,7 @@ class _AppSkeletonState extends State<AppSkeleton>
       width: widget.width,
       height: widget.height,
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
+        color: AppColors.disabledFill(scheme),
         borderRadius: BorderRadius.circular(widget.radius),
       ),
     );
