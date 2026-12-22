@@ -204,8 +204,8 @@ void main() {
       openSuggestions: 3,
     );
 
-    expect(find.text('LIDERANÇA'), findsOneWidget);
-    expect(find.text('MINHA PARTICIPAÇÃO'), findsOneWidget);
+    expect(find.text('Liderança'), findsOneWidget);
+    expect(find.text('Minha participação'), findsOneWidget);
     expect(find.text('Avisos'), findsOneWidget);
     expect(find.text('Nada pendente'), findsOneWidget);
     expect(find.text('Rascunhos'), findsOneWidget);
@@ -280,7 +280,7 @@ void main() {
     expect(find.text('Criar escala'), findsNothing);
     expect(find.text('Ver agenda da equipe'), findsOneWidget);
     // Nem o grupo da liderança, com avisos, rascunhos e sugestões.
-    expect(find.text('LIDERANÇA'), findsNothing);
+    expect(find.text('Liderança'), findsNothing);
     expect(find.text('Sugestões'), findsNothing);
   });
 

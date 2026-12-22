@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_content_width.dart';
 import '../../../shared/widgets/app_notice.dart';
 import '../../../shared/widgets/app_states.dart';
+import '../../../shared/widgets/section_header.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../events/domain/event_models.dart';
 import '../../songs/data/song_repository.dart';
@@ -209,23 +210,14 @@ class _EventClickScreenState extends ConsumerState<EventClickScreen> {
                       padding: EdgeInsets.zero,
                       child: Column(
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(
+                          const SectionHeader(
+                            title: 'Letra',
+                            trailing: LyricsFontButtons(),
+                            padding: EdgeInsets.fromLTRB(
                               AppSpacing.lg,
                               AppSpacing.sm,
                               AppSpacing.sm,
                               0,
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    'Letra',
-                                    style: theme.textTheme.titleSmall,
-                                  ),
-                                ),
-                                const LyricsFontButtons(),
-                              ],
                             ),
                           ),
                           Expanded(

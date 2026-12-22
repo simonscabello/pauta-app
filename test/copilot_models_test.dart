@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:louvor_app/features/copilots/domain/copilot_models.dart';
+import 'package:louvor_app/features/copilots/presentation/schedule_copilot_screen.dart';
 
 // A proposta do Copiloto de Escalas e a sugestão do de Repertório, como o
 // servidor as devolve. A tela só desenha: o que importa é ler certo.
@@ -156,5 +157,21 @@ void main() {
     expect(preview.lineups.single.total, 4);
     expect(preview.hints.single.kind, 'TALENT');
     expect(preview.openSessionId, 's9');
+  });
+
+  test('avisos de vaga vazia do mesmo dia viram uma linha só', () {
+    expect(
+      groupWarningsByDay([
+        'domingo 10/01: Baixo sem ninguém.',
+        'domingo 10/01: Vocalista sem ninguém (2 vagas).',
+        'domingo 17/01: Bateria sem ninguém.',
+        'Ana passou do máximo de escalas do mês.',
+      ]),
+      [
+        'domingo 10/01: Baixo e Vocalista (2 vagas) sem ninguém.',
+        'domingo 17/01: Bateria sem ninguém.',
+        'Ana passou do máximo de escalas do mês.',
+      ],
+    );
   });
 }

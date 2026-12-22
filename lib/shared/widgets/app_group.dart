@@ -74,6 +74,7 @@ class AppGroup extends StatelessWidget {
                     height: 1,
                     thickness: 1,
                     indent: dividerIndent,
+                    endIndent: AppSpacing.lg,
                     color: scheme.outlineVariant,
                   ),
                 children[i],
@@ -133,6 +134,11 @@ class AppGroupRow extends StatelessWidget {
         tone == null ? null : AppStatusColors.of(context).resolve(tone!, scheme);
     final foreground = palette?.foreground ?? scheme.onSurface;
 
+    final name = Text(
+      title,
+      style: theme.textTheme.titleSmall?.copyWith(color: foreground),
+    );
+
     final row = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
@@ -156,12 +162,12 @@ class AppGroupRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: foreground,
-                  ),
-                ),
+                // Uma palavra só não tem onde quebrar: com a fonte aumentada
+                // ela encolhe, em vez de virar "Andament/o".
+                if (title.contains(' '))
+                  name
+                else
+                  FittedBox(fit: BoxFit.scaleDown, child: name),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
                   Text(

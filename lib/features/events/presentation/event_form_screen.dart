@@ -1035,8 +1035,8 @@ class _AdditionalInfoSection extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
@@ -1047,7 +1047,7 @@ class _AdditionalInfoSection extends StatelessWidget {
             expanded: expanded,
             child: InkWell(
               onTap: onToggle,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Row(
@@ -1179,7 +1179,6 @@ class _ServicesSection extends StatelessWidget {
           )
         else if (services.isEmpty)
           AppCard(
-            surface: CardSurface.sunken,
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Text(
               'Nenhum culto nesta escala.',
@@ -1199,6 +1198,7 @@ class _ServicesSection extends StatelessWidget {
                     Divider(
                       height: 1,
                       indent: AppSpacing.lg,
+                      endIndent: AppSpacing.lg,
                       color: scheme.outlineVariant,
                     ),
                   _ServiceRow(

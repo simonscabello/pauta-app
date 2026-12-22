@@ -725,6 +725,7 @@ class _ServiceSetlist extends StatelessWidget {
                     Divider(
                       height: 1,
                       indent: AppSpacing.lg,
+                      endIndent: AppSpacing.lg,
                       color: scheme.outlineVariant,
                     ),
                   _SetlistTile(
@@ -810,6 +811,14 @@ class _SetlistTile extends StatelessWidget {
     final scheme = theme.colorScheme;
 
     final hasKey = song.key != null && song.key!.isNotEmpty;
+    final largeText = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final keyBadge = AppBadge(
+      label: song.key ?? '',
+      tone: song.hasCustomKey ? AppTone.primary : AppTone.neutral,
+      semanticsLabel: song.hasCustomKey
+          ? 'Tom desta escala: ${song.key}'
+          : 'Tom: ${song.key}',
+    );
     final details = [
       if (song.hymnal != null) song.hymnal!.label,
       if (song.momentText != null) song.momentText!,
@@ -828,7 +837,7 @@ class _SetlistTile extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(
-              width: 22,
+              width: MediaQuery.textScalerOf(context).scale(22),
               child: Text(
                 '$position',
                 style: theme.textTheme.titleSmall?.copyWith(
@@ -843,25 +852,43 @@ class _SetlistTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // A etiqueta é só leitura, aqui e em toda parte: quem
-                  // responde "a equipe já tocou esta?" é o histórico, não quem
-                  // monta. Aparece nesta tela porque quem escolhe o repertório
-                  // precisa ver quanta novidade está pedindo para um domingo.
+                  // O tom divide a linha só com o nome. Numa coluna própria,
+                  // ele tirava a largura do apoio, e "Momento de Louvor · Novo
+                  // Tom" saía "Momento de Louvor · N…".
                   Row(
                     children: [
-                      // Duas linhas: tom, tirar e a alça dividem a linha com o
-                      // nome, e numa só "Bondade de Deus" virava "Bondade de D…".
-                      Flexible(
-                        child: Text(
-                          song.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall,
+                      // A etiqueta é só leitura, aqui e em toda parte: quem
+                      // responde "a equipe já tocou esta?" é o histórico, não
+                      // quem monta. Aparece nesta tela porque quem escolhe o
+                      // repertório precisa ver quanta novidade está pedindo
+                      // para um domingo.
+                      Expanded(
+                        child: Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              song.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            if (song.isNew)
+                              const AppBadge(label: 'Nova', tone: AppTone.info),
+                            // Fonte aumentada: o tom desce com a etiqueta e
+                            // deixa a largura para o nome.
+                            if (largeText && hasKey) keyBadge,
+                          ],
                         ),
                       ),
-                      if (song.isNew) ...[
+                      // Como no detalhe da escala: violeta quando esta escala
+                      // mudou o tom da equipe. Pintar a linha de apoio inteira
+                      // de violeta fazia o hinário e o artista parecerem a
+                      // alteração.
+                      if (!largeText && hasKey) ...[
                         const SizedBox(width: AppSpacing.sm),
-                        const AppBadge(label: 'Nova', tone: AppTone.info),
+                        keyBadge,
                       ],
                     ],
                   ),
@@ -872,7 +899,7 @@ class _SetlistTile extends StatelessWidget {
                   if (details.isNotEmpty)
                     Text(
                       details,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
@@ -881,7 +908,7 @@ class _SetlistTile extends StatelessWidget {
                   if (song.note != null && song.note!.isNotEmpty)
                     Text(
                       song.note!,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
@@ -907,19 +934,6 @@ class _SetlistTile extends StatelessWidget {
                 ],
               ),
             ),
-            // O tom à direita, como no detalhe da escala: violeta quando esta
-            // escala mudou o tom da equipe. Pintar a linha de apoio inteira de
-            // violeta fazia o hinário e o artista parecerem a alteração.
-            if (hasKey) ...[
-              const SizedBox(width: AppSpacing.sm),
-              AppBadge(
-                label: song.key!,
-                tone: song.hasCustomKey ? AppTone.primary : AppTone.neutral,
-                semanticsLabel: song.hasCustomKey
-                    ? 'Tom desta escala: ${song.key}'
-                    : 'Tom: ${song.key}',
-              ),
-            ],
             IconButton(
               tooltip: 'Tirar do culto',
               icon: const Icon(AppIcons.x, size: 20),

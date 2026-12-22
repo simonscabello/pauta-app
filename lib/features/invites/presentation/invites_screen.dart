@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
@@ -261,11 +262,11 @@ class _MemberInviteRowState extends ConsumerState<_MemberInviteRow> {
       );
     }
 
-    return AppGroupRow(
+    return _InviteLine(
       leading: _avatar,
       title: widget.member.displayName,
       subtitle: 'Ainda sem convite',
-      trailing: TextButton(
+      actions: TextButton(
         style: AppButtonStyles.compactText,
         onPressed: _loading ? null : _generate,
         child: _loading
@@ -324,16 +325,18 @@ class _InviteRow extends ConsumerWidget {
     final expires = DateFormat('d/M', 'pt_BR').format(invite.expiresAt);
     final soon = _expiringSoon(invite);
 
-    return AppGroupRow(
+    return _InviteLine(
       icon: icon,
       leading: leading,
       title: title,
       subtitle: [
         if (title != invite.formattedCode) invite.formattedCode,
         soon ? 'vence em $expires' : 'vale até $expires',
-        if (invite.maxUses != null) _usesLabel(invite),
+        // O individual tem um uso só, e o usado sai da lista: dizer "ainda não
+        // usado" em toda linha só a esticava para três.
+        if ((invite.maxUses ?? 1) > 1) _usesLabel(invite),
       ].join(' · '),
-      trailing: Row(
+      actions: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           TextButton(
@@ -356,6 +359,52 @@ class _InviteRow extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A linha com as ações à direita; com a fonte do celular aumentada elas
+/// descem, porque ao lado delas o nome saía letra por letra.
+class _InviteLine extends StatelessWidget {
+  const _InviteLine({
+    this.icon,
+    this.leading,
+    required this.title,
+    required this.subtitle,
+    required this.actions,
+  });
+
+  final IconData? icon;
+  final Widget? leading;
+  final String title;
+  final String subtitle;
+  final Widget actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final below = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final row = AppGroupRow(
+      icon: icon,
+      leading: leading,
+      title: title,
+      subtitle: subtitle,
+      trailing: below ? null : actions,
+    );
+    if (!below) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        row,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.md,
+          ),
+          child: actions,
+        ),
+      ],
     );
   }
 }
@@ -417,9 +466,8 @@ class _GeneralInviteCard extends ConsumerWidget {
               vertical: AppSpacing.md,
             ),
             decoration: BoxDecoration(
-              color: scheme.surfaceContainerLow,
+              color: AppColors.disabledFill(scheme),
               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-              border: Border.all(color: scheme.outlineVariant),
             ),
             // Numa linha só, encolhendo se precisar: quebrado em dois
             // ("4H8GK-NJ929-QCYZ9-" / "Z9SYG") o código parecia terminar no
@@ -442,20 +490,24 @@ class _GeneralInviteCard extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Row(
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
             children: [
-              AppBadge(
-                icon: AppIcons.clock,
-                label: 'Vale até $expires',
-                tone: expiringSoon ? AppTone.warning : AppTone.neutral,
-                semanticsLabel: expiringSoon
-                    ? 'Atenção: este convite vence em $expires'
-                    : 'Vale até $expires',
+              // A data não pode sair com reticências: encolhe até caber.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: AppBadge(
+                  icon: AppIcons.clock,
+                  label: 'Vale até $expires',
+                  tone: expiringSoon ? AppTone.warning : AppTone.neutral,
+                  semanticsLabel: expiringSoon
+                      ? 'Atenção: este convite vence em $expires'
+                      : 'Vale até $expires',
+                ),
               ),
-              if (invite.maxUses != null) ...[
-                const SizedBox(width: AppSpacing.sm),
+              if (invite.maxUses != null)
                 AppBadge(label: capitalizeWeekday(_usesLabel(invite))),
-              ],
             ],
           ),
           const SizedBox(height: AppSpacing.lg),

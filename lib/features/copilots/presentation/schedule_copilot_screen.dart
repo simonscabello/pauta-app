@@ -22,7 +22,9 @@ import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/app_menu_item.dart';
+import '../../../shared/widgets/unavailable_badge.dart';
 import '../../events/data/agenda_provider.dart';
+import '../../events/domain/event_datetime.dart';
 import '../data/copilot_repository.dart';
 import '../domain/copilot_models.dart';
 
@@ -462,7 +464,7 @@ class _ScheduleCopilotScreenState extends ConsumerState<ScheduleCopilotScreen> {
             value: _includeDrafts,
             onChanged: (v) => setState(() => _includeDrafts = v),
             options: const [
-              AppChoice(value: false, label: 'Só os dias sem escala'),
+              AppChoice(value: false, label: 'Só dias sem escala'),
               AppChoice(value: true, label: 'Refazer rascunhos'),
             ],
           ),
@@ -556,13 +558,17 @@ class _ScheduleCopilotScreenState extends ConsumerState<ScheduleCopilotScreen> {
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
-            for (final warning in session.warnings)
+            // Um aviso com uma linha por dia: um bloco para cada vaga vazia
+            // empurrava a proposta para fora da tela.
+            if (session.warnings.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                padding: const EdgeInsets.only(bottom: AppSpacing.lg),
                 child: AppNotice(
                   tone: AppTone.warning,
                   icon: AppIcons.warning,
-                  message: warning,
+                  message: groupWarningsByDay(session.warnings)
+                      .map(capitalizeWeekday)
+                      .join('\n'),
                 ),
               ),
             if (_tab == _Tab.schedules)
@@ -812,7 +818,6 @@ class _DayCard extends StatelessWidget {
     final context0 = !day.generated;
 
     return AppCard(
-      surface: context0 ? CardSurface.sunken : CardSurface.plain,
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
         AppSpacing.md,
@@ -841,24 +846,26 @@ class _DayCard extends StatelessWidget {
                       style: theme.textTheme.bodySmall
                           ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
+                    // Embaixo, e não ao lado: "Publicada, fica como está"
+                    // espremia a data e os horários.
+                    if (context0) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      AppBadge(
+                        label: switch (day.state) {
+                          CopilotDayState.published =>
+                            'Publicada, fica como está',
+                          CopilotDayState.draft => 'Rascunho mantido',
+                          // Sem escala e fora da proposta: o dia da semana não
+                          // tem formação definida (o aviso no topo diz).
+                          CopilotDayState.empty => 'Fora da proposta',
+                        },
+                        tone: AppTone.neutral,
+                      ),
+                    ],
                   ],
                 ),
               ),
-              if (context0)
-                Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.sm),
-                  child: AppBadge(
-                    label: switch (day.state) {
-                      CopilotDayState.published => 'Publicada, fica como está',
-                      CopilotDayState.draft => 'Rascunho mantido',
-                      // Sem escala e fora da proposta: o dia da semana não
-                      // tem formação definida (o aviso no topo diz).
-                      CopilotDayState.empty => 'Fora da proposta',
-                    },
-                    tone: AppTone.neutral,
-                  ),
-                )
-              else
+              if (!context0)
                 IconButton(
                   tooltip: day.locked ? 'Destravar o dia' : 'Travar o dia',
                   onPressed: editable ? onToggleLock : null,
@@ -906,19 +913,32 @@ class _DayCard extends StatelessWidget {
                     ),
                   ),
                   Expanded(
-                    child: Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        for (final slot in position.slots)
-                          _SlotChip(
-                            slot: slot,
-                            onTap: day.generated && editable
-                                ? () => onSlot(position, slot)
-                                : null,
+                    child: context0
+                        // Dia que o copiloto não mexe: só os nomes. Em botão
+                        // desligado eles quase não se liam.
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Text(
+                              joinNames([
+                                for (final slot in position.slots)
+                                  slot.name ?? 'Vaga vazia',
+                              ]),
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          )
+                        : Wrap(
+                            spacing: AppSpacing.xs,
+                            runSpacing: AppSpacing.xs,
+                            children: [
+                              for (final slot in position.slots)
+                                _SlotChip(
+                                  slot: slot,
+                                  onTap: editable
+                                      ? () => onSlot(position, slot)
+                                      : null,
+                                ),
+                            ],
                           ),
-                      ],
-                    ),
                   ),
                 ],
               ),
@@ -1333,4 +1353,28 @@ class _SaveSheetState extends State<_SaveSheet> {
       ),
     );
   }
+}
+
+final _emptySlot = RegExp(r'^(.+?): (.+) sem ninguém( \(\d+ vagas\))?\.$');
+
+/// "domingo 10/01: Baixo sem ninguém." e "domingo 10/01: Bateria sem ninguém."
+/// viram "domingo 10/01: Baixo e Bateria sem ninguém.". A API manda uma frase
+/// por função, e um mês com três funções vagas enchia a tela. O que não tem
+/// esse formato passa como veio.
+List<String> groupWarningsByDay(List<String> warnings) {
+  final byDay = <String, List<String>>{};
+  for (final warning in warnings) {
+    final match = _emptySlot.firstMatch(warning);
+    if (match == null) {
+      byDay[warning] = const [];
+    } else {
+      byDay
+          .putIfAbsent(match[1]!, () => [])
+          .add('${match[2]}${match[3] ?? ''}');
+    }
+  }
+  return [
+    for (final MapEntry(key: day, value: positions) in byDay.entries)
+      positions.isEmpty ? day : '$day: ${joinNames(positions)} sem ninguém.',
+  ];
 }

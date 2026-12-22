@@ -9,6 +9,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../shared/widgets/app_avatar.dart';
+import '../../../shared/widgets/app_button_styles.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_choice_bar.dart';
 import '../../../shared/widgets/app_content_width.dart';
@@ -119,7 +120,9 @@ class _TeamUnavailabilityScreenState
       ),
       body: SafeArea(
         top: false,
-        child: AppContentWidth.wide(
+        // Leitura, e não a largura toda: num monitor cada dia do calendário
+        // virava uma faixa de 140 pixels.
+        child: AppContentWidth.reading(
           child: Column(
             children: [
               if (canManage)
@@ -371,6 +374,7 @@ class _MonthBodyState extends ConsumerState<_MonthBody> {
                         ),
                       ),
                       TextButton(
+                        style: AppButtonStyles.link,
                         onPressed: () {
                           if (today.year != month.year ||
                               today.month != month.month) {

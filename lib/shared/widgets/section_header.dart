@@ -58,6 +58,7 @@ class SectionHeader extends StatelessWidget {
                   child: Text(
                     title,
                     style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
                       color: AppColors.sectionLabel(theme.colorScheme),
                     ),
                   ),

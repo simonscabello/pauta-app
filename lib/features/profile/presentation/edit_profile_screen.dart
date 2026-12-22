@@ -243,7 +243,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen>
           loading: _saving,
           onPressed: _save,
         ),
-        const SizedBox(height: AppSpacing.xl),
+        const SizedBox(height: AppSpacing.xxl),
         // Rara e sem volta: fica no fim da edição dos próprios dados, e não
         // como linha do Perfil ao lado de "Sair da conta".
         Center(

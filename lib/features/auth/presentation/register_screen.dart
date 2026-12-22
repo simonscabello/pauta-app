@@ -148,6 +148,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       : (v) => field.didChange(v ?? false),
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
+                  // O texto tem cinco linhas: a caixa no meio delas parecia
+                  // solta.
+                  titleAlignment: ListTileTitleAlignment.top,
                   title: const Text(
                     'Autorizo o Pauta a tratar os meus dados sensíveis: estar '
                     'numa equipe de louvor revela a minha fé, e o motivo de '

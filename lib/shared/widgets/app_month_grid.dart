@@ -114,10 +114,11 @@ class AppMonthGrid extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Sete colunas de pelo menos 44px: abaixo disso, com a fonte do
-        // sistema aumentada, a grade rola na horizontal em vez de espremer o
-        // número do dia.
-        final width = math.max(constraints.maxWidth, 7 * 44.0);
+        // A coluna precisa caber o número do dia na fonte do aparelho; só
+        // abaixo disso a grade rola na horizontal. O mínimo era 44 fixo, e
+        // num celular de 360 o sábado saía cortado na borda do cartão.
+        final column = MediaQuery.textScalerOf(context).scale(24) + 5;
+        final width = math.max(constraints.maxWidth, 7 * column);
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: SizedBox(
@@ -223,7 +224,9 @@ class AppMonthGrid extends StatelessWidget {
       child: Opacity(
         opacity: state.enabled ? 1 : 0.4,
         child: Padding(
-          padding: const EdgeInsets.all(1),
+          // Dias vizinhos marcados precisam de papel entre eles: colados,
+          // viravam uma mancha só.
+          padding: const EdgeInsets.all(2.5),
           child: _TodayRing(
             visible: isToday && state.selected,
             color: scheme.onPrimary,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/date/report_period.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_elevation.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import 'app_date_range_picker.dart';
@@ -8,9 +10,10 @@ import 'app_date_range_picker.dart';
 /// A linha de filtros de um relatório: os menus à esquerda e a ordem à
 /// direita.
 ///
-/// Os menus são texto, e não barras de escolha: logo abaixo das abas de uma
-/// tela, duas barras iguais empilhadas pesam o mesmo, e o período parecia uma
-/// aba a mais. Quando não cabem lado a lado (320px, fonte aumentada), eles
+/// Os menus são botões baixos em relevo, e não barras de escolha: logo abaixo
+/// das abas de uma tela, duas barras iguais empilhadas pesam o mesmo, e o
+/// período parecia uma aba a mais. Como texto puro (até 12/2026) eles não
+/// pareciam tocáveis. Quando não cabem lado a lado (320px, fonte aumentada),
 /// quebram a linha em vez de cortar o texto.
 class ReportFilterBar extends StatelessWidget {
   const ReportFilterBar({super.key, required this.filters, this.trailing});
@@ -22,16 +25,16 @@ class ReportFilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenPadding - AppSpacing.sm,
-        AppSpacing.md,
-        AppSpacing.screenPadding - AppSpacing.sm,
+        AppSpacing.screenPadding,
         AppSpacing.sm,
+        AppSpacing.screenPadding,
+        AppSpacing.xs,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Wrap(spacing: AppSpacing.xs, children: filters),
+            child: Wrap(spacing: AppSpacing.sm, children: filters),
           ),
           if (trailing != null) trailing!,
         ],
@@ -92,7 +95,7 @@ class ReportPeriodMenu extends StatelessWidget {
           ),
         ),
       ],
-      child: _MenuLabel(icon: AppIcons.calendarDots, label: value.label),
+      child: _MenuLabel(label: value.label),
     );
   }
 }
@@ -147,7 +150,6 @@ class ReportWeekdayMenu extends StatelessWidget {
           ),
       ],
       child: _MenuLabel(
-        icon: AppIcons.repeat,
         label: weekdayFilterLabel(value),
       ),
     );
@@ -155,27 +157,45 @@ class ReportWeekdayMenu extends StatelessWidget {
 }
 
 class _MenuLabel extends StatelessWidget {
-  const _MenuLabel({required this.icon, required this.label});
+  const _MenuLabel({required this.label});
 
-  final IconData icon;
   final String label;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: AppSpacing.touchTarget),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(width: AppSpacing.xs),
-            Flexible(child: Text(label, style: theme.textTheme.titleSmall)),
-            const SizedBox(width: AppSpacing.xs),
-            const Icon(AppIcons.caretDown, size: 20),
-          ],
+    final scheme = theme.colorScheme;
+    // 40 de altura dentro de 48 de toque, como o botão compacto.
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Material(
+        color: AppColors.raised(scheme),
+        elevation: AppElevation.touchableElevation,
+        shadowColor: AppColors.raisedShadow(scheme),
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+          side: BorderSide(color: AppColors.raisedEdge(scheme)),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppSpacing.compactButtonHeight,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: Text(label, style: theme.textTheme.titleSmall)),
+                const SizedBox(width: AppSpacing.xs),
+                Icon(
+                  AppIcons.caretDown,
+                  size: 16,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

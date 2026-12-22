@@ -95,7 +95,7 @@ void main() {
     await _open(tester, const SongLyricsScreen(song: song, chordMode: true));
 
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
-    expect(top('E'), closeTo(top('[Intro]'), 3));
+    expect(top('E'), closeTo(top('Intro'), 3));
     expect(top('F#m'), lessThan(top('ti  ')));
   });
 
@@ -117,6 +117,34 @@ void main() {
     expect(first.left, greaterThan(word.left));
     expect(second.left, greaterThanOrEqualTo(first.right));
     expect(second.top, closeTo(first.top, 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('acorde largo não abre buraco na frase', (tester) async {
+    const song = Song(
+      id: '1',
+      title: 'Castelo Forte',
+      chords: '[Dm7]E a fé\n[Dm7]E [G]ti',
+    );
+    await _open(tester, const SongLyricsScreen(song: song, chordMode: true));
+
+    // Sem acorde na palavra seguinte, o acorde passa por cima dela: a letra
+    // continua junta.
+    final semAcorde = tester.getRect(find.text('E ').first);
+    expect(
+      tester.getRect(find.text('Dm7').first).right,
+      greaterThan(semAcorde.right),
+    );
+    expect(
+      tester.getRect(find.text('a ')).left,
+      closeTo(semAcorde.right, 0.5),
+    );
+
+    // Com acorde, a palavra anda até os dois não se encostarem.
+    final segundo = tester.getRect(find.text('Dm7').last);
+    final g = tester.getRect(find.text('G'));
+    expect(g.left, greaterThan(segundo.right));
+    expect(tester.getRect(find.text('ti')).left, closeTo(g.left, 0.5));
     expect(tester.takeException(), isNull);
   });
 

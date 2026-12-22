@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_typography.dart';
+import '../../../shared/widgets/section_header.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../team/data/team_repository.dart';
 import '../../whatsapp/data/whatsapp_repository.dart';
@@ -310,42 +310,42 @@ class _EverythingSheetState extends ConsumerState<_EverythingSheet> {
                       shrinkWrap: true,
                       children: [
                         for (final group in groups) ...[
-                          Padding(
+                          SectionHeader(
+                            title: group.title,
                             padding: const EdgeInsets.only(
                               top: AppSpacing.lg,
                               bottom: AppSpacing.sm,
                             ),
-                            child: Semantics(
-                              header: true,
-                              child: Text(
-                                group.title.toUpperCase(),
-                                style: AppTypography.eyebrow(context)
-                                    .copyWith(color: scheme.onSurfaceVariant),
-                              ),
-                            ),
                           ),
-                          GridView(
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                              // Quatro só com folga: num celular estreito a
-                              // coluna não comporta "Disponibilidade" inteira.
-                              crossAxisCount:
-                                  MediaQuery.sizeOf(context).width >= 440
-                                      ? 4
-                                      : 3,
-                              mainAxisSpacing: AppSpacing.xs,
-                              crossAxisSpacing: AppSpacing.xs,
-                              mainAxisExtent: _EverythingButton.height(context),
-                            ),
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            children: [
-                              for (final item in group.items)
-                                _EverythingButton(
-                                  item: item,
-                                  onTap: () => _open(item),
-                                ),
-                            ],
+                          // `Wrap`, e não grade de altura fixa: cada linha tem
+                          // a altura do que mostra, sem a linha em branco que
+                          // o nome curto deixava embaixo.
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              // Quantas colunas cabem com "Disponibilidade"
+                              // inteira, na fonte do aparelho.
+                              final columns = (constraints.maxWidth /
+                                      MediaQuery.textScalerOf(context)
+                                          .scale(104))
+                                  .floor()
+                                  .clamp(2, 4);
+                              final width =
+                                  (constraints.maxWidth / columns)
+                                      .floorToDouble();
+                              return Wrap(
+                                runSpacing: AppSpacing.sm,
+                                children: [
+                                  for (final item in group.items)
+                                    SizedBox(
+                                      width: width,
+                                      child: _EverythingButton(
+                                        item: item,
+                                        onTap: () => _open(item),
+                                      ),
+                                    ),
+                                ],
+                              );
+                            },
                           ),
                         ],
                       ],
@@ -364,15 +364,6 @@ class _EverythingButton extends StatelessWidget {
   final EverythingItem item;
   final VoidCallback onTap;
 
-  /// O ícone e duas linhas de nome, na escala de texto de quem lê: com a
-  /// proporção fixa, a fonte maior (12/2026) estourava o fundo do botão.
-  static double height(BuildContext context) {
-    final label = Theme.of(context).textTheme.labelMedium!;
-    final line =
-        MediaQuery.textScalerOf(context).scale(label.fontSize!) * label.height!;
-    return AppSpacing.xs * 3 + 48 + line * 2 + 1;
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -386,7 +377,10 @@ class _EverythingButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 2,
+            vertical: AppSpacing.xs,
+          ),
           child: Column(
             children: [
               Container(
@@ -404,8 +398,12 @@ class _EverythingButton extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                // Um corpo abaixo: "Disponibilidade" inteira numa coluna de
+                // três, sem encostar na vizinha.
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurface,
+                  letterSpacing: 0,
+                ),
               ),
             ],
           ),

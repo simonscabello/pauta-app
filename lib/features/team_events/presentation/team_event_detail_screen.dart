@@ -145,19 +145,18 @@ class _Corpo extends StatelessWidget {
         // O local numa linha do cabeçalho, como na escala, e não na faixa: um
         // endereço tem comprimento livre, e numa coluna de um terço da largura
         // saía cortado ("Salão principal da igreja, 2º a…").
-        AppDetailHeader(
-          title: event.title,
-          lines: [
-            if (event.hasLocation)
-              DetailMetaLine(
-                icon: AppIcons.mapPin,
-                text: event.location!,
-                maxLines: 2,
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.lg),
         AppFactList(
+          header: AppDetailHeader(
+            title: event.title,
+            lines: [
+              if (event.hasLocation)
+                DetailMetaLine(
+                  icon: AppIcons.mapPin,
+                  text: event.location!,
+                  maxLines: 2,
+                ),
+            ],
+          ),
           facts: [
             AppFact(
               icon: AppIcons.calendarBlank,

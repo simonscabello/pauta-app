@@ -415,8 +415,8 @@ class _SuggestSongSheetState extends ConsumerState<SuggestSongSheet> {
 
     final song = _song;
     return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
       surface: CardSurface.sunken,
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Row(
         children: [
           const Icon(AppIcons.musicNote),

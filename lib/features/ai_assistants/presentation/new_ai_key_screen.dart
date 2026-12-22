@@ -277,9 +277,10 @@ class _NewAiKeyScreenState extends ConsumerState<NewAiKeyScreen> {
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
                   ),
-                  tileColor: theme.colorScheme.surfaceContainerLow,
+                  tileColor: theme.colorScheme.surfaceContainerLowest,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                    side: BorderSide(color: theme.colorScheme.outlineVariant),
                   ),
                   title: const Text('Também criar escalas'),
                   subtitle: const Text(

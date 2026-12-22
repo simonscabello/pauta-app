@@ -38,7 +38,7 @@ class McpCodeBlock extends StatelessWidget {
           vertical: AppSpacing.md,
         ),
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerLow,
+          color: scheme.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           border: Border.all(color: scheme.outlineVariant),
         ),

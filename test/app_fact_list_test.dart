@@ -56,6 +56,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('rótulo longo com a fonte a 1,6x quebra e não estoura',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(320, 800),
+          textScaler: TextScaler.linear(1.6),
+        ),
+        child: _app(
+          const AppFactList(
+            facts: [
+              AppFact(
+                icon: AppIcons.musicNotes,
+                label: 'Tom nesta escala',
+                value: 'C#m7',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.text('C#m7')).width, greaterThan(40));
+  });
+
   Future<void> funcoes(WidgetTester tester, double largura) async {
     tester.view.physicalSize = Size(largura, 800);
     tester.view.devicePixelRatio = 1;

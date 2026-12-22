@@ -13,6 +13,7 @@ import '../../../shared/widgets/app_submit_button.dart';
 import '../../../shared/widgets/form_scaffold.dart';
 import '../application/auth_controller.dart';
 import '../data/auth_repository.dart';
+import 'auth_form_parts.dart';
 import 'forgot_password_sheet.dart';
 
 /// "Esqueci minha senha", em duas etapas na mesma tela: o e-mail, e depois o
@@ -279,6 +280,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   /// Sem acesso ao e-mail, ou ele não chega: o recado para quem lidera.
   Widget _askLeaderButton() {
     return TextButton(
+      style: authLinkStyle,
       onPressed: _loading
           ? null
           : () => showForgotPasswordSheet(

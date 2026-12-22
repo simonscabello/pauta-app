@@ -7,6 +7,21 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 0.72.0 — 22/12/2026
+
+### Melhorias
+- O visual ficou mais leve em todas as telas: títulos de bloco em negrito,
+  avisos mais claros e cartões brancos no lugar dos blocos azuis e bege.
+- No Início, o selo lima aparece só no que pede uma resposta sua.
+- Em Montar o mês, as funções sem ninguém aparecem num aviso só, com uma
+  linha por dia.
+- Na cifra, os acordes não abrem mais espaços entre as palavras, e "Refrão"
+  e as outras partes da música aparecem em negrito, sem colchetes.
+
+### Correções
+- Com a fonte do celular aumentada, o calendário não corta mais o sábado e
+  os nomes dos atalhos e botões não quebram no meio da palavra.
+
 ## 0.71.0 — 20/12/2026
 
 ### Correções

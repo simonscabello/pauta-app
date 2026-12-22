@@ -474,8 +474,9 @@ class _PersonFacts extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          color: scheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          border: Border.all(color: scheme.outlineVariant),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -562,9 +563,10 @@ class _LeaveField extends StatelessWidget {
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
           ),
-          tileColor: scheme.surfaceContainerLow,
+          tileColor: scheme.surfaceContainerLowest,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+            side: BorderSide(color: scheme.outlineVariant),
           ),
           title: const Text('Em afastamento'),
           value: onLeave,
@@ -741,8 +743,9 @@ class _RoleField extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
-              color: scheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              color: scheme.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+              border: Border.all(color: scheme.outlineVariant),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -896,11 +899,21 @@ class _PositionTile extends StatelessWidget {
     final scheme = theme.colorScheme;
     final foreground =
         selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
+    final name = Text(
+      position.name,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.labelLarge?.copyWith(
+        color: foreground,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+      ),
+    );
 
     return Opacity(
       opacity: enabled ? 1 : 0.5,
       child: Material(
-        color: selected ? scheme.primaryContainer : scheme.surfaceContainerLow,
+        color:
+            selected ? scheme.primaryContainer : scheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         child: InkWell(
           onTap: enabled ? onTap : null,
@@ -932,16 +945,15 @@ class _PositionTile extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                  child: Text(
-                    position.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: foreground,
-                      fontWeight:
-                          selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
-                  ),
+                  // Uma palavra só encolhe com a fonte aumentada, em vez de
+                  // virar "Vocal/ista".
+                  child: position.name.contains(' ')
+                      ? name
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: name,
+                        ),
                 ),
                 if (selected)
                   Icon(
