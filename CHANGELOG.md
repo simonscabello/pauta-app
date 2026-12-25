@@ -7,6 +7,14 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 1.0.0 — 25/12/2026
+
+A versão que vai para a Google Play. As funções são as mesmas da 0.72.0.
+
+### Correções
+- A página de exclusão de conta mostra o endereço atual do Pauta no
+  navegador, `app.pautalouvor.com.br`.
+
 ## 0.72.0 — 22/12/2026
 
 ### Melhorias
