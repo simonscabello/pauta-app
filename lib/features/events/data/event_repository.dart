@@ -444,12 +444,24 @@ class EventRepository {
   /// vez. Item a item deixaria a escala pela metade se a rede caísse no meio.
   Future<Event> replaceSongs(
     String eventId,
-    List<EventSong> songs,
-  ) async {
+    List<EventSong> songs, {
+    /// Oração, avisos e pregação. Nulo não mexe nos que a escala tem.
+    List<EventServiceItem>? items,
+  }) async {
     return _guard(() async {
       final response = await _dio.put<Map<String, dynamic>>(
         '/events/$eventId/songs',
         data: {
+          if (items != null)
+            'items': [
+              for (final item in items)
+                {
+                  'serviceId': item.serviceId,
+                  'afterSongs': item.afterSongs,
+                  'label': item.label,
+                  if (item.note != null) 'note': item.note,
+                },
+            ],
           'songs': songs
               .map(
                 (song) => {

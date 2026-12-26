@@ -35,6 +35,7 @@ import '../../songs/presentation/song_section_marker.dart';
 import '../../songs/presentation/song_theme_picker.dart';
 import '../../suggestions/presentation/event_suggestions_band.dart';
 import '../../team/data/team_repository.dart';
+import 'service_item_sheet.dart';
 import '../data/agenda_provider.dart';
 import '../data/event_repository.dart';
 import '../domain/event_models.dart';
@@ -96,8 +97,9 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
           ?.canManage ??
       false;
 
-  /// serviceId -> músicas daquele culto, na ordem.
-  final Map<String, List<EventSong>> _porCulto = {};
+  /// serviceId -> o que acontece naquele culto, na ordem: músicas e, entre
+  /// elas, oração, avisos e pregação.
+  final Map<String, List<ServiceEntry>> _porCulto = {};
   List<EventService> _cultos = const [];
 
   bool _populated = false;
@@ -120,7 +122,7 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
     _populated = true;
     _cultos = event.displayServices;
     for (final grupo in event.songsByService) {
-      _porCulto[grupo.service.id] = [...grupo.songs];
+      _porCulto[grupo.service.id] = event.orderOf(grupo.service, grupo.songs);
     }
     _salvo = _assinatura();
   }
@@ -128,18 +130,26 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
   /// Tudo o que salvar mandaria: a ordem, a música e os ajustes de cada linha.
   String _assinatura() => [
         for (final culto in _cultos)
-          for (final s in _lista(culto.id))
-            '${culto.id}|${s.songId}|${s.keyOverride}|${s.note}|'
-                '${s.moment}|${s.momentLabel}|${s.momentId}',
+          for (final entry in _lista(culto.id))
+            switch (entry) {
+              EventSong() => '${culto.id}|${entry.songId}|'
+                  '${entry.keyOverride}|${entry.note}|${entry.moment}|'
+                  '${entry.momentLabel}|${entry.momentId}',
+              EventServiceItem() =>
+                '${culto.id}|item|${entry.label}|${entry.note}',
+            },
       ].join('\n');
 
   bool _alterado() => _populated && _assinatura() != _salvo;
 
-  List<EventSong> _lista(String serviceId) =>
+  List<ServiceEntry> _lista(String serviceId) =>
       _porCulto.putIfAbsent(serviceId, () => []);
 
-  int get _total =>
-      _porCulto.values.fold(0, (soma, musicas) => soma + musicas.length);
+  List<EventSong> _musicas(String serviceId) =>
+      _lista(serviceId).whereType<EventSong>().toList();
+
+  int get _total => _porCulto.values
+      .fold(0, (soma, ordem) => soma + ordem.whereType<EventSong>().length);
 
   Future<void> _save() async {
     if (DateTime.now().difference(_abertaEm) < kArrivalTapShield) return;
@@ -152,11 +162,14 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
       // Na ordem dos cultos: o servidor normaliza a posição dentro de cada um,
       // então o que precisa chegar certo é a sequência de cada lista.
       final todas = [
-        for (final culto in _cultos) ..._lista(culto.id),
+        for (final culto in _cultos) ..._musicas(culto.id),
       ];
       final updated = await ref.read(eventRepositoryProvider).replaceSongs(
             widget.eventId,
             todas,
+            items: [
+              for (final culto in _cultos) ...serviceItemsOf(_lista(culto.id)),
+            ],
           );
 
       ref.invalidate(eventProvider(widget.eventId));
@@ -200,7 +213,7 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
         // Já escaladas **neste culto** não aparecem: repetir a mesma música no
         // mesmo culto é erro e o servidor recusaria. No outro culto ela
         // continua disponível, que é o caso comum de manhã e noite.
-        jaEscolhidas: _lista(culto.id).map((s) => s.songId).toSet(),
+        jaEscolhidas: _musicas(culto.id).map((s) => s.songId).toSet(),
         mostrarTodosOsCultos: _cultos.length > 1,
         moments: _momentos,
         podeCadastrar: _lidera,
@@ -237,7 +250,7 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
       service: culto,
     );
     if (songs == null || songs.isEmpty || !mounted) return;
-    final ja = _lista(culto.id).map((s) => s.songId).toSet();
+    final ja = _musicas(culto.id).map((s) => s.songId).toSet();
     final novas = songs.where((s) => !ja.contains(s.song.id)).toList();
     setState(() {
       for (final item in novas) {
@@ -306,7 +319,7 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
   EventService? _fonteDeCopia(EventService culto) {
     if (_lista(culto.id).isNotEmpty) return null;
     for (final outro in _cultos) {
-      if (outro.id != culto.id && _lista(outro.id).isNotEmpty) return outro;
+      if (outro.id != culto.id && _musicas(outro.id).isNotEmpty) return outro;
     }
     return null;
   }
@@ -315,13 +328,17 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
   /// oferecia "Escolher músicas" — tudo escolhido de novo, e tom e momento
   /// acertados de novo, música por música. A cópia leva a ordem, o momento e
   /// o tom desta escala; o recado fica, porque costuma ser do culto
-  /// ("intro só no violão" de manhã não vale para a banda da noite).
+  /// ("intro só no violão" de manhã não vale para a banda da noite). Oração e
+  /// avisos vão junto, também sem o detalhe.
   void _copiar({required EventService de, required EventService para}) {
-    final origem = _lista(de.id);
+    final origem = _musicas(de.id);
     setState(() {
       _lista(para.id).addAll([
-        for (final s in origem)
-          EventSong(
+        for (final s in _lista(de.id))
+          if (s is EventServiceItem)
+            EventServiceItem(serviceId: para.id, label: s.label)
+          else if (s is EventSong)
+            EventSong(
             songId: s.songId,
             serviceId: para.id,
             title: s.title,
@@ -380,8 +397,28 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
         spotifyUrl: song.spotifyUrl,
       );
 
-  Future<void> _editItem(String serviceId, int index) async {
-    final song = _lista(serviceId)[index];
+  Future<void> _addServiceItem(EventService culto) async {
+    final item = await showServiceItemSheet(context, serviceId: culto.id);
+    if (item != null && mounted) setState(() => _lista(culto.id).add(item));
+  }
+
+  Future<void> _editEntry(String serviceId, int index) async {
+    switch (_lista(serviceId)[index]) {
+      case final EventSong song:
+        await _editSong(serviceId, index, song);
+      case final EventServiceItem item:
+        final novo = await showServiceItemSheet(
+          context,
+          serviceId: serviceId,
+          item: item,
+        );
+        if (novo != null && mounted) {
+          setState(() => _lista(serviceId)[index] = novo);
+        }
+    }
+  }
+
+  Future<void> _editSong(String serviceId, int index, EventSong song) async {
     // O que o histórico já sabe dos momentos desta música: ajuda a escolher,
     // e não escolhe.
     final historico = ref
@@ -534,7 +571,7 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
                       canManage: _lidera,
                       servicesWithSong: (songId) => {
                         for (final culto in _cultos)
-                          if (_lista(culto.id).any((s) => s.songId == songId))
+                          if (_musicas(culto.id).any((s) => s.songId == songId))
                             culto.id,
                       },
                       onAddToService: _adicionarSugerida,
@@ -586,16 +623,17 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
                             _ServiceSetlist(
                               culto: culto,
                               timezone: timezone,
-                              songs: _lista(culto.id),
+                              order: _lista(culto.id),
                               saving: _saving,
                               copyFrom: _fonteDeCopia(culto),
                               onCopy: (fonte) =>
                                   _copiar(de: fonte, para: culto),
                               onAdd: () => _addSongs(culto),
+                              onAddItem: () => _addServiceItem(culto),
                               onSuggestAi: suggestWithAi
                                   ? () => _suggestWithAi(culto)
                                   : null,
-                              onEdit: (index) => _editItem(culto.id, index),
+                              onEdit: (index) => _editEntry(culto.id, index),
                               onRemove: (index) => setState(
                                 () => _lista(culto.id).removeAt(index),
                               ),
@@ -632,9 +670,10 @@ class _ServiceSetlist extends StatelessWidget {
   const _ServiceSetlist({
     required this.culto,
     required this.timezone,
-    required this.songs,
+    required this.order,
     required this.saving,
     required this.onAdd,
+    required this.onAddItem,
     required this.onEdit,
     required this.onRemove,
     required this.onReorder,
@@ -645,13 +684,16 @@ class _ServiceSetlist extends StatelessWidget {
 
   final EventService culto;
   final String timezone;
-  final List<EventSong> songs;
+  final List<ServiceEntry> order;
   final bool saving;
 
   /// O outro culto de onde dá para copiar, quando este está vazio.
   final EventService? copyFrom;
   final ValueChanged<EventService>? onCopy;
   final VoidCallback onAdd;
+
+  /// Oração, avisos, pregação.
+  final VoidCallback onAddItem;
 
   /// Copiloto de Repertório. Nulo quando a equipe não tem o recurso.
   final VoidCallback? onSuggestAi;
@@ -681,7 +723,7 @@ class _ServiceSetlist extends StatelessWidget {
               ),
             ),
           ),
-          if (songs.isEmpty)
+          if (order.isEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
@@ -702,7 +744,7 @@ class _ServiceSetlist extends StatelessWidget {
               // painel que rola por dentro.
               physics: const NeverScrollableScrollPhysics(),
               buildDefaultDragHandles: false,
-              itemCount: songs.length,
+              itemCount: order.length,
               // `onReorderItem` e não `onReorder`: ele já entrega o índice
               // de destino corrigido para o item removido, e compensar à mão
               // aqui erraria por um ao arrastar para baixo.
@@ -717,8 +759,13 @@ class _ServiceSetlist extends StatelessWidget {
               ),
               itemBuilder: (context, index) => Column(
                 // A chave precisa distinguir a linha, e não só a música: a
-                // mesma canção pode estar nos dois cultos.
-                key: ValueKey('${culto.id}:${songs[index].songId}'),
+                // mesma canção pode estar nos dois cultos, e o culto pode ter
+                // duas orações.
+                key: switch (order[index]) {
+                  final EventSong song =>
+                    ValueKey('${culto.id}:${song.songId}'),
+                  final EventServiceItem item => ObjectKey(item),
+                },
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (index > 0)
@@ -728,13 +775,25 @@ class _ServiceSetlist extends StatelessWidget {
                       endIndent: AppSpacing.lg,
                       color: scheme.outlineVariant,
                     ),
-                  _SetlistTile(
-                    song: songs[index],
-                    position: index + 1,
-                    index: index,
-                    onEdit: () => onEdit(index),
-                    onRemove: () => onRemove(index),
-                  ),
+                  switch (order[index]) {
+                    final EventSong song => _SetlistTile(
+                        song: song,
+                        // O número conta músicas: "a 3ª da noite".
+                        position: order
+                            .take(index + 1)
+                            .whereType<EventSong>()
+                            .length,
+                        index: index,
+                        onEdit: () => onEdit(index),
+                        onRemove: () => onRemove(index),
+                      ),
+                    final EventServiceItem item => _ServiceItemTile(
+                        item: item,
+                        index: index,
+                        onEdit: () => onEdit(index),
+                        onRemove: () => onRemove(index),
+                      ),
+                  },
                 ],
               ),
             ),
@@ -759,8 +818,14 @@ class _ServiceSetlist extends StatelessWidget {
                   // no cabeçalho logo acima.
                   label: const Text('Adicionar'),
                 ),
+                TextButton.icon(
+                  style: AppButtonStyles.compactText,
+                  onPressed: saving ? null : onAddItem,
+                  icon: const Icon(AppIcons.listPlus, size: 18),
+                  label: const Text('Oração, avisos…'),
+                ),
                 if (copyFrom case final fonte?
-                    when songs.isEmpty && onCopy != null)
+                    when order.isEmpty && onCopy != null)
                   TextButton.icon(
                     style: AppButtonStyles.compactText,
                     onPressed: saving ? null : () => onCopy!(fonte),
@@ -924,7 +989,8 @@ class _SetlistTile extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(
-                        faltam.map((f) => '+ $f').join('  ·  '),
+                        // Espaço que não quebra: o "+" não fica sozinho na linha.
+                        faltam.map((f) => '+\u00A0$f').join('  ·  '),
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: scheme.primary,
                           fontWeight: FontWeight.w600,
@@ -950,6 +1016,79 @@ class _SetlistTile extends StatelessWidget {
                   AppIcons.dotsSix,
                   color: scheme.onSurfaceVariant,
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Oração, avisos ou pregação na lista: sem número, porque o número conta
+/// músicas.
+class _ServiceItemTile extends StatelessWidget {
+  const _ServiceItemTile({
+    required this.item,
+    required this.index,
+    required this.onEdit,
+    required this.onRemove,
+  });
+
+  final EventServiceItem item;
+  final int index;
+  final VoidCallback onEdit;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return InkWell(
+      onTap: onEdit,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.xs,
+          AppSpacing.xs,
+          AppSpacing.xs,
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: MediaQuery.textScalerOf(context).scale(22) + AppSpacing.sm,
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.label,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (item.note case final note?)
+                    Text(
+                      note,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Tirar ${item.label} do culto',
+              icon: const Icon(AppIcons.x, size: 20),
+              onPressed: onRemove,
+            ),
+            ReorderableDragStartListener(
+              index: index,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                child: Icon(AppIcons.dotsSix, color: scheme.onSurfaceVariant),
               ),
             ),
           ],

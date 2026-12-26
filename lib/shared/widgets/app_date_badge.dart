@@ -84,48 +84,55 @@ class AppDateBadge extends StatelessWidget {
       // mesma coluna. Sem ela, "3" e "27" empurrariam o texto para lugares
       // diferentes e a lista perderia o prumo.
       width: 54,
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            weekday,
-            maxLines: 1,
-            overflow: TextOverflow.clip,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.6,
-            ),
-          ),
-          Text(
-            day,
-            maxLines: 1,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              color: dayColor,
-              fontWeight: tone == DateBadgeTone.muted
-                  ? FontWeight.w600
-                  : FontWeight.w700,
-              fontFeatures: AppTypography.tabular,
-              height: 1.1,
-            ),
-          ),
-          if (month case final m?)
+      // Com a fonte do celular no máximo, o "27" era cortado e virava "2".
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
             Text(
-              m,
+              weekday,
               maxLines: 1,
               overflow: TextOverflow.clip,
-              style: theme.textTheme.labelSmall?.copyWith(
+              style: theme.textTheme.labelMedium?.copyWith(
                 color: foreground,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.6,
               ),
             ),
-        ],
+            Text(
+              day,
+              maxLines: 1,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                color: dayColor,
+                fontWeight: tone == DateBadgeTone.muted
+                    ? FontWeight.w600
+                    : FontWeight.w700,
+                fontFeatures: AppTypography.tabular,
+                height: 1.1,
+              ),
+            ),
+            if (month case final m?)
+              Text(
+                m,
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: foreground,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                ),
+              ),
+          ],
+        ),
       ),
     );
 

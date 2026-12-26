@@ -264,7 +264,6 @@ void main() {
     expect(resumo.myNext?.id, oito.id);
     expect(resumo.mySameDay.map((e) => e.event.id), [dezoito.id]);
     expect(resumo.mySameDay.single.roles, ['Violão']);
-    // "E depois" é o próximo dia, e não a das 18h do mesmo domingo.
-    expect(resumo.myFollowing?.id, 'proxima');
+    expect(resumo.myUpcoming.last.id, 'proxima');
   });
 }

@@ -1828,12 +1828,14 @@ class _SongsSection extends StatelessWidget {
         event.timezone.isEmpty ? 'America/Sao_Paulo' : event.timezone;
     final grupos = event.songsByService;
     final diaDoCulto = eventLocalTime(event.startsAt, timezone);
+    final comOrdem = event.serviceItems.isNotEmpty;
+    final vazia = event.songs.isEmpty && !comOrdem;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(
-          title: 'Músicas',
+          title: comOrdem ? 'Ordem do culto' : 'Músicas',
           // No modo "na hora" a linha de apoio impede a lista de ser lida
           // como escala pela metade. Vazia, quem diz isso é o quadro abaixo.
           subtitle: event.isRepertoireOnTheFly && event.songs.isNotEmpty
@@ -1843,23 +1845,23 @@ class _SongsSection extends StatelessWidget {
           // Com músicas, "Editar" no cabeçalho. Sem nenhuma, a ação mora no
           // vazio logo abaixo — menos no modo "na hora" para quem lidera, em
           // que anotar uma música continua possível mas não é convidado.
-          trailing: canEdit && (event.songs.isNotEmpty || event.isRepertoireOnTheFly)
+          trailing: canEdit && (!vazia || event.isRepertoireOnTheFly)
               ? TextButton.icon(
                   onPressed: () => context.push(
                     '/agenda/${event.id}/repertorio',
                     extra: event,
                   ),
                   icon: Icon(
-                    event.songs.isEmpty ? AppIcons.plus : AppIcons.pencilSimple,
+                    vazia ? AppIcons.plus : AppIcons.pencilSimple,
                     size: 18,
                   ),
-                  label: Text(event.songs.isEmpty ? 'Anotar' : 'Editar'),
+                  label: Text(vazia ? 'Anotar' : 'Editar'),
                 )
               : null,
         ),
         // Escala inteira sem música: um aviso só. Repetir "sem músicas" em cada
         // culto diria a mesma coisa duas vezes e ocuparia o dobro da tela.
-        if (event.songs.isEmpty)
+        if (vazia)
           _EmptySection(
             message: switch ((event.isRepertoireOnTheFly, canEdit)) {
               // Nada de "ainda": o "ainda" promete uma lista que não vem.
@@ -1918,6 +1920,7 @@ class _SongsSection extends StatelessWidget {
                     eventId: event.id,
                     service: grupos[i].service,
                     songs: grupos[i].songs,
+                    order: event.orderOf(grupos[i].service, grupos[i].songs),
                     timezone: timezone,
                     onTheFly: event.isRepertoireOnTheFly,
                   ),
@@ -1970,6 +1973,7 @@ class _ServiceSongsSection extends StatelessWidget {
     required this.eventId,
     required this.service,
     required this.songs,
+    required this.order,
     required this.timezone,
     required this.onTheFly,
   });
@@ -1978,6 +1982,9 @@ class _ServiceSongsSection extends StatelessWidget {
   final String eventId;
   final EventService service;
   final List<EventSong> songs;
+
+  /// [songs] com a oração, os avisos e a pregação nos lugares deles.
+  final List<ServiceEntry> order;
   final String timezone;
 
   /// O repertório desta escala sai no culto. Muda o que o culto sem música
@@ -2015,16 +2022,18 @@ class _ServiceSongsSection extends StatelessWidget {
                 color: scheme.onSurfaceVariant,
               ),
             ),
-          )
-        else
-          for (var i = 0; i < songs.length; i++)
-            _SongRow(
-              teamId: teamId,
-              eventId: eventId,
-              song: songs[i],
-              position: i + 1,
-              serviceSongs: songs,
-            ),
+          ),
+        for (final entry in order)
+          switch (entry) {
+            EventSong() => _SongRow(
+                teamId: teamId,
+                eventId: eventId,
+                song: entry,
+                position: songs.indexOf(entry) + 1,
+                serviceSongs: songs,
+              ),
+            EventServiceItem() => _ServiceItemRow(item: entry),
+          },
         // Modo culto: o leitor com a cifra, da primeira música em diante.
         if (songs.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.sm),
@@ -2088,6 +2097,45 @@ class _ServiceSongsSection extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Oração, avisos ou pregação entre as músicas. Sem número (ele conta músicas)
+/// e no cinza de apoio: a lista continua sendo lida pelas músicas.
+class _ServiceItemRow extends StatelessWidget {
+  const _ServiceItemRow({required this.item});
+
+  final EventServiceItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+
+    return Padding(
+      padding: EdgeInsets.only(
+        // Alinhado ao título das músicas: a coluna do número mais o vão do
+        // `ListTile`, que encolhe com a densidade no navegador do computador.
+        left: MediaQuery.textScalerOf(context).scale(24) +
+            AppSpacing.md +
+            theme.visualDensity.horizontal * 2,
+        top: AppSpacing.sm,
+        bottom: AppSpacing.sm,
+      ),
+      child: Text.rich(
+        TextSpan(
+          text: item.label,
+          style: theme.textTheme.titleSmall?.copyWith(color: color),
+          children: [
+            if (item.note case final note?)
+              TextSpan(
+                text: '  $note',
+                style: theme.textTheme.bodySmall?.copyWith(color: color),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

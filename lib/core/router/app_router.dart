@@ -37,6 +37,8 @@ import '../../features/invites/presentation/join_team_screen.dart';
 import '../../features/team_events/presentation/team_event_detail_screen.dart';
 import '../../features/team_events/presentation/team_event_form_screen.dart';
 import '../../features/unavailability/presentation/my_unavailability_screen.dart';
+import '../../features/notifications/presentation/notification_choices_screen.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/profile/presentation/calendar_feed_screen.dart';
 import '../../features/profile/presentation/delete_account_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
@@ -308,6 +310,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           // da lista porque é a rota mais rasa da casca — nenhuma outra a
           // prefixa, então a ordem aqui é só a da leitura.
           GoRoute(path: '/inicio', builder: (_, __) => const HomeScreen()),
+          GoRoute(
+            path: '/inicio/notificacoes',
+            builder: (_, __) => const NotificationsScreen(),
+          ),
           // Destino do aviso de parabéns e do atalho "Elogios" do Início.
           GoRoute(
             path: '/inicio/elogios',
@@ -662,6 +668,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'ajuda',
                 builder: (_, __) => const HelpScreen(),
+              ),
+              GoRoute(
+                path: 'avisos',
+                builder: (_, __) => const NotificationChoicesScreen(),
               ),
               GoRoute(
                 path: 'whatsapp',

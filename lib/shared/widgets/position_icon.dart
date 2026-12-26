@@ -40,16 +40,19 @@ class PositionIcon extends StatelessWidget {
 
 /// A função da pessoa, num selo lima: o que é seu (a Início e a escala).
 class PositionChip extends StatelessWidget {
-  const PositionChip({super.key, required this.name});
+  const PositionChip({super.key, required this.name, this.compact = false});
 
   final String name;
+
+  /// Com menos folga: na manchete da Home, três selos cabem numa linha.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs + 2,
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? AppSpacing.sm : AppSpacing.md,
+        vertical: compact ? AppSpacing.xs : AppSpacing.xs + 2,
       ),
       decoration: BoxDecoration(
         color: AppColors.brandLime,
@@ -59,7 +62,7 @@ class PositionChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           PositionIcon(name, size: 14, color: AppColors.brandInk),
-          const SizedBox(width: AppSpacing.sm),
+          SizedBox(width: compact ? AppSpacing.xs : AppSpacing.sm),
           Flexible(
             child: Text(
               name,

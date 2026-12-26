@@ -170,6 +170,9 @@ const helpFaq = <FaqEntry>[
         'começar. A equipe '
         'vê quem confirmou e quem teve um imprevisto. Quem não respondeu recebe '
         'um lembrete dois dias antes.\n\n'
+        'No Android e no Chrome do computador, o aviso da escala e o lembrete '
+        'trazem o botão **Confirmo**: dá para responder sem abrir o Pauta. '
+        'No iPhone, toque no aviso para abrir a escala e confirme nela.\n\n'
         'O ensaio faz parte da escala: quem confirma o culto já está '
         'confirmado no ensaio.\n\n'
         'Sem internet, a resposta fica no aparelho. '
@@ -223,14 +226,26 @@ const helpFaq = <FaqEntry>[
   ),
   FaqEntry(
     question: 'Não estou recebendo notificações. O que faço?',
-    answer: 'Os avisos chegam pelo aplicativo do Pauta para Android. A versão '
-        'web não recebe notificações.\n\n'
-        'No celular, abra o **Perfil** e confira se **Avisos no celular** está '
-        'ligado. Se aparecer "Bloqueado nos ajustes do Android", libere as '
-        'notificações do Pauta nos ajustes do celular.\n\n'
+    answer: 'Abra o **Perfil** e confira se **Avisos no celular** (ou **Avisos '
+        'neste navegador**) está ligado. Se aparecer "Bloqueado", libere as '
+        'notificações do Pauta nos ajustes do celular ou do navegador. No '
+        'iPhone, os avisos só chegam com o Pauta na tela de início.\n\n'
+        'Se falta só um tipo de aviso, veja em **Perfil › Escolher avisos** se '
+        'ele está desligado.\n\n'
+        'O que já foi avisado fica no sino do **Início**, por 30 dias, mesmo '
+        'com os avisos desligados.\n\n'
         'Se ainda assim nada chegar, saia da conta e entre de novo: isso '
         'registra o seu celular outra vez. Lembre que só as escalas já '
         'publicadas pelos líderes geram aviso.',
+  ),
+  FaqEntry(
+    question: 'Como escolho quais avisos recebo?',
+    answer: 'Em **Perfil › Escolher avisos**, desligue os tipos que você não '
+        'quer: lembretes, músicas, eventos da equipe e outros. A escolha vale '
+        'para todos os seus aparelhos e equipes. Escala publicada, mudada ou '
+        'cancelada sempre avisa.\n\n'
+        'O que você desligar não toca, mas continua na lista do sino, no '
+        '**Início**.',
   ),
   FaqEntry(
     question: 'Como recebo os avisos pelo WhatsApp?',
@@ -270,7 +285,7 @@ const helpFaq = <FaqEntry>[
         '**Foto**: toque na sua foto, no alto da tela.\n'
         '**Alterar senha**: você vai precisar da senha atual.\n'
         '**Aparência**: Claro, Escuro ou Sistema (igual ao do aparelho).\n'
-        '**Avisos no celular**: só no aplicativo para Android.\n\n'
+        '**Avisos no celular** e **Escolher avisos**: se tocam, e quais.\n\n'
         'As funções que você exerce e o telefone da equipe são cadastrados '
         'pelos líderes.',
   ),
@@ -393,6 +408,14 @@ const leaderHelpFaq = <FaqEntry>[
         '**Sugeridos** e o Copiloto de Escalas; os textos não saem do Pauta. '
         'A média e as notas de cada pessoa ficam na ficha dela, em '
         '**Integrantes**.',
+  ),
+  FaqEntry(
+    question: 'Como ponho oração, avisos e pregação na escala?',
+    answer: 'Nas músicas da escala, toque em **Oração, avisos…** no culto, '
+        'escolha um nome ou escreva outro e, se quiser, um detalhe, como quem '
+        'vai pregar. Depois arraste para o lugar entre as músicas.\n\n'
+        'É opcional. A ordem aparece na escala da equipe e no texto de '
+        '**Compartilhar escala**.',
   ),
   FaqEntry(
     question: 'Como uso as mesmas músicas de manhã e à noite?',

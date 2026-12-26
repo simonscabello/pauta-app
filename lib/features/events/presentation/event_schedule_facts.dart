@@ -1,5 +1,3 @@
-import 'package:flutter/widgets.dart';
-
 import '../domain/event_datetime.dart';
 import '../domain/event_models.dart';
 
@@ -104,22 +102,4 @@ class ScheduleFacts {
         event.displayServices.any((service) => service.songCount != null);
     return sabe ? 'Repertório definido' : null;
   }
-}
-
-/// A data da manchete, quebrada onde a leitura pede.
-///
-/// **A quebra é forçada depois da vírgula** — "Quinta-feira," numa linha e "10
-/// de setembro" na outra. Deixada ao acaso, a linha estourava em lugares
-/// diferentes a cada data ("Quinta-feira, 10 de / setembro" numa semana,
-/// "Domingo, 13 de setembro" inteiro na outra), e a manchete mudava de forma
-/// sem que nada tivesse mudado.
-///
-/// **Menos com a fonte do sistema aumentada.** Ali "Quinta-feira," já não cabe
-/// sozinho numa linha: forçar a quebra gasta duas linhas com o dia da semana e
-/// empurra "10 de setembro" para fora do limite — a data aparecia cortada como
-/// "10 de set…", e a data é o que identifica a escala. Acima de ~1,25x o texto
-/// se arruma melhor sozinho.
-String heroDateText(BuildContext context, String date) {
-  final apertado = MediaQuery.textScalerOf(context).scale(32) > 40;
-  return apertado ? date : date.replaceFirst(', ', ',\n');
 }

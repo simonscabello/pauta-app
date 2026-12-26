@@ -43,12 +43,79 @@ class AssignmentMember {
 /// Quem conduz a ministração do louvor nesta escala.
 ///
 /// Um por escala, não por função: é quem lê os versículos, fala antes das
+/// O que acontece num culto, na ordem: uma música ou outra coisa.
+sealed class ServiceEntry {}
+
+/// Oração, avisos, pregação: um item da ordem do culto que não é música.
+class EventServiceItem implements ServiceEntry {
+  const EventServiceItem({
+    required this.serviceId,
+    required this.label,
+    this.note,
+    this.afterSongs = 0,
+  });
+
+  factory EventServiceItem.fromJson(Map<String, dynamic> json) =>
+      EventServiceItem(
+        serviceId: json['serviceId'] as String,
+        label: json['label'] as String,
+        note: json['note'] as String?,
+        afterSongs: (json['afterSongs'] as num?)?.toInt() ?? 0,
+      );
+
+  final String serviceId;
+  final String label;
+  final String? note;
+
+  /// Quantas músicas do culto vêm antes.
+  final int afterSongs;
+}
+
+/// As músicas e os itens de um culto na ordem em que acontecem.
+List<ServiceEntry> mergeServiceOrder(
+  List<EventSong> songs,
+  Iterable<EventServiceItem> items,
+) =>
+    [
+      for (var i = 0; i <= songs.length; i++) ...[
+        // O que passou do fim fica no fim: o servidor já limita, o cache não.
+        ...items.where(
+          (item) =>
+              item.afterSongs == i ||
+              (i == songs.length && item.afterSongs > i),
+        ),
+        if (i < songs.length) songs[i],
+      ],
+    ];
+
+/// Os itens de um culto com a posição tirada da ordem da lista, para gravar.
+List<EventServiceItem> serviceItemsOf(List<ServiceEntry> order) {
+  var songs = 0;
+  final items = <EventServiceItem>[];
+  for (final entry in order) {
+    switch (entry) {
+      case EventSong():
+        songs++;
+      case EventServiceItem():
+        items.add(
+          EventServiceItem(
+            serviceId: entry.serviceId,
+            label: entry.label,
+            note: entry.note,
+            afterSongs: songs,
+          ),
+        );
+    }
+  }
+  return items;
+}
+
 /// Uma música dentro da escala.
 ///
 /// O `key` já vem resolvido pelo servidor: é o tom desta escala quando alguém
 /// o definiu, senão o tom da equipe. A tela não precisa refazer essa escolha,
 /// e o texto compartilhado também não.
-class EventSong {
+class EventSong implements ServiceEntry {
   const EventSong({
     required this.songId,
     required this.serviceId,
@@ -431,6 +498,7 @@ class Event {
     this.scheduleMode = 'DAY',
     required this.assignments,
     required this.songs,
+    this.serviceItems = const [],
     this.services = const [],
     this.minister,
     this.unavailable = const [],
@@ -475,6 +543,10 @@ class Event {
       minister: json['minister'] is Map<String, dynamic>
           ? EventMinister.fromJson(json['minister'] as Map<String, dynamic>)
           : null,
+      serviceItems: (json['serviceItems'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(EventServiceItem.fromJson)
+          .toList(),
       songs: (json['songs'] as List<dynamic>? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map(EventSong.fromJson)
@@ -541,6 +613,9 @@ class Event {
   /// detalhe; a listagem da agenda devolve vazio, porque nenhum card mostra
   /// músicas e carregá-las multiplicaria a resposta por evento.
   final List<EventSong> songs;
+
+  /// Oração, avisos e pregação, por culto. Vazio na maioria das escalas.
+  final List<EventServiceItem> serviceItems;
 
   /// Horários de culto desta escala, do mais cedo para o mais tarde.
   final List<EventService> services;
@@ -633,6 +708,13 @@ class Event {
       for (final culto in cultos) (service: culto, songs: porCulto[culto.id]!),
     ];
   }
+
+  /// A ordem de um culto: as músicas de [songsByService] com os itens no meio.
+  List<ServiceEntry> orderOf(EventService service, List<EventSong> songs) =>
+      mergeServiceOrder(
+        songs,
+        serviceItems.where((item) => item.serviceId == service.id),
+      );
 
   /// Quem avisou que não pode no dia desta escala.
   final List<UnavailableMember> unavailable;

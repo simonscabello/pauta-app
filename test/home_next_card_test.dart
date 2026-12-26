@@ -3,10 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:louvor_app/core/theme/app_icons.dart';
-import 'package:louvor_app/core/theme/app_spacing.dart';
 import 'package:louvor_app/core/theme/app_theme.dart';
 import 'package:louvor_app/features/events/domain/event_models.dart';
 import 'package:louvor_app/features/events/presentation/service_period.dart';
@@ -33,7 +32,7 @@ Event _event({Map<String, dynamic>? minister}) => Event.fromJson({
       'minister': minister,
     });
 
-/// As fontes de verdade, para a tabela medir como no aparelho: a dos testes
+/// As fontes de verdade, para o cartão medir como no aparelho: a dos testes
 /// tem toda letra da largura de um quadrado, e nela os dois cultos não cabem
 /// lado a lado em 360.
 Future<void> _realFonts() async {
@@ -70,138 +69,91 @@ void main() {
     await initializeDateFormatting('pt_BR');
   });
 
-  // Em três colunas iguais, "Noite 19:00" não cabia num terço do celular
-  // estreito: quebrava e era cortado com reticências (visto em 12/2026).
-  testWidgets('os horários dos cultos saem inteiros num celular estreito',
-      (tester) async {
-    tester.view.physicalSize = const Size(320, 900);
+  Future<void> pump(
+    WidgetTester tester, {
+    required double width,
+    double textScale = 1,
+    Map<String, dynamic>? minister,
+    List<String> positions = const ['Ministra', 'Vocal', 'Teclado'],
+    List<({Event event, List<String> roles})> sameDay = const [],
+  }) async {
+    await _realFonts();
+    tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-
     await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(textScaler: TextScaler.linear(1.15)),
+      ProviderScope(
         child: MaterialApp(
           theme: AppTheme.light,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: Scaffold(
             body: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: MyNextScheduleCard(
-                event: _event(),
-                positions: const ['Vocal', 'Violão'],
+                event: _event(minister: minister),
+                positions: positions,
+                needsAnswer: true,
+                daysAway: 2,
+                sameDay: sameDay,
               ),
             ),
           ),
         ),
       ),
     );
-
-    final noite = find.text('19:00');
-    expect(find.text('08:30'), findsOneWidget);
-    expect(noite, findsOneWidget);
-    // Não cabendo numa linha, a tabela traz o ensaio numa linha só.
-    expect(find.text('No dia · 10:45'), findsOneWidget);
-    // O sol e a lua dizem o que "Manhã" e "Noite" diziam (12/2026).
-    expect(find.byIcon(AppIcons.sun), findsOneWidget);
-    expect(find.byIcon(AppIcons.moon), findsOneWidget);
-    expect(find.textContaining('Manhã'), findsNothing);
-    // Nenhum horário quebrou nem foi cortado.
-    expect(_lines(tester, find.text('08:30')), 1);
-    expect(_lines(tester, noite), 1);
     expect(tester.takeException(), isNull);
-  });
+  }
 
-  testWidgets('os fatos vão de ponta a ponta do cartão', (tester) async {
-    tester.view.physicalSize = const Size(412, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  // O cartão tinha 404 de altura, metade da tela do celular (12/2026).
+  testWidgets('o cartão é compacto, com os três selos numa linha',
+      (tester) async {
+    await pump(tester, width: 390);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: MyNextScheduleCard(
-              event: _event(),
-              positions: const ['Vocal'],
-            ),
-          ),
-        ),
-      ),
-    );
-
-    final cartao = tester.getRect(find.byType(MyNextScheduleCard));
-    // O primeiro na margem esquerda, o último na direita (12/2026).
     expect(
-      tester.getRect(find.text('CULTOS')).left,
-      closeTo(cartao.left + AppSpacing.xl, 0.5),
+      tester.getSize(find.byType(MyNextScheduleCard)).height,
+      lessThan(215),
     );
-    // E o último alinha rótulo e valor por essa margem.
-    for (final texto in ['ENSAIO', 'No dia\n10:45']) {
-      expect(
-        tester.getRect(find.text(texto)).right,
-        closeTo(cartao.right - AppSpacing.xl, 0.5),
-      );
-    }
-    expect(tester.takeException(), isNull);
+    final selos = [
+      for (final name in ['Ministra', 'Vocal', 'Teclado'])
+        tester.getRect(find.text(name)).top,
+    ];
+    expect(selos.toSet(), hasLength(1));
+    expect(_lines(tester, find.text('Domingo, 13 de dezembro')), 1);
+    expect(find.text('Ensaio no dia, 10:45'), findsOneWidget);
   });
 
-  // No celular de 360 (S23) os três não cabiam numa linha: o ensaio ia para a
-  // direita, partido em duas linhas, e o ministrante descia sozinho para a
-  // esquerda. Agora viram uma tabela, com o valor ao lado do rótulo (12/2026).
-  testWidgets('no celular estreito os fatos viram uma tabela', (tester) async {
-    await _realFonts();
-    tester.view.physicalSize = const Size(360, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: MyNextScheduleCard(
-              event: _event(
-                minister: {'membershipId': 'm9', 'displayName': 'Gisely'},
-              ),
-              positions: const ['Vocal'],
-            ),
-          ),
-        ),
-      ),
-    );
-
-    final cartao = tester.getRect(find.byType(MyNextScheduleCard));
-    final cultos = tester.getRect(find.text('CULTOS'));
-    final ensaio = tester.getRect(find.text('ENSAIO'));
-    final ministrante = tester.getRect(find.text('MINISTRANTE'));
-    // Os rótulos numa coluna, na margem esquerda, um embaixo do outro.
-    for (final rotulo in [cultos, ensaio, ministrante]) {
-      expect(rotulo.left, closeTo(cartao.left + AppSpacing.xl, 0.5));
+  testWidgets('no celular estreito nenhum horário quebra', (tester) async {
+    for (final (width, scale) in [(320.0, 1.15), (360.0, 1.0), (360.0, 2.0)]) {
+      await pump(
+        tester,
+        width: width,
+        textScale: scale,
+        minister: {'membershipId': 'm9', 'displayName': 'Gisely'},
+        sameDay: [(event: _event(), roles: const ['Vocal'])],
+      );
+      for (final hora in ['08:30', '19:00']) {
+        expect(_lines(tester, find.text(hora)), 1, reason: '$width $scale');
+      }
+      // O sol e a lua dizem o que "Manhã" e "Noite" diziam (12/2026).
+      expect(find.byType(ServiceTimeLabel), findsNWidgets(2));
+      expect(find.textContaining('Manhã'), findsNothing);
+      final ensaio = find.text('Ensaio no dia, 10:45 · Gisely ministra');
+      expect(ensaio, findsOneWidget);
+      if (scale == 1) expect(_lines(tester, ensaio), 1);
     }
-    expect(ensaio.top, greaterThan(cultos.bottom));
-    expect(ministrante.top, greaterThan(ensaio.bottom));
+  });
 
-    // Os valores encostados na margem direita, cada um na altura do rótulo.
-    final direita = cartao.right - AppSpacing.xl;
-    final ensaioValor = tester.getRect(find.text('No dia · 10:45'));
-    final nome = tester.getRect(find.text('Gisely'));
-    expect(ensaioValor.right, closeTo(direita, 0.5));
-    expect(nome.right, closeTo(direita, 0.5));
-    expect(nome.top, lessThan(ministrante.bottom));
-    expect(nome.bottom, greaterThan(ministrante.top));
-    expect(ensaioValor.top, lessThan(ensaio.bottom));
-    // Os cultos lado a lado, separados por um ponto, o último na margem.
-    final manha = tester.getRect(find.byType(ServiceTimeLabel).first);
-    final noite = tester.getRect(find.byType(ServiceTimeLabel).last);
-    expect(find.text('·'), findsOneWidget);
-    expect(noite.top, manha.top);
-    expect(noite.left, greaterThan(manha.right));
-    expect(noite.right, closeTo(direita, 0.5));
-    expect(manha.top, lessThan(cultos.bottom));
-    expect(tester.takeException(), isNull);
+  testWidgets('com a fonte aumentada, "Confirmo" desce', (tester) async {
+    await pump(tester, width: 360, textScale: 1.5);
+
+    expect(
+      tester.getRect(find.text('Confirmo')).top,
+      greaterThan(tester.getRect(find.text('Ensaio no dia, 10:45')).bottom),
+    );
   });
 
   test('a sobrancelha diz o quando e que a escala é minha', () {

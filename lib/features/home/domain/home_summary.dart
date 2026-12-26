@@ -104,7 +104,6 @@ class HomeSummary {
     required this.myNextDaysAway,
     required this.myPositions,
     this.myNextNeedsAnswer = false,
-    required this.myFollowing,
     required this.notices,
     required this.hasSchedules,
     this.mySameDay = const [],
@@ -157,14 +156,6 @@ class HomeSummary {
   /// A minha próxima escala ainda espera o meu "confirmo" ou "não posso".
   final bool myNextNeedsAnswer;
 
-  /// A escala seguinte a [myNext] -- **também sua**.
-  ///
-  /// Responde "e depois?" no fio que a manchete abriu. A pergunta é "quando eu
-  /// toco de novo?", e não "o que a equipe faz depois": a segunda é a agenda
-  /// que responde, e responder as duas aqui era ter a agenda em miniatura
-  /// dentro da Home -- três linhas repetindo a aba do lado.
-  final Event? myFollowing;
-
   /// (liderança) O que pede providência, na ordem de urgência. Todos, e não
   /// só os primeiros: a Home mostra o primeiro no atalho "Avisos" e o número
   /// total no selo; tocar abre a lista inteira.
@@ -200,7 +191,6 @@ class HomeSummary {
       for (final e in minhas.skip(1))
         if (mesmoDia(e)) (event: e, roles: e.personalRolesFor(membershipId)),
     ];
-    final depois = minhas.skip(1).where((e) => !mesmoDia(e)).firstOrNull;
     bool aguardaResposta(Event e) =>
         e.acceptsConfirmation &&
         !pendingAttendance.contains(e.id) &&
@@ -221,9 +211,6 @@ class HomeSummary {
       myPendingAnswers: minhas.where(aguardaResposta).length,
       myUpcoming: minhas,
       draftCount: canManage ? events.where((e) => e.isDraft).length : 0,
-      // A segunda em que eu entro, e não a segunda da equipe: a manchete abriu
-      // o fio de "quando eu toco", e "e depois?" continua o mesmo fio.
-      myFollowing: depois,
       mySameDay: doMesmoDia,
       hasSchedules: events.isNotEmpty,
       notices: _notices(

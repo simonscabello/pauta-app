@@ -13,7 +13,6 @@ import '../../events/application/attendance_queue.dart';
 import '../../events/domain/event_datetime.dart';
 import '../../events/domain/event_models.dart';
 import '../../events/presentation/event_detail_screen.dart';
-import '../../events/presentation/event_schedule_facts.dart';
 import '../../events/presentation/service_period.dart';
 import '../../team/domain/position_visuals.dart';
 
@@ -59,12 +58,16 @@ String heroEyebrow({required int? daysAway, required bool isDraft}) {
 ///
 /// A contagem de músicas saiu daqui em 12/2026: "Músicas 1" não ajudava a se
 /// preparar, e a escala mostra as músicas a um toque.
+///
+/// **Compacta** (12/2026): o cartão ocupava metade da tela do celular e
+/// empurrava os atalhos para fora dela. Saíram os rótulos em colunas, o "E
+/// depois" (está em Minhas escalas e na Agenda) e o "Ministrante: Você", que
+/// repetia o selo "Ministra".
 class MyNextScheduleCard extends StatelessWidget {
   const MyNextScheduleCard({
     super.key,
     required this.event,
     required this.positions,
-    this.following,
     this.daysAway,
     this.sameDay = const [],
     this.needsAnswer = false,
@@ -92,196 +95,154 @@ class MyNextScheduleCard extends StatelessWidget {
   /// função não haveria escala minha para mostrar.
   final List<String> positions;
 
-  /// A escala seguinte **em que você entra**, quando existe.
-  ///
-  /// **Uma linha, e não um bloco.** A Home teve por um tempo um grupo
-  /// "Próximas escalas" com três linhas da equipe — que é exatamente o que a
-  /// aba Agenda mostra, e ocupando um terço da tela para isso. A pergunta que
-  /// sobrava depois da manchete era só "e depois, quando eu toco de novo?", e
-  /// ela cabe numa linha. O resto continua sendo trabalho da agenda.
-  final Event? following;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final timezone =
         event.timezone.isEmpty ? 'America/Sao_Paulo' : event.timezone;
     final minister = event.minister;
-    final ministerValue = minister == null
-        ? null
-        : minister.membershipId == myMembershipId
-            ? 'Você'
-            : minister.displayName;
-    final rehearsal = _rehearsalValue(event, timezone);
+    final rehearsal = _rehearsalText(event, timezone);
+    final details = [
+      if (rehearsal != null) rehearsal,
+      // Quando é a própria pessoa, o selo "Ministra" já diz.
+      if (minister != null && minister.membershipId != myMembershipId)
+        '${minister.displayName} ministra',
+    ].join(' · ');
     final pattern = {
       for (final name in positions) PositionVisuals.lineIcon(name),
     }.toList();
+    final largeText = MediaQuery.textScalerOf(context).scale(10) > 13;
+
+    // Sem o ano: a próxima escala é sempre a que vem, e em dezembro o "de
+    // 2027" espremia a data.
+    final date = Text(
+      formatEventBadgeSemantics(event.startsAt, timezone),
+      style: theme.textTheme.headlineMedium?.copyWith(
+        color: AppColors.onHero,
+      ),
+    );
+    final secondary = theme.textTheme.bodySmall?.copyWith(
+      color: AppColors.onHeroVariant,
+    );
+    // Cada culto inteiro: o que não couber desce com o seu ícone.
+    final times = Wrap(
+      spacing: AppSpacing.md,
+      children: [
+        for (final service in event.displayServices)
+          ServiceTimeLabel(
+            label: service.label,
+            startsAt: service.startsAt,
+            timezone: timezone,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: AppColors.onHero,
+              fontWeight: FontWeight.w700,
+              fontFeatures: AppTypography.tabular,
+            ),
+          ),
+      ],
+    );
+    // Na largura toda: ao lado do "Confirmo", no celular de 360, o nome de
+    // quem ministra partia em três linhas.
+    final detailsText = Text(details, style: secondary);
 
     return AppHeroCard(
       onTap: () => context.push('/agenda/${event.id}'),
       patternIcons: pattern,
-      padding: EdgeInsets.zero,
-      // Duas partes: em cima o que se lê primeiro (quando, e o que você faz);
-      // embaixo, separados por um fio, os detalhes para se preparar.
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.xl,
-              AppSpacing.xl,
-              AppSpacing.lg,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        heroEyebrow(daysAway: daysAway, isDraft: event.isDraft),
-                        style: AppTypography.eyebrow(context).copyWith(
-                          color: AppColors.onHeroVariant,
-                        ),
-                      ),
-                    ),
-                    // A seta diz que o cartão abre a escala.
-                    const Icon(
-                      AppIcons.caretRight,
-                      size: 22,
-                      color: AppColors.onHeroVariant,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  heroDateText(
-                    context,
-                    formatEventWeekdayDate(event.startsAt, timezone),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  heroEyebrow(daysAway: daysAway, isDraft: event.isDraft),
+                  style: AppTypography.eyebrow(context).copyWith(
+                    color: AppColors.onHeroVariant,
                   ),
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    color: AppColors.onHero,
-                  ),
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
                 ),
-                if (event.hasTitle) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    event.title!,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: AppColors.onHeroVariant,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                // Onde você entra, em lima: a cor de contraste da marca vai
-                // para o que é só seu.
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    for (final name in positions) PositionChip(name: name),
-                  ],
-                ),
-              ],
-            ),
+              ),
+              // A seta diz que o cartão abre a escala.
+              const Icon(
+                AppIcons.caretRight,
+                size: 20,
+                color: AppColors.onHeroVariant,
+              ),
+            ],
           ),
-          const HeroDivider(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.lg,
-              AppSpacing.xl,
-              AppSpacing.lg,
+          const SizedBox(height: AppSpacing.xs),
+          // Numa linha só, encolhendo o pouco que faltar. Com a fonte do
+          // celular aumentada ela quebra, para não desfazer o aumento.
+          if (largeText)
+            date
+          else
+            FittedBox(fit: BoxFit.scaleDown, child: date),
+          if (event.hasTitle)
+            Text(
+              event.title!,
+              style: secondary,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          const SizedBox(height: AppSpacing.md),
+          // Onde você entra, em lima: a cor de contraste da marca vai para o
+          // que é só seu.
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final name in positions)
+                PositionChip(name: name, compact: true),
+            ],
+          ),
+          // O botão já traz folga em volta, da área de toque.
+          SizedBox(height: needsAnswer ? AppSpacing.sm : AppSpacing.md),
+          if (needsAnswer && largeText) ...[
+            times,
+            if (details.isNotEmpty) detailsText,
+            const SizedBox(height: AppSpacing.md),
+            Align(
+              alignment: Alignment.centerRight,
+              child: _ConfirmButton(eventId: event.id),
+            ),
+          ] else ...[
+            Row(
               children: [
-                // Cada fato com a largura que precisa. Em três colunas iguais o
-                // "Noite 19:00" não cabia num terço do celular estreito e era
-                // cortado, com espaço sobrando ao lado do ensaio.
-                // O que não couber desce para a linha de baixo, inteiro.
-                // De ponta a ponta (12/2026): o primeiro na margem esquerda, o
-                // último na direita, e a sobra dividida entre eles.
-                _Facts(
-                  facts: [
-                    _Fact(
-                      label: event.services.length > 1 ? 'Cultos' : 'Culto',
-                      // Um culto por linha, com sol ou lua no lugar de "Manhã"
-                      // e "Noite", como na escala (12/2026).
-                      services: event.displayServices,
-                      timezone: timezone,
-                    ),
-                    if (rehearsal != null)
-                      _Fact(label: 'Ensaio', value: rehearsal),
-                    if (ministerValue != null)
-                      _Fact(label: 'Ministrante', value: ministerValue),
-                  ],
-                ),
-                if (sameDay.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  _AlsoThisDay(entries: sameDay),
-                ],
-                if (following != null || needsAnswer) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  const HeroDivider(),
-                  const SizedBox(height: AppSpacing.md),
-                  // Com a fonte do celular aumentada o botão desce: ao lado
-                  // dele sobrava "E d…" da escala seguinte.
-                  if (following != null &&
-                      needsAnswer &&
-                      MediaQuery.textScalerOf(context).scale(10) > 13) ...[
-                    _AfterThis(event: following!),
-                    const SizedBox(height: AppSpacing.md),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: _ConfirmButton(eventId: event.id),
-                    ),
-                  ] else
-                    Row(
-                      children: [
-                        Expanded(
-                          child: following == null
-                              ? const SizedBox.shrink()
-                              : _AfterThis(event: following!),
-                        ),
-                        if (needsAnswer) ...[
-                          const SizedBox(width: AppSpacing.md),
-                          _ConfirmButton(eventId: event.id),
-                        ],
-                      ],
-                    ),
+                Expanded(child: times),
+                if (needsAnswer) ...[
+                  const SizedBox(width: AppSpacing.md),
+                  _ConfirmButton(eventId: event.id),
                 ],
               ],
             ),
-          ),
+            if (details.isNotEmpty) detailsText,
+          ],
+          if (sameDay.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            _AlsoThisDay(entries: sameDay),
+          ],
         ],
       ),
     );
   }
 
-  /// "sábado · 19:30", ou "No dia · 19:30". Nulo quando não há ensaio — e a
-  /// coluna some.
+  /// "Ensaio sábado, 19:30", ou "Ensaio no dia, 19:30". Nulo quando não há
+  /// ensaio.
   ///
   /// A ausência de ensaio é dita na agenda ("Sem ensaio") porque lá a linha
   /// pertence à escala e quem a recebe precisa saber que não haverá. Aqui a
-  /// pergunta é outra — "o que eu preciso fazer?" —, e uma coluna para dizer
+  /// pergunta é outra — "o que eu preciso fazer?" —, e uma linha para dizer
   /// que não há nada a fazer é espaço gasto.
-  static String? _rehearsalValue(Event event, String timezone) {
+  static String? _rehearsalText(Event event, String timezone) {
     final rehearsalAt = event.rehearsalAt;
     if (rehearsalAt == null) return null;
 
     final time = formatEventTime(rehearsalAt, timezone);
     if (isSameLocalDay(rehearsalAt, event.startsAt, timezone)) {
-      return 'No dia\n$time';
+      return 'Ensaio no dia, $time';
     }
     final day = formatEventWeekdayName(rehearsalAt, timezone);
-    return '${day[0].toUpperCase()}${day.substring(1)}\n$time';
+    return 'Ensaio $day, $time';
   }
 }
 
@@ -340,279 +301,6 @@ class _ConfirmButtonState extends ConsumerState<_ConfirmButton> {
       ).merge(AppButtonStyles.compact),
       icon: const Icon(AppIcons.check, size: 18),
       label: const Text('Confirmo'),
-    );
-  }
-}
-
-/// "E depois: Domingo, 20 de setembro" — a sua escala seguinte, numa linha.
-///
-/// Fica **dentro** da manchete, e não num bloco abaixo dela: é a continuação
-/// da mesma frase ("você toca dia 13… e depois dia 20"), e um cartão próprio
-/// daria a duas datas o mesmo peso, quando só a primeira é a que a pessoa veio
-/// buscar. Sem escala seguinte, a linha não existe — nada é inventado para
-/// preencher a manchete.
-class _AfterThis extends StatelessWidget {
-  const _AfterThis({required this.event});
-
-  final Event event;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: AppColors.onHeroVariant,
-        );
-    final timezone =
-        event.timezone.isEmpty ? 'America/Sao_Paulo' : event.timezone;
-
-    return Row(
-      children: [
-        const Icon(
-          AppIcons.repeat,
-          size: 18,
-          color: AppColors.onHeroVariant,
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: 'E depois: '
-                      '${formatEventWeekdayDate(event.startsAt, timezone)}',
-                ),
-                // Por culto, a seguinte pode ser no mesmo domingo: a hora é o
-                // que a separa da manchete.
-                if (event.serviceTag != null) ...[
-                  const TextSpan(text: ' · '),
-                  ...serviceTimeSpans(event.displayServices, timezone, style),
-                ],
-              ],
-            ),
-            style: style,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Os fatos da escala: cultos, ensaio e quem ministra.
-///
-/// **Cabendo numa linha, de ponta a ponta**, como um `Wrap` com
-/// `spaceBetween`: o primeiro na margem esquerda, o último na direita, com
-/// rótulo e valor alinhados por ela.
-///
-/// **Não cabendo, uma tabela** (12/2026): uma linha por fato, o rótulo
-/// encostado na margem esquerda e o valor na direita, e os cultos lado a lado
-/// ("08:30 · 19:00"). No celular de 360 (S23) a quebra do `Wrap` deixava dois
-/// fatos em cima, um de cada lado, e o ministrante sozinho embaixo, com o
-/// ensaio partido em duas linhas na margem direita.
-class _Facts extends StatelessWidget {
-  const _Facts({required this.facts});
-
-  final List<_Fact> facts;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final row = facts.fold(0.0, (sum, fact) => sum + fact.width(context)) +
-            AppSpacing.xl * (facts.length - 1);
-        if (row <= constraints.maxWidth) {
-          return Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: AppSpacing.xl,
-            runSpacing: AppSpacing.md,
-            children: [
-              for (final (i, fact) in facts.indexed)
-                i > 0 && i == facts.length - 1 ? fact.alignedEnd() : fact,
-            ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, fact) in facts.indexed) ...[
-              if (i > 0) const SizedBox(height: AppSpacing.sm),
-              fact.inTable(),
-            ],
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// Um fato da escala: o rótulo pequeno em cima e o valor embaixo, ou, na
-/// tabela, o rótulo ao lado.
-class _Fact extends StatelessWidget {
-  const _Fact({
-    required this.label,
-    this.value,
-    this.services,
-    this.timezone,
-    this.alignEnd = false,
-    this.inTableRow = false,
-  }) : assert(value != null || (services != null && timezone != null));
-
-  final String label;
-  final String? value;
-
-  /// No lugar de [value]: um culto por linha, com o sol ou a lua.
-  final List<EventService>? services;
-  final String? timezone;
-
-  /// Encostado na margem direita: rótulo e valor alinhados por ela.
-  final bool alignEnd;
-
-  /// Na tabela: o rótulo à esquerda e o valor à direita, na mesma linha.
-  final bool inTableRow;
-
-  _Fact alignedEnd() => _Fact(
-        label: label,
-        value: value,
-        services: services,
-        timezone: timezone,
-        alignEnd: true,
-      );
-
-  /// Na tabela o valor tem o resto da linha: o ensaio sai numa só ("No dia ·
-  /// 10:45"), e não partido como na coluna.
-  _Fact inTable() => _Fact(
-        label: label,
-        value: value?.replaceAll('\n', ' · '),
-        services: services,
-        timezone: timezone,
-        alignEnd: true,
-        inTableRow: true,
-      );
-
-  static TextStyle _labelStyle(BuildContext context) =>
-      AppTypography.eyebrow(context).copyWith(color: AppColors.onHeroVariant);
-
-  static TextStyle _valueStyle(BuildContext context) =>
-      Theme.of(context).textTheme.titleSmall!.copyWith(
-            color: AppColors.onHero,
-            fontWeight: FontWeight.w700,
-            fontFeatures: AppTypography.tabular,
-          );
-
-  /// A largura que o fato ocupa na linha: a do rótulo ou a do valor mais
-  /// comprido, medidos no mesmo estilo do texto desenhado.
-  double width(BuildContext context) {
-    double measure(String text, TextStyle style) =>
-        _measure(context, text, style);
-
-    final style = _valueStyle(context);
-    final widths = [
-      labelWidth(context),
-      if (services case final services?)
-        for (final service in services)
-          // O ícone de [ServiceTimeLabel] não acompanha a escala do texto.
-          style.fontSize! +
-              2 +
-              6 +
-              measure(
-                serviceTimeText(service.label, service.startsAt, timezone!),
-                style,
-              )
-      else
-        for (final line in value!.split('\n')) measure(line, style),
-    ];
-    return widths.reduce((a, b) => a > b ? a : b);
-  }
-
-  double labelWidth(BuildContext context) =>
-      _measure(context, label.toUpperCase(), _labelStyle(context));
-
-  static double _measure(BuildContext context, String text, TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final valueStyle = _valueStyle(context);
-    final labelText = Text(label.toUpperCase(), style: _labelStyle(context));
-
-    // Sem `maxLines`: cortar o terceiro culto seria esconder um horário. Na
-    // coluna, um culto por linha; na tabela, lado a lado, separados por um
-    // ponto, e o que não couber desce, ainda pela margem direita.
-    final Widget valueWidget;
-    if (services == null) {
-      valueWidget = Text(
-        value!,
-        style: valueStyle,
-        textAlign: alignEnd ? TextAlign.end : TextAlign.start,
-      );
-    } else if (inTableRow) {
-      valueWidget = Wrap(
-        alignment: WrapAlignment.end,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppSpacing.sm,
-        children: [
-          for (final (i, service) in services!.indexed) ...[
-            if (i > 0) Text('·', style: valueStyle),
-            ServiceTimeLabel(
-              label: service.label,
-              startsAt: service.startsAt,
-              timezone: timezone!,
-              style: valueStyle,
-            ),
-          ],
-        ],
-      );
-    } else {
-      valueWidget = Column(
-        crossAxisAlignment:
-            alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final service in services!)
-            ServiceTimeLabel(
-              label: service.label,
-              startsAt: service.startsAt,
-              timezone: timezone!,
-              style: valueStyle,
-            ),
-        ],
-      );
-    }
-
-    if (inTableRow) {
-      // O rótulo na altura da primeira linha do valor, pela linha de base.
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          labelText,
-          const SizedBox(width: AppSpacing.lg),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: valueWidget,
-            ),
-          ),
-        ],
-      );
-    }
-    return Column(
-      crossAxisAlignment:
-          alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        labelText,
-        const SizedBox(height: 2),
-        valueWidget,
-      ],
     );
   }
 }

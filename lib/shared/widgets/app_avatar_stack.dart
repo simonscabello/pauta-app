@@ -90,11 +90,21 @@ class AppAvatarStack extends StatelessWidget {
             CircleAvatar(
               radius: radius,
               backgroundColor: background ?? scheme.primaryContainer,
-              child: Text(
-                '+$hidden',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: foreground ?? scheme.onPrimaryContainer,
-                  fontWeight: FontWeight.w700,
+              child: Padding(
+                // Encolhe o "+N" quando o raio é pequeno ou a fonte do sistema
+                // está aumentada, sem cortar o número na borda do círculo.
+                padding: const EdgeInsets.all(3),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '+$hidden',
+                    maxLines: 1,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: foreground ?? scheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                      height: 1,
+                    ),
+                  ),
                 ),
               ),
             ),

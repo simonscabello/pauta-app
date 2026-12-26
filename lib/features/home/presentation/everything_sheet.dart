@@ -69,6 +69,12 @@ List<({String title, List<EverythingItem> items})> everythingGroups({
             route: '/inicio/elogios',
             keywords: 'parabéns agradecer aniversário',
           ),
+          const EverythingItem(
+            icon: AppIcons.bell,
+            label: 'Notificações',
+            route: '/inicio/notificacoes',
+            keywords: 'avisos sino lembretes',
+          ),
           if (whatsAppAvailable)
             const EverythingItem(
               icon: AppIcons.chatCircle,

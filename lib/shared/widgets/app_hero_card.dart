@@ -52,22 +52,6 @@ class AppHeroCard extends StatelessWidget {
   }
 }
 
-/// Uma linha fina de borda a borda, que separa as partes da manchete.
-class HeroDivider extends StatelessWidget {
-  const HeroDivider({super.key, this.indent = 0});
-
-  final double indent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 1,
-      margin: EdgeInsets.symmetric(horizontal: indent),
-      color: AppColors.onHero.withValues(alpha: 0.14),
-    );
-  }
-}
-
 /// A ação de uma manchete: "Ver detalhes →", "Ver escala →".
 ///
 /// Contida e à direita, e não larga na base do cartão: um botão que atravessa a
@@ -126,7 +110,7 @@ class _HeroPattern extends CustomPainter {
 
   static const double _step = 40;
   static const double _size = 20;
-  static const double _alpha = 0.12;
+  static const double _alpha = 0.07;
 
   /// Uma pintura por desenho e por degrau de opacidade: o degradê sai em seis
   /// tons, e não um `TextPainter` novo para cada um dos ~70 desenhos.
