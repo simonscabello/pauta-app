@@ -285,9 +285,10 @@ class _NewAiKeyScreenState extends ConsumerState<NewAiKeyScreen> {
                   title: const Text('Também criar escalas'),
                   subtitle: const Text(
                     'Monta as escalas do mês a partir de uma imagem ou texto, '
-                    'em rascunho, e põe as músicas nelas. Edita e publica '
-                    'quando você pedir, com os mesmos avisos do app. Também '
-                    'cadastra músicas e marca quem não pode.',
+                    'em rascunho, e põe as músicas e a ordem do culto nelas. '
+                    'Edita e publica quando você pedir, com os mesmos avisos '
+                    'do app. Também cadastra músicas, marca quem não pode e '
+                    'responde a sua presença.',
                   ),
                   value: _allowWrite,
                   onChanged: _submitting
