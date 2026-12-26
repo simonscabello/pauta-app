@@ -7,6 +7,29 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 1.1.0 — 26/12/2026
+
+### Novidades
+- **Notificações no Início**: o sino guarda o que foi avisado nos últimos 30
+  dias. Em Perfil › Escolher avisos, você desliga os tipos que não quer.
+  Escala publicada, mudada ou cancelada sempre avisa.
+- **Confirmo no próprio aviso**: no Android e no Chrome, o aviso da escala e
+  o lembrete trazem o botão Confirmo, e a presença é gravada sem abrir o app.
+  No iPhone, tocar no aviso abre a escala.
+- **Ordem do culto**: em Músicas da escala, "Oração, avisos…" põe entre as
+  músicas o que mais acontece no culto, como a pregação. É opcional e sai
+  também no texto compartilhado.
+- A Agenda mostra o rosto de quem serve em cada escala, e o repertório mostra
+  a capa das músicas que têm vídeo no YouTube.
+
+### Melhorias
+- No Início, o cartão da próxima escala ficou menor e sobra mais espaço para
+  os atalhos.
+
+### Correções
+- Com a letra do celular aumentada, o dia não é mais cortado na Agenda.
+- O "+ recado" das músicas da escala não quebra mais no meio da linha.
+
 ## 1.0.0 — 25/12/2026
 
 A versão que vai para a Google Play. As funções são as mesmas da 0.72.0.
