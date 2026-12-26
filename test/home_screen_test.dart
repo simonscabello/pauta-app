@@ -58,18 +58,12 @@ void main() {
     );
 
     expect(find.textContaining('· MINHA ESCALA'), findsOneWidget);
-    expect(find.text('Domingo,\n20 de setembro'), findsOneWidget);
+    expect(find.text('Domingo, 20 de setembro'), findsOneWidget);
     // Uma função, um selo.
     expect(find.text('Vocal'), findsOneWidget);
     expect(find.text('Violão'), findsOneWidget);
-    // Quem ministra, no lugar da contagem de músicas.
-    expect(find.text('MINISTRANTE'), findsOneWidget);
-    expect(find.text('Ana'), findsOneWidget);
-    expect(find.text('MÚSICAS'), findsNothing);
-    expect(find.text('ENSAIO'), findsOneWidget);
-    // Em 400 os três não cabem numa linha (a fonte dos testes é larga): na
-    // tabela, o ensaio sai numa linha só.
-    expect(find.text('Sábado · 19:30'), findsOneWidget);
+    // O ensaio e quem ministra, numa linha só.
+    expect(find.text('Ensaio sábado, 19:30 · Ana ministra'), findsOneWidget);
     // O cartão inteiro abre a escala; o botão "Ver escala" repetia a porta.
     expect(find.text('Ver escala'), findsNothing);
   });
@@ -91,7 +85,7 @@ void main() {
     expect(find.textContaining('Ensaio'), findsNothing);
   });
 
-  testWidgets('quem ministra sou eu: "Você"; sem ministrante, nada',
+  testWidgets('quem ministra sou eu: o selo diz, e a linha não repete',
       (tester) async {
     await _pumpHome(
       tester,
@@ -104,8 +98,8 @@ void main() {
         ),
       ],
     );
-    expect(find.text('MINISTRANTE'), findsOneWidget);
-    expect(find.text('Você'), findsOneWidget);
+    expect(find.text('Ministra'), findsOneWidget);
+    expect(find.textContaining(' ministra'), findsNothing);
   });
 
   testWidgets('sem ministrante, nenhuma linha de ministrante', (tester) async {
@@ -119,7 +113,7 @@ void main() {
         ),
       ],
     );
-    expect(find.text('MINISTRANTE'), findsNothing);
+    expect(find.textContaining('ministra'), findsNothing);
   });
 
   testWidgets('sem participação minha, o estado é acolhedor e não erro',
@@ -153,7 +147,7 @@ void main() {
     expect(find.text('Próximas escalas'), findsNothing);
   });
 
-  testWidgets('a Home não repete a lista da agenda, e diz só "e depois"',
+  testWidgets('a Home não repete a lista da agenda',
       (tester) async {
     await _pumpHome(
       tester,
@@ -176,25 +170,8 @@ void main() {
 
     expect(find.text('Próximas escalas'), findsNothing);
     expect(find.text('Domingo, 20 de setembro'), findsNothing);
-    // A seguinte EM QUE ELE ENTRA, numa linha dentro da manchete.
-    expect(find.text('E depois: Domingo, 27 de setembro'), findsOneWidget);
-  });
-
-  testWidgets('sem segunda escala minha, a manchete não ganha linha nenhuma',
-      (tester) async {
-    await _pumpHome(
-      tester,
-      events: [
-        _event(
-          id: 'e1',
-          startsAt: '2026-09-13T12:00:00.000Z',
-          assignments: _group('Vocal', ['Simon']),
-        ),
-        _event(id: 'e2', startsAt: '2026-09-20T12:00:00.000Z'),
-      ],
-    );
-
-    expect(find.textContaining('E depois:'), findsNothing);
+    // Nem a seguinte em que ele entra: está em Minhas escalas.
+    expect(find.textContaining('27 de setembro'), findsNothing);
   });
 
   testWidgets('abaixo da manchete, só atalhos em dois grupos', (tester) async {

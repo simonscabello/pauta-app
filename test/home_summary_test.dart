@@ -184,12 +184,11 @@ void main() {
 
       expect(resumo.myNext, isNull);
       expect(resumo.hasSchedules, isFalse);
-      expect(resumo.myFollowing, isNull);
     });
   });
 
-  group('a minha escala seguinte', () {
-    test('é a segunda EM QUE EU ENTRO, e não a segunda da equipe', () {
+  group('as minhas próximas escalas', () {
+    test('são só as EM QUE EU ENTRO, e não as da equipe', () {
       final resumo = HomeSummary.of(
         [
           _event(
@@ -197,8 +196,7 @@ void main() {
             startsAt: '2026-09-13T12:00:00.000Z',
             assignments: _group('Vocal', ['Simon']),
           ),
-          // A equipe toca no dia 20, e Simon não. Responder "e depois: dia
-          // 20" seria continuar a manchete com a escala de outra pessoa.
+          // A equipe toca no dia 20, e Simon não.
           _event(id: 'e2', startsAt: '2026-09-20T12:00:00.000Z'),
           _event(
             id: 'e3',
@@ -212,27 +210,7 @@ void main() {
       );
 
       expect(resumo.myNext?.id, 'e1');
-      expect(resumo.myFollowing?.id, 'e3');
-    });
-
-    test('entrando em uma só, não há linha de depois', () {
-      final resumo = HomeSummary.of(
-        [
-          _event(
-            id: 'e1',
-            startsAt: '2026-09-13T12:00:00.000Z',
-            assignments: _group('Vocal', ['Simon']),
-          ),
-          for (var i = 2; i <= 8; i++)
-            _event(id: 'e$i', startsAt: '2026-09-2${i}T12:00:00.000Z'),
-        ],
-        membershipId: 'm-Simon',
-        canManage: false,
-        now: DateTime.utc(2026, 9, 9, 12),
-      );
-
-      expect(resumo.myNext?.id, 'e1');
-      expect(resumo.myFollowing, isNull);
+      expect(resumo.myUpcoming.map((e) => e.id), ['e1', 'e3']);
     });
   });
 
