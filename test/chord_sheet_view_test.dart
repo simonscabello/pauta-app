@@ -357,8 +357,7 @@ void main() {
 
     // A pinça que anda para o lado muda a letra, não a música.
     final a = await tester.startGesture(center - const Offset(20, 0));
-    final b =
-        await tester.startGesture(center + const Offset(20, 0), pointer: 9);
+    final b = await tester.startGesture(center + const Offset(20, 0));
     for (var i = 0; i < 10; i++) {
       await a.moveBy(const Offset(-20, 0));
       await b.moveBy(const Offset(-5, 0));
