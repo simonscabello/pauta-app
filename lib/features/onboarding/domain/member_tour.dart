@@ -161,7 +161,8 @@ List<TourStep> memberTourSteps(MemberTourContext context) {
         title: 'Avisos no celular',
         body: 'O Pauta avisa quando você é escalado, quando a escala ou as '
             'músicas mudam e quando sua sugestão é respondida. Também lembra '
-            'do ensaio e do dia de servir. Deixe ligado.',
+            'do ensaio e do dia de servir. Deixe ligado e, em Escolher avisos, '
+            'desligue só o que não quiser.',
       )
     else
       // Onde não há push (a Web), a parada diz como ter os avisos, em vez de

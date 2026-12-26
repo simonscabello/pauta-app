@@ -34,3 +34,6 @@ jobs:
 
       - name: Testes
         run: flutter test
+
+      - name: Testes do service worker dos avisos
+        run: node --test test/push-sw.test.js

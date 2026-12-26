@@ -1,5 +1,7 @@
 import 'dart:js_interop';
 
+import '../config/app_config.dart';
+
 /// `window.pautaWeb`, definido em `web/pauta-web.js`. Ausente (página sem o
 /// script, teste) vira "não há" em tudo, como fora da Web.
 @JS('pautaWeb')
@@ -10,7 +12,7 @@ extension type _PautaWeb(JSObject _) implements JSObject {
   external JSBoolean pushNeedsInstall();
   external JSString pushPermission();
   external JSPromise<JSString> pushRequestPermission();
-  external JSPromise<JSString?> pushSubscribe(JSString publicKey);
+  external JSPromise<JSString?> pushSubscribe(JSString publicKey, JSString apiUrl);
   external JSPromise<JSString?> pushCurrentSubscription();
   external void pushOnTap(JSFunction callback);
   external JSString? pushInitialTap();
@@ -32,7 +34,7 @@ Future<String> requestPushPermission() async {
 Future<String?> pushSubscribe(String publicKey) async {
   final bridge = _bridge;
   if (bridge == null) return null;
-  return (await bridge.pushSubscribe(publicKey.toJS).toDart)?.toDart;
+  return (await bridge.pushSubscribe(publicKey.toJS, AppConfig.apiUrl.toJS).toDart)?.toDart;
 }
 
 Future<String?> pushCurrentSubscription() async {

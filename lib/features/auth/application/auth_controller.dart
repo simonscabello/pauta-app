@@ -262,6 +262,7 @@ class AuthController extends StateNotifier<AuthState> {
     Patch<DateTime?>? birthDate,
     Patch<Gender?>? gender,
     bool? pushEnabled,
+    List<String>? mutedNotifications,
   }) async {
     final user = await _repository.updateProfile(
       name: name,
@@ -269,6 +270,7 @@ class AuthController extends StateNotifier<AuthState> {
       birthDate: birthDate,
       gender: gender,
       pushEnabled: pushEnabled,
+      mutedNotifications: mutedNotifications,
     );
     _replaceUser(user);
     if (name != null) {

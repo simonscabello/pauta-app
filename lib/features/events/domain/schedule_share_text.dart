@@ -206,13 +206,19 @@ void _writeLooseMinister(
 /// a lista vazia é o combinado, e anunciá-la como pendência manda a equipe
 /// esperar uma mensagem que nunca vem.
 void _writeSongs(StringBuffer buffer, Event event) {
+  final naHora = event.isRepertoireOnTheFly;
   final grupos = [
     for (final grupo in event.songsByService)
-      (service: grupo.service, blocos: _songBlocks(grupo.songs)),
+      (
+        service: grupo.service,
+        blocos: _orderBlocks(
+          event.orderOf(grupo.service, grupo.songs),
+          semMusica: 'Músicas: ${_lowerFirst(_semRepertorio(naHora))}',
+        ),
+      ),
   ];
   if (grupos.isEmpty) return;
 
-  final naHora = event.isRepertoireOnTheFly;
   final semNenhuma = grupos.every((grupo) => grupo.blocos.isEmpty);
 
   // Nada escolhido em culto nenhum: uma seção só. Nomear "Manhã" e "Noite"
@@ -239,7 +245,15 @@ void _writeSongs(StringBuffer buffer, Event event) {
   final separar = grupos.length > 1;
   for (final grupo in grupos) {
     buffer.writeln();
-    buffer.writeln(_bold(separar ? grupo.service.label : 'Músicas'));
+    buffer.writeln(
+      _bold(
+        separar
+            ? grupo.service.label
+            : event.serviceItems.isEmpty
+                ? 'Músicas'
+                : 'Ordem do culto',
+      ),
+    );
     if (grupo.blocos.isEmpty) {
       buffer.writeln();
       buffer.writeln(_semRepertorio(naHora));
@@ -281,22 +295,42 @@ String _semRepertorio(bool naHora) =>
 /// As músicas sem momento seguem a mesma regra, sem título: uma lista com `* `
 /// -- o marcador do próprio WhatsApp -- e não numerada, porque com os momentos
 /// intercalados "a 3ª" já não diz nada.
-List<List<String>> _songBlocks(List<EventSong> songs) {
-  final grupos = <({String? momento, List<EventSong> musicas})>[];
-  for (final song in songs) {
-    if (song.title.isEmpty) continue;
-
-    final momento = song.momentText;
-    if (grupos.isNotEmpty && grupos.last.momento == momento) {
-      grupos.last.musicas.add(song);
-    } else {
-      grupos.add((momento: momento, musicas: [song]));
+///
+/// Oração, avisos e pregação são um bloco cada, no lugar deles. Com eles e sem
+/// música nenhuma, [semMusica] diz que ainda faltam as músicas.
+List<List<String>> _orderBlocks(
+  List<ServiceEntry> order, {
+  required String semMusica,
+}) {
+  final grupos =
+      <({String? momento, List<EventSong> musicas, EventServiceItem? item})>[];
+  for (final entry in order) {
+    switch (entry) {
+      case EventServiceItem():
+        grupos.add((momento: null, musicas: const [], item: entry));
+      case EventSong(title: ''):
+        continue;
+      case EventSong():
+        final momento = entry.momentText;
+        if (grupos.isNotEmpty &&
+            grupos.last.item == null &&
+            grupos.last.momento == momento) {
+          grupos.last.musicas.add(entry);
+        } else {
+          grupos.add((momento: momento, musicas: [entry], item: null));
+        }
     }
   }
 
   return [
     for (final grupo in grupos)
-      if (grupo.momento == null)
+      if (grupo.item case final item?)
+        [
+          item.note == null
+              ? _bold(item.label)
+              : '${_bold('${item.label}:')} ${item.note}',
+        ]
+      else if (grupo.momento == null)
         [for (final song in grupo.musicas) '* ${_songLine(song)}']
       else if (grupo.musicas.length == 1)
         ['${_bold('${grupo.momento}:')} ${_songLine(grupo.musicas.single)}']
@@ -305,6 +339,8 @@ List<List<String>> _songBlocks(List<EventSong> songs) {
           _bold('${grupo.momento}:'),
           for (final song in grupo.musicas) '* ${_songLine(song)}',
         ],
+    if (order.isNotEmpty && order.every((e) => e is EventServiceItem))
+      [semMusica],
   ];
 }
 

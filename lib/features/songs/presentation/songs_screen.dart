@@ -18,6 +18,7 @@ import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/app_primary_action.dart';
 import '../../../shared/widgets/app_menu_item.dart';
+import '../../../shared/widgets/song_cover.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../suggestions/presentation/suggest_song_sheet.dart';
 import '../data/song_repository.dart';
@@ -462,6 +463,9 @@ class _SongList extends ConsumerWidget {
           sections.last.$2.add(song);
       }
     }
+    // Sem nenhum vídeo na lista, uma coluna só de notas não diz nada.
+    final withCovers =
+        songs.any((song) => SongCover.thumbnailUrl(song.youtubeUrl) != null);
     final scheme = Theme.of(context).colorScheme;
     final card = BoxDecoration(
       color: scheme.surfaceContainerLowest,
@@ -471,7 +475,9 @@ class _SongList extends ConsumerWidget {
     final divider = Divider(
       height: 1,
       thickness: 1,
-      indent: AppSpacing.lg,
+      // Alinhado ao texto: a coluna de capas fica limpa.
+      indent: AppSpacing.lg +
+          (withCovers ? _songCoverSize + AppSpacing.md : 0),
       endIndent: AppSpacing.lg,
       color: scheme.outlineVariant,
     );
@@ -499,6 +505,7 @@ class _SongList extends ConsumerWidget {
                     song: items[i],
                     teamId: teamId,
                     filter: filter,
+                    withCover: withCovers,
                     // O realce do toque acompanha o canto do cartão.
                     borderRadius: BorderRadius.vertical(
                       top: i == 0 ? corner : Radius.zero,
@@ -518,6 +525,9 @@ class _SongList extends ConsumerWidget {
   }
 }
 
+/// Tamanho da capa quadrada em cada linha do repertório.
+const double _songCoverSize = 44;
+
 /// Uma música na lista do repertório.
 ///
 /// **O tom é uma etiqueta à direita**, como em toda lista de música do app —
@@ -534,12 +544,14 @@ class _SongRow extends StatelessWidget {
     required this.song,
     required this.teamId,
     required this.filter,
+    required this.withCover,
     this.borderRadius,
   });
 
   final Song song;
   final String teamId;
   final SongFilter filter;
+  final bool withCover;
   final BorderRadius? borderRadius;
 
   @override
@@ -569,6 +581,10 @@ class _SongRow extends StatelessWidget {
         ),
         child: Row(
           children: [
+            if (withCover) ...[
+              SongCover(youtubeUrl: song.youtubeUrl, size: _songCoverSize),
+              const SizedBox(width: AppSpacing.md),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

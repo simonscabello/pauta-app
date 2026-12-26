@@ -6,6 +6,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../shared/widgets/app_avatar_stack.dart';
 import '../../../shared/widgets/app_date_badge.dart';
 import '../../../shared/widgets/app_detail_header.dart';
 import '../../../shared/widgets/app_pressable.dart';
@@ -117,6 +118,24 @@ class CompactScheduleTile extends StatelessWidget {
             ),
           );
 
+    final people = scheduledPeopleForTile(event, membershipId);
+    final Widget? peopleStack = people.isEmpty
+        ? null
+        : Align(
+            alignment: Alignment.centerLeft,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: AppAvatarStack(
+                people: people,
+                ringColor: scheme.surfaceContainerLowest,
+                radius: 12,
+                max: 4,
+                semanticsLabel: _peopleSemanticsLabel(people),
+              ),
+            ),
+          );
+
     final trailing = Padding(
       padding: const EdgeInsets.only(top: AppSpacing.sm, right: 4),
       child: Icon(
@@ -143,7 +162,20 @@ class CompactScheduleTile extends StatelessWidget {
                   const SizedBox(width: AppSpacing.md),
                   SizedBox(width: 230, child: title),
                   const SizedBox(width: AppSpacing.lg),
-                  Expanded(child: timesText),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (detail != null) timesText,
+                        if (peopleStack != null) ...[
+                          if (detail != null)
+                            const SizedBox(height: AppSpacing.xs),
+                          peopleStack,
+                        ],
+                      ],
+                    ),
+                  ),
                   const SizedBox(width: AppSpacing.lg),
                   SizedBox(
                     width: 200,
@@ -190,6 +222,10 @@ class CompactScheduleTile extends StatelessWidget {
                             child: YouHighlight(positionNames: youPositions),
                           ),
                         ],
+                        if (peopleStack != null) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          peopleStack,
+                        ],
                         if (temEstado) ...[
                           const SizedBox(height: AppSpacing.sm),
                           ScheduleStatusLines(event: event),
@@ -203,6 +239,48 @@ class CompactScheduleTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Quem serve nesta escala, sem repetir quem acumula duas funções.
+///
+/// Quando quem abre o app está na escala, o rosto dela vem na frente para ser
+/// reconhecido de relance na pilha.
+List<({String name, String? imageUrl})> scheduledPeopleForTile(
+  Event event,
+  String membershipId,
+) {
+  final seen = <String>{};
+  final people = <({String membershipId, String name, String? imageUrl})>[];
+  for (final group in event.assignments) {
+    for (final member in group.members) {
+      if (seen.add(member.membershipId)) {
+        people.add(
+          (
+            membershipId: member.membershipId,
+            name: member.displayName,
+            imageUrl: member.avatarUrl,
+          ),
+        );
+      }
+    }
+  }
+  if (membershipId.isNotEmpty) {
+    final mine = people.indexWhere((p) => p.membershipId == membershipId);
+    if (mine > 0) {
+      people.insert(0, people.removeAt(mine));
+    }
+  }
+  return [for (final p in people) (name: p.name, imageUrl: p.imageUrl)];
+}
+
+String _peopleSemanticsLabel(List<({String name, String? imageUrl})> people) {
+  final names = [for (final p in people) p.name.trim()]
+      .where((name) => name.isNotEmpty)
+      .toList();
+  if (names.isEmpty) return '';
+  if (names.length == 1) return 'Na escala: ${names.single}';
+  final head = names.sublist(0, names.length - 1).join(', ');
+  return 'Na escala: $head e ${names.last}';
 }
 
 /// Uma data da grade que ainda não virou escala, na arrumação de

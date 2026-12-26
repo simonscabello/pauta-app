@@ -53,6 +53,7 @@ String pageTitleFor(String path) {
     ['equipe', 'participacao'] => 'Participação',
     ['equipe', 'avaliacoes'] => 'Avaliar escalas',
     ['inicio', 'elogios'] => 'Elogios',
+    ['inicio', 'notificacoes'] => 'Notificações',
     ['equipe', 'integrantes'] => 'Integrantes',
     ['equipe', 'integrantes', 'novo'] => 'Adicionar integrante',
     ['equipe', 'integrantes', 'editar'] => 'Editar integrante',
@@ -65,6 +66,7 @@ String pageTitleFor(String path) {
     ['perfil', 'ajuda'] => 'Ajuda',
     ['perfil', 'metronomo'] => 'Metrônomo',
     ['perfil', 'calendario'] => 'Escalas no calendário',
+    ['perfil', 'avisos'] => 'Escolher avisos',
     ['perfil', 'whatsapp'] => 'Avisos pelo WhatsApp',
     _ => 'Pauta',
   };

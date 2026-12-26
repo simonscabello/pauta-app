@@ -17,6 +17,7 @@ import 'package:louvor_app/features/events/domain/event_models.dart';
 import 'package:louvor_app/features/home/domain/availability_shortcut.dart';
 import 'package:louvor_app/features/home/domain/learning_songs.dart';
 import 'package:louvor_app/features/home/presentation/home_screen.dart';
+import 'package:louvor_app/features/notifications/data/notification_repository.dart';
 import 'package:louvor_app/features/onboarding/data/onboarding_repository.dart';
 import 'package:louvor_app/features/songs/data/song_repository.dart';
 import 'package:louvor_app/features/suggestions/data/suggestion_repository.dart';
@@ -418,6 +419,7 @@ Future<void> _pumpHome(
         eventsProvider.overrideWith(
           (ref, query) async => CachedValue(data: events, fromCache: false),
         ),
+        unreadNotificationsProvider.overrideWith((ref) async => 0),
         openSuggestionCountProvider.overrideWith(
           (ref, teamId) async => openSuggestions,
         ),

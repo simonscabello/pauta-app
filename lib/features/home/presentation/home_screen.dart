@@ -31,6 +31,8 @@ import '../../events/presentation/agenda_event_tile.dart';
 import '../../events/application/attendance_queue.dart';
 import '../../events/domain/event_datetime.dart';
 import '../../events/domain/event_models.dart';
+import '../../notifications/data/notification_repository.dart';
+import '../../notifications/presentation/notification_bell.dart';
 import '../../onboarding/application/tour_controller.dart';
 import '../../onboarding/data/onboarding_repository.dart';
 import '../../onboarding/domain/member_tour.dart';
@@ -220,6 +222,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 activeTeamId: teamId,
                 showTeamSwitcher: !wide,
                 trailing: [
+                  const NotificationBell(),
                   if (team.canManage && wide)
                     FilledButton.icon(
                       onPressed: () => context.push('/agenda/novo'),
@@ -324,6 +327,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       if (team.canManage) {
                         ref.invalidate(openSuggestionCountProvider(teamId));
                       }
+                      ref.invalidate(unreadNotificationsProvider);
                       ref.invalidate(myLearningSongsProvider);
                       ref.invalidate(myAvailabilityMonthProvider(teamId));
                       ref.invalidate(pendingReviewsProvider(teamId));

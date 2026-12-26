@@ -114,6 +114,7 @@ class AuthRepository {
     Patch<DateTime?>? birthDate,
     Patch<Gender?>? gender,
     bool? pushEnabled,
+    List<String>? mutedNotifications,
   }) async {
     return _patchUser({
       if (name != null) 'name': name,
@@ -122,6 +123,7 @@ class AuthRepository {
         'birthDate': birthDate.value == null ? null : dateKey(birthDate.value!),
       if (gender != null) 'gender': gender.value?.apiValue,
       if (pushEnabled != null) 'pushEnabled': pushEnabled,
+      if (mutedNotifications != null) 'mutedNotifications': mutedNotifications,
     });
   }
 
@@ -137,6 +139,7 @@ class AuthRepository {
   }) async {
     await _dio.post<void>(
       '/users/me/devices',
+      queryParameters: {'presenceActions': '1'},
       data: {'token': token, 'platform': platform},
     );
   }

@@ -65,17 +65,25 @@
     return reg && reg.scope === scope ? reg : null;
   }
 
-  async function registration() {
-    let reg = await existingPushRegistration();
-    if (!reg) reg = await navigator.serviceWorker.register(SW_URL, { scope: SW_SCOPE });
-    if (reg.active) return reg;
-    const worker = reg.installing || reg.waiting;
-    if (worker) {
-      await new Promise((resolve) => {
-        if (worker.state === 'activated') return resolve();
-        worker.addEventListener('statechange', () => {
+  async function registration(apiUrl) {
+    const url = new URL(SW_URL, document.baseURI);
+    if (apiUrl) url.searchParams.set('api', apiUrl);
+    const reg = await navigator.serviceWorker.register(url.href, { scope: SW_SCOPE });
+    // Numa atualização ainda pode haver um worker ativo com a URL antiga.
+    // Só declarar suporte depois de ativar o worker configurado por este build.
+    const worker = [reg.installing, reg.waiting, reg.active]
+      .find((candidate) => candidate && candidate.scriptURL === url.href);
+    if (!worker) throw new Error('Worker de notificações indisponível.');
+    if (worker.state !== 'activated') {
+      await new Promise((resolve, reject) => {
+        const changed = () => {
           if (worker.state === 'activated') resolve();
-        });
+          else if (worker.state === 'redundant') reject(new Error('Falha ao ativar os avisos.'));
+          else return;
+          worker.removeEventListener('statechange', changed);
+        };
+        worker.addEventListener('statechange', changed);
+        changed();
       });
     }
     return reg;
@@ -83,10 +91,10 @@
 
   // A assinatura deste navegador, em JSON, ou null sem permissão. Assina na
   // primeira vez e reaproveita depois; se a chave do servidor mudou, troca.
-  async function subscribe(publicKey) {
+  async function subscribe(publicKey, apiUrl) {
     if (!supported() || Notification.permission !== 'granted' || !publicKey) return null;
     try {
-      const reg = await registration();
+      const reg = await registration(apiUrl);
       const key = base64UrlToBytes(publicKey);
       let sub = await reg.pushManager.getSubscription();
       if (sub && !sameKey(sub.options && sub.options.applicationServerKey, key)) {
@@ -146,6 +154,8 @@
     navigator.serviceWorker.addEventListener('message', (event) => {
       if (event.data && event.data.type === 'pauta-push-tap') {
         deliver(JSON.stringify(event.data.data || {}));
+      } else if (event.data && event.data.type === 'pauta-presence-confirmed') {
+        deliver(JSON.stringify({ confirmedRoute: event.data.route }));
       }
     });
     navigator.serviceWorker.startMessages();

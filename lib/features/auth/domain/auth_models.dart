@@ -11,6 +11,7 @@ class AuthUser {
     this.gender,
     this.avatarUrl,
     this.pushEnabled = true,
+    this.mutedNotifications = const [],
   });
 
   final String id;
@@ -35,6 +36,9 @@ class AuthUser {
   /// continuaria mandando para o vazio.
   final bool pushEnabled;
 
+  /// Os tipos de aviso desligados em "Escolher avisos".
+  final List<String> mutedNotifications;
+
   /// Primeiro nome, usado nas saudacoes da interface.
   String get firstName => name.split(' ').first;
 
@@ -48,6 +52,9 @@ class AuthUser {
       gender: Gender.fromApi(json['gender'] as String?),
       avatarUrl: json['avatarUrl'] as String?,
       pushEnabled: json['pushEnabled'] as bool? ?? true,
+      mutedNotifications: [
+        ...?(json['mutedNotifications'] as List?)?.cast<String>(),
+      ],
     );
   }
 }

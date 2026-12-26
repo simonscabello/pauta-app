@@ -164,6 +164,12 @@ class ProfileScreen extends ConsumerWidget {
                         if (PushService.isSupported ||
                             PushService.needsInstallForPush)
                           const _PushNotificationsRow(),
+                        AppGroupRow(
+                          icon: AppIcons.slidersHorizontal,
+                          title: 'Escolher avisos',
+                          subtitle: 'O que toca no celular',
+                          onTap: () => context.push('/perfil/avisos'),
+                        ),
                         if (whatsApp != null && whatsApp.available)
                           AppGroupRow(
                             icon: AppIcons.chatCircle,

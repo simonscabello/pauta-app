@@ -16,6 +16,7 @@ import '../../../shared/widgets/app_group.dart';
 import '../../../shared/widgets/app_states.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/app_menu_item.dart';
+import '../../../shared/widgets/song_cover.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../events/domain/setlist_duration.dart';
 import '../../suggestions/data/suggestion_repository.dart';
@@ -498,44 +499,58 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return AppDetailHeader(
-      // O número já vai na linha dos hinários abaixo; repeti-lo no título
-      // mostrava o mesmo número duas vezes.
-      title: song.title,
-      badges: [
-        if (song.isNew)
-          const AppBadge(
-            label: 'Nova',
-            tone: AppTone.info,
-            semanticsLabel: 'A equipe está aprendendo esta música',
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Sem vídeo não há capa, e a nota vazia só tiraria espaço do título.
+        if (SongCover.thumbnailUrl(song.youtubeUrl) != null) ...[
+          SongCover(youtubeUrl: song.youtubeUrl, size: 64),
+          const SizedBox(width: AppSpacing.lg),
+        ],
+        Expanded(
+          child: AppDetailHeader(
+            // O número já vai na linha dos hinários abaixo; repeti-lo no título
+            // mostrava o mesmo número duas vezes.
+            title: song.title,
+            badges: [
+              if (song.isNew)
+                const AppBadge(
+                  label: 'Nova',
+                  tone: AppTone.info,
+                  semanticsLabel: 'A equipe está aprendendo esta música',
+                ),
+              // Aberta a partir de uma escala antiga, a música arquivada não
+              // teria como se explicar: some do repertório e continua ali.
+              if (song.isArchived)
+                const AppBadge(
+                  label: 'Arquivada',
+                  tone: AppTone.warning,
+                  semanticsLabel: 'Esta música está fora do repertório',
+                ),
+            ],
+            // Sem artista nem compositor (quase todo hino), nada: "Sem artista"
+            // em caixa alta no topo da tela não dizia nada a ninguém.
+            overline: [song.artist, song.composer]
+                    .any((part) => part != null && part.trim().isNotEmpty)
+                ? song.subtitle
+                : null,
+            lines: [
+              // Os hinários, todos: aqui é a tela da música, e a que está no
+              // Cantor Cristão e no HCC precisa mostrar os dois números -- é
+              // justamente o que a estrutura anterior não sabia dizer. A escala
+              // mostra só a principal, porque lá cabe uma.
+              if (song.hymnals.isNotEmpty)
+                Text(
+                  song.hymnals
+                      .map((ref) => '${ref.number} ${ref.name}')
+                      .join(' · '),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+            ],
           ),
-        // Aberta a partir de uma escala antiga, a música arquivada não
-        // teria como se explicar: some do repertório e continua ali.
-        if (song.isArchived)
-          const AppBadge(
-            label: 'Arquivada',
-            tone: AppTone.warning,
-            semanticsLabel: 'Esta música está fora do repertório',
-          ),
-      ],
-      // Sem artista nem compositor (quase todo hino), nada: "Sem artista" em
-      // caixa alta no topo da tela não dizia nada a ninguém.
-      overline: [song.artist, song.composer]
-              .any((part) => part != null && part.trim().isNotEmpty)
-          ? song.subtitle
-          : null,
-      lines: [
-        // Os hinários, todos: aqui é a tela da música, e a que está no Cantor
-        // Cristão e no HCC precisa mostrar os dois números -- é justamente o
-        // que a estrutura anterior não sabia dizer. A escala mostra só a
-        // principal, porque lá cabe uma.
-        if (song.hymnals.isNotEmpty)
-          Text(
-            song.hymnals.map((ref) => '${ref.number} ${ref.name}').join(' · '),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.primary,
-            ),
-          ),
+        ),
       ],
     );
   }

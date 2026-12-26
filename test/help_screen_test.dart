@@ -33,7 +33,7 @@ void main() {
   testWidgets('quem lidera ganha o tour do líder e o guia do líder',
       (tester) async {
     // Alta: as perguntas da equipe e as de quem lidera vêm antes dos guias.
-    await _pump(tester, role: 'OWNER', size: const Size(400, 4000));
+    await _pump(tester, role: 'OWNER', size: const Size(400, 4400));
 
     expect(find.text('Conhecer o Pauta, para quem lidera'), findsOneWidget);
     expect(find.text('Guia completo do líder'), findsOneWidget);

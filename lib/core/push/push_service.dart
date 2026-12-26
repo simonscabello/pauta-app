@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
+import 'dart:ui' show IsolateNameServer;
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -9,22 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
 import '../platform/web_bridge.dart';
-import '../theme/app_colors.dart';
-
-/// O canal em que o aviso aparece no Android.
-///
-/// **Precisa ser identico ao `ANDROID_CHANNEL_ID` do backend**
-/// (`push.service.ts`): id diferente faz a mensagem chegar e nao aparecer, sem
-/// erro em lugar nenhum.
-const androidChannelId = 'escalas';
-
-const _androidChannel = AndroidNotificationChannel(
-  androidChannelId,
-  'Escalas',
-  // Só a descrição tem acento: o id acima precisa bater com o backend.
-  description: 'Publicação da escala, trocas, repertório e sugestões.',
-  importance: Importance.high,
-);
+import 'presence_notification.dart';
 
 /// O que o backend manda em `data`: para onde ir e de que equipe e o assunto.
 class PushTap {
@@ -46,13 +33,13 @@ class PushTap {
   }
 }
 
-/// Recebida com o app em segundo plano ou fechado.
-///
-/// **Nao desenha nada**: quando a mensagem traz `notification`, quem desenha e
-/// o proprio Android. Este ponto de entrada existe porque o plugin exige um
-/// handler registrado.
+/// Com 'notification' o Android já desenha o aviso em segundo plano.
 @pragma('vm:entry-point')
-Future<void> firebaseBackgroundHandler(RemoteMessage message) async {}
+Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
+  if (message.notification == null) {
+    await showPushNotification(FlutterLocalNotificationsPlugin(), message);
+  }
+}
 
 /// O aparelho: permissao, canal, token e o toque que chega.
 ///
@@ -124,6 +111,15 @@ class PushService {
   /// desenhou enquanto estava aberto.
   Stream<PushTap> get onTap => _taps.stream;
 
+  final _confirmed = StreamController<String>.broadcast();
+  Stream<String> get onPresenceConfirmed => _confirmed.stream;
+  ReceivePort? _presencePort;
+
+  final _received = StreamController<void>.broadcast();
+
+  /// Chegou um aviso com o app aberto.
+  Stream<void> get onReceived => _received.stream;
+
   /// Prepara o SDK e o canal. Chamado uma vez, no boot.
   ///
   /// **Nao pede permissao** -- ver [requestPermission].
@@ -140,8 +136,9 @@ class PushService {
 
       await _plugin.initialize(
         settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@drawable/ic_stat_pauta'),
+          android: AndroidInitializationSettings('ic_stat_pauta'),
         ),
+        onDidReceiveBackgroundNotificationResponse: presenceNotificationResponse,
         onDidReceiveNotificationResponse: (response) {
           final payload = response.payload;
           if (payload == null || payload.isEmpty) return;
@@ -154,14 +151,24 @@ class PushService {
       await _plugin
           .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>()
-          ?.createNotificationChannel(_androidChannel);
+          ?.createNotificationChannel(androidChannel);
+
+      final port = _presencePort = ReceivePort();
+      IsolateNameServer.removePortNameMapping(presencePortName);
+      IsolateNameServer.registerPortWithName(port.sendPort, presencePortName);
+      port.listen((route) {
+        if (route is String) _confirmed.add(route);
+      });
 
       _messaging = FirebaseMessaging.instance;
 
       // Com o app aberto o FCM **nao desenha nada**. Sem esta linha o aviso
       // some justamente para quem esta com o app na mao -- o caso mais facil
       // de testar e o mais facil de dar como quebrado.
-      FirebaseMessaging.onMessage.listen(_showWhileOpen);
+      FirebaseMessaging.onMessage.listen((message) {
+        _received.add(null);
+        unawaited(showPushNotification(_plugin, message));
+      });
 
       FirebaseMessaging.onMessageOpenedApp.listen((message) {
         final tap = PushTap.fromData(message.data);
@@ -179,6 +186,12 @@ class PushService {
     if (kIsWeb) {
       final json = WebBridge.takeInitialPushTap();
       return json == null ? null : _tapFromJson(json);
+    }
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    final payload = launch?.notificationResponse?.payload;
+    if (launch?.didNotificationLaunchApp == true && payload != null) {
+      final tap = _tapFromJson(payload);
+      if (tap != null) return tap;
     }
     final message = await _messaging?.getInitialMessage();
     if (message == null) return null;
@@ -248,14 +261,26 @@ class PushService {
   bool get isBlockedByBrowser => kIsWeb && WebBridge.pushPermission == 'denied';
 
   void _addTapJson(String json) {
-    final tap = _tapFromJson(json);
+    final data = _decodePayload(json);
+    if (data == null) return;
+    final confirmedRoute = data['confirmedRoute'];
+    if (confirmedRoute is String) {
+      _confirmed.add(confirmedRoute);
+      return;
+    }
+    final tap = PushTap.fromData(data);
     if (tap != null) _taps.add(tap);
   }
 
   static PushTap? _tapFromJson(String json) {
+    final data = _decodePayload(json);
+    return data == null ? null : PushTap.fromData(data);
+  }
+
+  static Map<String, dynamic>? _decodePayload(String json) {
     try {
       final data = jsonDecode(json);
-      return data is Map<String, dynamic> ? PushTap.fromData(data) : null;
+      return data is Map<String, dynamic> ? data : null;
     } catch (_) {
       return null;
     }
@@ -265,28 +290,17 @@ class PushService {
       settings.authorizationStatus == AuthorizationStatus.authorized ||
       settings.authorizationStatus == AuthorizationStatus.provisional;
 
-  Future<void> _showWhileOpen(RemoteMessage message) async {
-    final notification = message.notification;
-    if (notification == null) return;
-    await _plugin.show(
-      id: notification.hashCode,
-      title: notification.title,
-      body: notification.body,
-      notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          _androidChannel.id,
-          _androidChannel.name,
-          channelDescription: _androidChannel.description,
-          importance: Importance.high,
-          priority: Priority.high,
-          color: AppColors.brandCobalt,
-        ),
-      ),
-      payload: jsonEncode(message.data),
-    );
+  void dispose() {
+    if (_presencePort != null) {
+      IsolateNameServer.removePortNameMapping(presencePortName);
+      _presencePort!.close();
+    }
+    _confirmed.close();
   }
 }
 
 final pushServiceProvider = Provider<PushService>((ref) {
-  return PushService(FlutterLocalNotificationsPlugin());
+  final service = PushService(FlutterLocalNotificationsPlugin());
+  ref.onDispose(service.dispose);
+  return service;
 });
