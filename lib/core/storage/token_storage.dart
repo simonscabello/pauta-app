@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Guarda os tokens no armazenamento seguro do sistema (Keystore no Android).
+/// Guarda os tokens no armazenamento seguro do sistema (Keystore no Android,
+/// Keychain no iPhone).
 ///
 /// Os valores ficam em cache na memoria depois da primeira leitura: no Android
 /// o plugin faz o trabalho de criptografia na thread principal, e o interceptor
@@ -107,6 +109,22 @@ class TokenStorage {
     await _writes;
     await disableBiometrics();
   }
+
+  /// O Keychain do iPhone sobrevive à desinstalação, e as preferências não:
+  /// sem a marca, a sessão guardada é de uma instalação anterior e não pode
+  /// abrir sozinha. Chamado antes de qualquer leitura.
+  Future<void> forgetPreviousInstall(SharedPreferences prefs) async {
+    if (prefs.getBool(_installedKey) ?? false) return;
+    try {
+      await clear();
+      await _storage.delete(key: _biometricOfferKey);
+      await prefs.setBool(_installedKey, true);
+    } catch (_) {
+      // Sem a marca, a próxima abertura tenta de novo.
+    }
+  }
+
+  static const _installedKey = 'installed';
 }
 
 final tokenStorageProvider = Provider<TokenStorage>((ref) {
@@ -114,6 +132,12 @@ final tokenStorageProvider = Provider<TokenStorage>((ref) {
     // `encryptedSharedPreferences: true` traz o Jetpack Security/Tink junto e
     // pesa na inicializacao. O backend padrao (chave RSA no AndroidKeyStore +
     // AES nos valores) protege o refresh token adequadamente para este MVP.
-    const FlutterSecureStorage(),
+    // No iPhone, `this_device` deixa a sessão fora do backup, como o
+    // `allowBackup="false"` do Android.
+    const FlutterSecureStorage(
+      iOptions: IOSOptions(
+        accessibility: KeychainAccessibility.unlocked_this_device,
+      ),
+    ),
   );
 });

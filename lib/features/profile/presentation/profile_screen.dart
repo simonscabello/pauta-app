@@ -354,7 +354,7 @@ class _BiometricRowState extends ConsumerState<_BiometricRow> {
 
 /// O interruptor dos avisos no celular.
 ///
-/// **Diz quando o Android esta bloqueando.** Sem isso o interruptor fica ligado,
+/// **Diz quando o sistema esta bloqueando.** Sem isso o interruptor fica ligado,
 /// nada chega, e a culpa parece ser do app -- que e o pior desfecho possivel
 /// para uma tela de configuracao.
 class _PushNotificationsRow extends ConsumerStatefulWidget {
@@ -444,7 +444,7 @@ class _PushNotificationsRowState extends ConsumerState<_PushNotificationsRow> {
           'Bloqueado neste navegador. Libere nas configurações do site '
               '(o cadeado ao lado do endereço).',
         (true, true) => 'Ligue para receber a escala e os lembretes aqui.',
-        (true, false) => 'Bloqueado nos ajustes do Android',
+        (true, false) => 'Bloqueado nos ajustes do celular',
         _ => null,
       },
       showChevron: false,

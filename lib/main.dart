@@ -7,10 +7,12 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
+import 'core/config/app_config.dart';
 import 'core/platform/keyboard_back_guard.dart';
 import 'core/push/push_coordinator.dart';
 import 'core/router/app_router.dart';
 import 'core/storage/shared_preferences_provider.dart';
+import 'core/storage/token_storage.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_controller.dart';
 import 'features/auth/presentation/splash_frame.dart';
@@ -37,11 +39,17 @@ Future<void> main() async {
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     holdSplashOpening();
   }
+  final container = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+    ],
+  );
+  if (AppConfig.isIosApp) {
+    await container.read(tokenStorageProvider).forgetPreviousInstall(prefs);
+  }
   runApp(
-    ProviderScope(
-      overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
-      ],
+    UncontrolledProviderScope(
+      container: container,
       child: const LouvorApp(),
     ),
   );
