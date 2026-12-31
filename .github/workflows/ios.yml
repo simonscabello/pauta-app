@@ -1,0 +1,176 @@
+# O app do iPhone. A máquina de desenvolvimento é Linux, então compilar, testar
+# e enviar para a App Store só acontece aqui, num macOS do GitHub.
+#
+# - Push em `develop` ou `feature/*` que mexe no iOS: compila sem assinar e roda
+#   os testes nativos. Não roda em `master`: o Railway espera os checks do
+#   commit, e um iOS vermelho seguraria a versão Web.
+# - À mão (Run workflow, com a tag): compila assinado e envia ao App Store
+#   Connect, onde a versão aparece no TestFlight.
+#
+# Segredos e variáveis, e como criar cada um sem Mac: docs/DEPLOY.md do repo
+# pauta, seção App Store.
+
+name: iOS
+
+on:
+  push:
+    branches: [develop, "feature/**"]
+    paths:
+      - "ios/**"
+      - "pubspec.*"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag a enviar para a App Store (ex.: v1.2.0)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  conferir:
+    if: github.event_name == 'push'
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          channel: stable
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+
+      - name: Compilar sem assinar
+        run: |
+          flutter build ios --release --no-codesign \
+            --dart-define=API_BASE_URL=https://api.pautalouvor.com.br
+
+      - name: Testes nativos (metrônomo)
+        run: |
+          flutter build ios --simulator --debug
+          SIM=$(xcrun simctl list devices available -j | jq -r \
+            '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner \
+            -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO
+
+  enviar:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      TAG: ${{ inputs.tag }}
+      FIREBASE_IOS_APP_ID: ${{ vars.FIREBASE_IOS_APP_ID }}
+      FIREBASE_IOS_API_KEY: ${{ vars.FIREBASE_IOS_API_KEY }}
+      ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      CERTIFICATE: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+      CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+      PROFILE: ${{ secrets.IOS_PROFILE_BASE64 }}
+    steps:
+      # Aqui, e não depois de meia hora compilando.
+      - name: Conferir segredos e variáveis
+        run: |
+          faltando=""
+          for nome in FIREBASE_IOS_APP_ID FIREBASE_IOS_API_KEY ASC_KEY_ID \
+            ASC_ISSUER_ID ASC_KEY_P8 CERTIFICATE CERTIFICATE_PASSWORD PROFILE; do
+            [ -n "${!nome}" ] || faltando="$faltando $nome"
+          done
+          if [ -n "$faltando" ]; then
+            echo "::error::Faltam (ver docs/DEPLOY.md, App Store):$faltando"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+
+      - name: Conferir se a tag bate com o pubspec
+        run: |
+          PUBSPEC=$(sed -n 's/^version:[[:space:]]*\([^+]*\).*/\1/p' pubspec.yaml)
+          if [ "v$PUBSPEC" != "$TAG" ]; then
+            echo "::error::A tag diz $TAG e o pubspec.yaml diz $PUBSPEC."
+            exit 1
+          fi
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          channel: stable
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+
+      - run: flutter analyze
+
+      - run: flutter test
+
+      - name: Preparar a assinatura
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/pauta.keychain-db"
+          SENHA=$(uuidgen)
+          security create-keychain -p "$SENHA" "$KEYCHAIN"
+          security set-keychain-settings -lut 7200 "$KEYCHAIN"
+          security unlock-keychain -p "$SENHA" "$KEYCHAIN"
+          echo "$CERTIFICATE" | base64 -D > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -f pkcs12 \
+            -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: \
+            -s -k "$SENHA" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+
+          echo "$PROFILE" | base64 -D > "$RUNNER_TEMP/pauta.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/pauta.mobileprovision" > "$RUNNER_TEMP/perfil.plist"
+          campo() { /usr/libexec/PlistBuddy -c "Print $1" "$RUNNER_TEMP/perfil.plist"; }
+          UUID=$(campo UUID)
+          NOME=$(campo Name)
+          EQUIPE=$(campo TeamIdentifier:0)
+          for pasta in "$HOME/Library/MobileDevice/Provisioning Profiles" \
+            "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$pasta"
+            cp "$RUNNER_TEMP/pauta.mobileprovision" "$pasta/$UUID.mobileprovision"
+          done
+
+          # Só o alvo Runner lê este arquivo: os pacotes dos plugins não aceitam
+          # perfil de provisionamento.
+          cat >> ios/Flutter/Release.xcconfig <<EOF
+
+          CODE_SIGN_STYLE = Manual
+          CODE_SIGN_IDENTITY = Apple Distribution
+          CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Distribution
+          DEVELOPMENT_TEAM = $EQUIPE
+          PROVISIONING_PROFILE_SPECIFIER = $NOME
+          EOF
+
+          cat > "$RUNNER_TEMP/export.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>teamID</key><string>$EQUIPE</string>
+            <key>provisioningProfiles</key>
+            <dict><key>br.com.pautalouvor.app</key><string>$UUID</string></dict>
+          </dict>
+          </plist>
+          EOF
+
+      - name: Compilar o IPA
+        run: |
+          flutter build ipa --release \
+            --export-options-plist="$RUNNER_TEMP/export.plist" \
+            --dart-define=API_BASE_URL=https://api.pautalouvor.com.br \
+            --dart-define=FIREBASE_IOS_APP_ID="$FIREBASE_IOS_APP_ID" \
+            --dart-define=FIREBASE_IOS_API_KEY="$FIREBASE_IOS_API_KEY"
+
+      - name: Enviar ao App Store Connect
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/"AuthKey_$ASC_KEY_ID.p8"
+          xcrun altool --upload-app -t ios -f build/ios/ipa/*.ipa \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"

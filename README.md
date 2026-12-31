@@ -1,8 +1,8 @@
 # Pauta — App
 
 **Pauta** — servindo em harmonia. App Flutter para a equipe ver e o líder
-montar escalas. **Um projeto, duas plataformas**: o aplicativo Android e a
-versão Web para desktop saem do mesmo código, com as mesmas regras, os mesmos
+montar escalas. **Um projeto, três plataformas**: os aplicativos de Android e
+de iPhone e a versão Web saem do mesmo código, com as mesmas regras, os mesmos
 modelos e a mesma API.
 
 O pacote Dart continua se chamando `louvor_app` e o `applicationId` do Android

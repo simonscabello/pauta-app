@@ -1,7 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Guarda os tokens no armazenamento seguro do sistema (Keystore no Android).
+/// Guarda os tokens no armazenamento seguro do sistema (Keystore no Android,
+/// Keychain no iPhone).
 ///
 /// Os valores ficam em cache na memoria depois da primeira leitura: no Android
 /// o plugin faz o trabalho de criptografia na thread principal, e o interceptor
@@ -114,6 +115,12 @@ final tokenStorageProvider = Provider<TokenStorage>((ref) {
     // `encryptedSharedPreferences: true` traz o Jetpack Security/Tink junto e
     // pesa na inicializacao. O backend padrao (chave RSA no AndroidKeyStore +
     // AES nos valores) protege o refresh token adequadamente para este MVP.
-    const FlutterSecureStorage(),
+    // No iPhone, `this_device` deixa a sessão fora do backup, como o
+    // `allowBackup="false"` do Android.
+    const FlutterSecureStorage(
+      iOptions: IOSOptions(
+        accessibility: KeychainAccessibility.unlocked_this_device,
+      ),
+    ),
   );
 });

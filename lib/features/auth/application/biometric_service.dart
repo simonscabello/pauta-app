@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth_android/local_auth_android.dart';
+import 'package:local_auth_darwin/local_auth_darwin.dart';
 
 import '../domain/biometric_texts.dart';
 
@@ -20,10 +21,20 @@ class BiometricService {
   final LocalAuthentication _auth;
 
   Future<bool> get available async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    if (kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS)) {
+      return false;
+    }
     try {
-      return await _auth.canCheckBiometrics &&
-          (await _auth.getAvailableBiometrics()).isNotEmpty;
+      // Com o Face ID bloqueado por tentativas, o plugin do iPhone diz que não
+      // há biometria. Todo iPhone com iOS 15 tem, então ali isso é bloqueio, e
+      // quem responde é o [confirm]; tratar como ausência desligava a trava no
+      // login por senha. Rosto ou digital apagados continuam "sem biometria".
+      if (!await _auth.canCheckBiometrics) {
+        return defaultTargetPlatform == TargetPlatform.iOS;
+      }
+      return (await _auth.getAvailableBiometrics()).isNotEmpty;
     } catch (_) {
       return false;
     }
@@ -39,6 +50,11 @@ class BiometricService {
             signInTitle: BiometricTexts.systemTitle,
             signInHint: BiometricTexts.systemHint,
             cancelButton: BiometricTexts.systemCancel,
+          ),
+          // Sem o botão da senha do iPhone, que o `biometricOnly` recusa.
+          IOSAuthMessages(
+            cancelButton: BiometricTexts.systemCancel,
+            localizedFallbackTitle: '',
           ),
         ],
         // Só digital/rosto: o PIN do celular abriria o app para qualquer um

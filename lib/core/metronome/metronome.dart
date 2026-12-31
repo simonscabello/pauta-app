@@ -10,8 +10,8 @@ export 'metronome_config.dart';
 
 /// O click do leitor e do metrônomo livre. Quem toca é o motor da plataforma:
 /// o nativo no Android (`android/.../MetronomeEngine.kt`, que veio do
-/// pauta-metronomo) e o de Web Audio no navegador e no iPhone
-/// (`web/pauta-web.js`).
+/// pauta-metronomo) e no iPhone (`ios/Runner/MetronomeEngine.swift`), e o de
+/// Web Audio no navegador (`web/pauta-web.js`).
 ///
 /// Os dois contam o tempo pelo relógio do áudio; aqui só vão a configuração e
 /// os comandos, e voltam o tempo que soa e a contagem, para a tela acender.

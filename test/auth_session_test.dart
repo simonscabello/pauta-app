@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth_android/local_auth_android.dart';
+import 'package:local_auth_darwin/local_auth_darwin.dart';
 import 'package:louvor_app/core/network/api_exception.dart';
 import 'package:louvor_app/core/storage/token_storage.dart';
 import 'package:louvor_app/features/auth/application/auth_controller.dart';
@@ -95,11 +96,46 @@ void main() {
 
   test('plataforma sem biometria nao mostra nem executa autenticacao',
       () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     try {
       final biometrics = BiometricService(LocalAuthentication());
       expect(await biometrics.available, isFalse);
       expect(await biometrics.confirm(), BiometricConfirmation.notConfirmed);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  test('no iPhone pede em português e sem o botão da senha', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      final auth = _FakeLocalAuth(result: true);
+      expect(
+        await BiometricService(auth).confirm(),
+        BiometricConfirmation.confirmed,
+      );
+      final ios = auth.messages!.whereType<IOSAuthMessages>().single;
+      expect(ios.cancelButton, 'Cancelar');
+      expect(ios.localizedFallbackTitle, isEmpty);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  test('Face ID bloqueado por tentativas não conta como iPhone sem biometria',
+      () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      const locked =
+          LocalAuthException(code: LocalAuthExceptionCode.biometricLockout);
+      final biometrics = BiometricService(
+        _FakeLocalAuth(error: locked, canCheck: false),
+      );
+      expect(await biometrics.available, isTrue);
+      expect(await biometrics.confirm(), BiometricConfirmation.lockedOut);
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(await biometrics.available, isFalse);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
@@ -305,10 +341,11 @@ const _user = AuthUser(
 );
 
 class _FakeLocalAuth implements LocalAuthentication {
-  _FakeLocalAuth({this.result = false, this.error});
+  _FakeLocalAuth({this.result = false, this.error, this.canCheck = true});
 
   final bool result;
   final Object? error;
+  final bool canCheck;
 
   String? localizedReason;
   Iterable<AuthMessages>? messages;
@@ -317,7 +354,7 @@ class _FakeLocalAuth implements LocalAuthentication {
   bool? persistAcrossBackgrounding;
 
   @override
-  Future<bool> get canCheckBiometrics async => true;
+  Future<bool> get canCheckBiometrics async => canCheck;
 
   @override
   Future<List<BiometricType>> getAvailableBiometrics() async =>

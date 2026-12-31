@@ -2,8 +2,8 @@ import 'package:flutter/services.dart';
 
 import 'metronome_config.dart';
 
-/// O motor nativo do Android (`android/.../MetronomeEngine.kt`). Fora do
-/// Android (testes, Android 7) o canal não responde e [supported] diz que não.
+/// O motor nativo do Android (`android/.../MetronomeEngine.kt`) e do iPhone
+/// (`ios/Runner/MetronomeEngine.swift`). Sem motor (testes, Android 7) o canal não responde e [supported] diz que não.
 const _channel = MethodChannel('pauta/metronome');
 
 void Function(int beat, int count)? _onBeat;
