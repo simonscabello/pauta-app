@@ -7,6 +7,16 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 1.2.0 — 31/12/2026
+
+### Novidades
+- **App do iPhone**, em teste antes de chegar à App Store: avisos, entrada com
+  Face ID e o metrônomo tocando com a chave de silencioso ligada.
+
+### Correções
+- Quem saía da conta e entrava de novo sem fechar o app ficava sem receber
+  avisos até a próxima abertura.
+
 ## 1.1.0 — 26/12/2026
 
 ### Novidades
