@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/application/auth_controller.dart';
@@ -35,6 +36,9 @@ class PushCoordinator {
   final Ref _ref;
 
   bool _started = false;
+
+  /// O servidor já conhece este aparelho na conta que entrou.
+  bool _registered = false;
   StreamSubscription<String>? _refreshSubscription;
   StreamSubscription<PushTap>? _tapSubscription;
   StreamSubscription<void>? _receivedSubscription;
@@ -42,7 +46,14 @@ class PushCoordinator {
   PushService get _push => _ref.read(pushServiceProvider);
 
   Future<void> _onSignedIn() async {
-    if (_started || !PushService.isSupported) return;
+    if (!PushService.isSupported) return;
+    _registered = false;
+    if (_started) {
+      // Sair esqueceu o aparelho no servidor: quem entra depois, sem fechar o
+      // app, precisa registrá-lo de novo.
+      if (_push.isReady) await registerDevice();
+      return;
+    }
     _started = true;
 
     final confirmed = _push.onPresenceConfirmed.listen((route) {
@@ -72,11 +83,20 @@ class PushCoordinator {
       }
     }
 
-    await registerDevice();
-
     _refreshSubscription ??= _push.onTokenRefresh.listen((token) {
       unawaited(_send(token));
     });
+    // Sem rede, ou com o token da Apple atrasado, o registro falha calado.
+    final lifecycle = AppLifecycleListener(
+      onResume: () {
+        final signedIn = _ref.read(authControllerProvider).status ==
+            AuthStatus.authenticated;
+        if (signedIn && !_registered) unawaited(registerDevice());
+      },
+    );
+    _ref.onDispose(lifecycle.dispose);
+    await registerDevice();
+
     _receivedSubscription ??= _push.onReceived.listen((_) {
       _ref.invalidate(unreadNotificationsProvider);
     });
@@ -94,8 +114,9 @@ class PushCoordinator {
       await _ref
           .read(authRepositoryProvider)
           .registerDevice(token: token, platform: _push.platform);
+      _registered = true;
     } catch (error) {
-      // Sem aviso e melhor do que sem app: a proxima entrada tenta de novo.
+      // Sem aviso e melhor do que sem app: a volta ao app tenta de novo.
       debugPrint('Falha ao registrar o aparelho: $error');
     }
   }

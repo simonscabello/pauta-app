@@ -749,7 +749,9 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
   /// A câmera só no aplicativo: no navegador o seletor de arquivo do próprio
   /// celular já oferece a câmera.
   static bool get _offersCamera =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
 
   Future<void> _choose(ImageSource source) async {
     setState(() => _error = null);

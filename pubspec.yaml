@@ -1,7 +1,7 @@
 name: louvor_app
 description: Pauta - sua equipe no mesmo ritmo
 publish_to: "none"
-version: 1.1.0+97
+version: 1.2.0+98
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -42,12 +42,11 @@ dependencies:
   # A 10.x nao compila neste SDK: ela estende `IconData`, que virou
   # `final class` no Flutter novo. So a 11.x corrigiu.
   font_awesome_flutter: ^11.0.0
-  # Notificacoes push. So Android neste projeto: nao ha pasta ios/, e o push
-  # na Web (VAPID + service worker) ficou de fora do v1 -- a versao Web se usa
-  # sentado na mesa, onde a agenda ja esta aberta.
+  # Notificacoes push no Android e no iPhone. Na Web e Web Push, sem Firebase
+  # (`web/push-sw.js`).
   #
   # As tres andam juntas e nenhuma e dispensavel:
-  # - firebase_core: inicializa o SDK a partir do google-services.json;
+  # - firebase_core: inicializa o SDK (no iPhone, pelas opcoes do AppConfig);
   # - firebase_messaging: token do aparelho e as mensagens que chegam;
   # - flutter_local_notifications: **com o app aberto o FCM nao desenha nada**.
   #   Sem esta, o aviso simplesmente nao aparece para quem esta com o app na
@@ -61,6 +60,8 @@ dependencies:
   # Android mostra o padrão do plugin, em inglês. Mesma versão que o
   # local_auth 3.0.2 já resolvia.
   local_auth_android: 2.2.0
+  # O mesmo para o Face ID e o Touch ID (`IOSAuthMessages`).
+  local_auth_darwin: 2.0.4
   # Mantém a tela ligada enquanto a letra está aberta (modo leitura): quem
   # canta com o celular na estante não pode ver a tela apagar no meio da
   # música. Na Web usa a Screen Wake Lock API; onde ela não existe, nada muda.
@@ -75,14 +76,17 @@ dev_dependencies:
 # O arquivo cheio atende Android antigo; foreground e monochrome preservam as
 # camadas do ícone adaptativo e o ícone temático do Android 13+. Todas as
 # imagens saem de tools/generate_brand_assets.py, que desenha a marca (a
-# mínima caligráfica) a partir da geometria. Sem pasta ios neste projeto.
+# mínima caligráfica) a partir da geometria. No iPhone o ícone sai sem
+# transparência, que a Apple recusa: o cobalto preenche os cantos.
 #
 # **O foreground já vem com a nota na safe zone.** A máscara redonda do
 # Android garante 30,6% de raio, e o gerador põe o desenho a 29%; um recuo
 # por cima encolheria a peça duas vezes.
 flutter_launcher_icons:
   android: true
-  ios: false
+  ios: true
+  remove_alpha_ios: true
+  background_color_ios: "#2448D8"
   image_path: assets/branding/pauta_icon.png
   adaptive_icon_background: "#2448D8"
   adaptive_icon_foreground: assets/branding/pauta_adaptive_foreground.png

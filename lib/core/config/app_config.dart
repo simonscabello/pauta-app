@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Configuracao injetada em tempo de build:
 ///   flutter run --dart-define=API_BASE_URL=http://192.168.0.10:3000
 ///
@@ -17,6 +19,21 @@ class AppConfig {
   /// Play atualiza sozinha, e o aviso de versão nova some.
   static const bool isPlayStore =
       String.fromEnvironment('DISTRIBUTION') == 'play';
+
+  /// O app do iPhone, que só existe pela App Store.
+  static bool get isIosApp =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// A loja atualiza o app sozinha: nada de oferecer o APK.
+  static bool get updatesByStore => isPlayStore || isIosApp;
+
+  /// O app do iPhone no Firebase (`GoogleService-Info.plist`: `GOOGLE_APP_ID` e
+  /// `API_KEY`). Não são segredo, vão dentro do app. Sem eles o iPhone fica
+  /// sem aviso, e o workflow da App Store se recusa a compilar.
+  static const String firebaseIosAppId =
+      String.fromEnvironment('FIREBASE_IOS_APP_ID');
+  static const String firebaseIosApiKey =
+      String.fromEnvironment('FIREBASE_IOS_API_KEY');
 
   /// Prefixo das rotas de negocio. /health fica fora dele.
   static const String apiUrl = '$apiBaseUrl/api/v1';

@@ -64,10 +64,13 @@ class PushService {
   /// navegador nao assina, e o aviso na Web fica desligado.
   String? _webPushKey;
 
-  /// Android (FCM) e navegador com service worker e Push API (Web Push). No
+  /// Android e iPhone (FCM) e navegador com service worker e Push API (Web Push). No
   /// iPhone, so com o Pauta adicionado a tela de inicio -- ver
   /// [needsInstallForPush]. O desktop nativo nao tem para onde entregar.
-  static bool get isSupported => _isAndroid || (kIsWeb && WebBridge.pushSupported);
+  static bool get isSupported =>
+      _isAndroid ||
+      (AppConfig.isIosApp && AppConfig.firebaseIosAppId.isNotEmpty) ||
+      (kIsWeb && WebBridge.pushSupported);
 
   /// iPhone no Safari, fora da tela de inicio: o aviso existe, mas so depois
   /// de instalar. A tela explica em vez de esconder o assunto.
@@ -89,9 +92,11 @@ class PushService {
   /// próprio para não receber o aviso de baixar o APK novo.
   String get platform => kIsWeb
       ? 'web'
-      : AppConfig.isPlayStore
-          ? 'android-play'
-          : 'android';
+      : AppConfig.isIosApp
+          ? 'ios'
+          : AppConfig.isPlayStore
+              ? 'android-play'
+              : 'android';
 
   /// Na Web, o pedido de permissao precisa nascer de um toque (o Safari
   /// recusa o que nao nasce). A tela oferece um botao em vez de perguntar
@@ -131,6 +136,10 @@ class PushService {
       return;
     }
     try {
+      if (AppConfig.isIosApp) {
+        await _initIos();
+        return;
+      }
       await Firebase.initializeApp();
       FirebaseMessaging.onBackgroundMessage(firebaseBackgroundHandler);
 
@@ -170,15 +179,44 @@ class PushService {
         unawaited(showPushNotification(_plugin, message));
       });
 
-      FirebaseMessaging.onMessageOpenedApp.listen((message) {
-        final tap = PushTap.fromData(message.data);
-        if (tap != null) _taps.add(tap);
-      });
-
+      _listenToTaps();
       _ready = true;
     } catch (error) {
       debugPrint('Push indisponivel: $error');
     }
+  }
+
+  /// No iPhone quem desenha o aviso é sempre o sistema, também com o app
+  /// aberto. O botão Confirmo fica no Android e no Chrome: aqui o toque abre a
+  /// escala.
+  Future<void> _initIos() async {
+    await Firebase.initializeApp(
+      options: const FirebaseOptions(
+        apiKey: AppConfig.firebaseIosApiKey,
+        appId: AppConfig.firebaseIosAppId,
+        messagingSenderId: '926357997565',
+        projectId: 'pauta-app-1f31b',
+        iosBundleId: 'br.com.pautalouvor.app',
+      ),
+    );
+    final messaging = _messaging = FirebaseMessaging.instance;
+    // É isto que pede o token à Apple: na abertura o plugin tenta sozinho, mas
+    // antes de o Firebase existir, e desiste.
+    await messaging.setAutoInitEnabled(true);
+    await messaging.setForegroundNotificationPresentationOptions(
+      alert: true,
+      sound: true,
+    );
+    FirebaseMessaging.onMessage.listen((_) => _received.add(null));
+    _listenToTaps();
+    _ready = true;
+  }
+
+  void _listenToTaps() {
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      final tap = PushTap.fromData(message.data);
+      if (tap != null) _taps.add(tap);
+    });
   }
 
   /// O aviso que abriu o app quando ele estava fechado.
@@ -187,18 +225,20 @@ class PushService {
       final json = WebBridge.takeInitialPushTap();
       return json == null ? null : _tapFromJson(json);
     }
-    final launch = await _plugin.getNotificationAppLaunchDetails();
-    final payload = launch?.notificationResponse?.payload;
-    if (launch?.didNotificationLaunchApp == true && payload != null) {
-      final tap = _tapFromJson(payload);
-      if (tap != null) return tap;
+    if (!AppConfig.isIosApp) {
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      final payload = launch?.notificationResponse?.payload;
+      if (launch?.didNotificationLaunchApp == true && payload != null) {
+        final tap = _tapFromJson(payload);
+        if (tap != null) return tap;
+      }
     }
     final message = await _messaging?.getInitialMessage();
     if (message == null) return null;
     return PushTap.fromData(message.data);
   }
 
-  /// Pede a permissao do Android 13+.
+  /// Pede a permissao do Android 13+ e do iPhone.
   ///
   /// **Chamada depois de a pessoa ver a primeira escala**, e nao no primeiro
   /// boot: quem ainda nao sabe o que o app faz nao tem como decidir se quer
@@ -244,6 +284,14 @@ class PushService {
     final messaging = _messaging;
     if (messaging == null) return null;
     try {
+      // No iPhone o FCM só dá o token depois do da Apple, que chega pela rede
+      // logo após a abertura. Se demorar mais, o [PushCoordinator] tenta
+      // de novo quando o app volta à frente.
+      if (AppConfig.isIosApp) {
+        for (var i = 0; i < 10 && await messaging.getAPNSToken() == null; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        }
+      }
       return await messaging.getToken();
     } catch (error) {
       debugPrint('Falha ao obter o token do aparelho: $error');

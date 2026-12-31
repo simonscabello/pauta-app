@@ -39,7 +39,7 @@ class AppUpdateBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (AppConfig.isPlayStore) return const SizedBox.shrink();
+    if (AppConfig.updatesByStore) return const SizedBox.shrink();
     final update = ref.watch(appUpdateProvider).valueOrNull;
     if (update == null || !update.updateAvailable) {
       return const SizedBox.shrink();

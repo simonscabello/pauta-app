@@ -139,7 +139,9 @@ class AuthRepository {
   }) async {
     await _dio.post<void>(
       '/users/me/devices',
-      queryParameters: {'presenceActions': '1'},
+      // Quem declara recebe a escala só com `data`, e o app desenha o botão
+      // Confirmo. No iPhone quem desenha é o sistema, e nada apareceria.
+      queryParameters: {if (platform != 'ios') 'presenceActions': '1'},
       data: {'token': token, 'platform': platform},
     );
   }
