@@ -12,6 +12,7 @@ import 'package:louvor_app/features/auth/application/biometric_service.dart';
 import 'package:louvor_app/features/auth/data/auth_repository.dart';
 import 'package:louvor_app/features/auth/domain/auth_models.dart';
 import 'package:louvor_app/features/auth/domain/biometric_texts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class MemoryStorage extends FlutterSecureStorage {
   MemoryStorage();
@@ -77,6 +78,27 @@ void main() {
     await restored.clear();
     expect(await TokenStorage(secure).readRefreshToken(), isNull);
     expect(await restored.readBiometricUserId(), isNull);
+  });
+
+  test('reinstalar no iPhone não reabre a sessão antiga', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final secure = MemoryStorage();
+    final old = TokenStorage(secure);
+    await old.save(accessToken: 'a', refreshToken: 'r');
+    await old.enableBiometrics('usuario-a');
+    await old.markBiometricOffer('usuario-a');
+
+    final storage = TokenStorage(secure);
+    await storage.forgetPreviousInstall(prefs);
+    expect(secure.values, isEmpty);
+    expect(await storage.readRefreshToken(), isNull);
+
+    // Nas aberturas seguintes a sessão fica.
+    await storage.save(accessToken: 'b', refreshToken: 'r2');
+    final reopened = TokenStorage(secure);
+    await reopened.forgetPreviousInstall(prefs);
+    expect(await reopened.readRefreshToken(), 'r2');
   });
 
   test('refresh antigo nao pode ressuscitar sessao apos logout', () async {

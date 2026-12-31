@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Guarda os tokens no armazenamento seguro do sistema (Keystore no Android,
 /// Keychain no iPhone).
@@ -108,6 +109,22 @@ class TokenStorage {
     await _writes;
     await disableBiometrics();
   }
+
+  /// O Keychain do iPhone sobrevive à desinstalação, e as preferências não:
+  /// sem a marca, a sessão guardada é de uma instalação anterior e não pode
+  /// abrir sozinha. Chamado antes de qualquer leitura.
+  Future<void> forgetPreviousInstall(SharedPreferences prefs) async {
+    if (prefs.getBool(_installedKey) ?? false) return;
+    try {
+      await clear();
+      await _storage.delete(key: _biometricOfferKey);
+      await prefs.setBool(_installedKey, true);
+    } catch (_) {
+      // Sem a marca, a próxima abertura tenta de novo.
+    }
+  }
+
+  static const _installedKey = 'installed';
 }
 
 final tokenStorageProvider = Provider<TokenStorage>((ref) {
