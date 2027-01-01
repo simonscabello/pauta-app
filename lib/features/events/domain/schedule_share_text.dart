@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../domain/event_datetime.dart';
 import '../domain/event_models.dart';
+import '../domain/setlist_blocks.dart';
 
 /// Gera o texto da escala para WhatsApp.
 ///
@@ -302,25 +303,9 @@ List<List<String>> _orderBlocks(
   List<ServiceEntry> order, {
   required String semMusica,
 }) {
-  final grupos =
-      <({String? momento, List<EventSong> musicas, EventServiceItem? item})>[];
-  for (final entry in order) {
-    switch (entry) {
-      case EventServiceItem():
-        grupos.add((momento: null, musicas: const [], item: entry));
-      case EventSong(title: ''):
-        continue;
-      case EventSong():
-        final momento = entry.momentText;
-        if (grupos.isNotEmpty &&
-            grupos.last.item == null &&
-            grupos.last.momento == momento) {
-          grupos.last.musicas.add(entry);
-        } else {
-          grupos.add((momento: momento, musicas: [entry], item: null));
-        }
-    }
-  }
+  final grupos = orderBlocks(
+    order.where((e) => e is! EventSong || e.title.isNotEmpty),
+  );
 
   return [
     for (final grupo in grupos)
@@ -330,14 +315,14 @@ List<List<String>> _orderBlocks(
               ? _bold(item.label)
               : '${_bold('${item.label}:')} ${item.note}',
         ]
-      else if (grupo.momento == null)
-        [for (final song in grupo.musicas) '* ${_songLine(song)}']
-      else if (grupo.musicas.length == 1)
-        ['${_bold('${grupo.momento}:')} ${_songLine(grupo.musicas.single)}']
+      else if (grupo.moment == null)
+        [for (final song in grupo.songs) '* ${_songLine(song)}']
+      else if (grupo.songs.length == 1)
+        ['${_bold('${grupo.moment}:')} ${_songLine(grupo.songs.single)}']
       else
         [
-          _bold('${grupo.momento}:'),
-          for (final song in grupo.musicas) '* ${_songLine(song)}',
+          _bold('${grupo.moment}:'),
+          for (final song in grupo.songs) '* ${_songLine(song)}',
         ],
     if (order.isNotEmpty && order.every((e) => e is EventServiceItem))
       [semMusica],

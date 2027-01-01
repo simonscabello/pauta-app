@@ -7,6 +7,7 @@ import '../../copilots/data/copilot_repository.dart';
 import '../../copilots/presentation/repertoire_copilot_sheet.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
@@ -40,6 +41,7 @@ import '../data/agenda_provider.dart';
 import '../data/event_repository.dart';
 import '../domain/event_models.dart';
 import '../domain/service_moments.dart';
+import '../domain/setlist_blocks.dart';
 import 'service_period.dart';
 
 /// Monta o repertório da escala, **um repertório por culto**: escolhe do
@@ -235,7 +237,10 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
 
     setState(() {
       for (final song in escolha.songs) {
-        _lista(culto.id).add(_novoItem(culto, song, moment: escolha.moment));
+        addToSetlist(
+          _lista(culto.id),
+          _novoItem(culto, song, moment: escolha.moment),
+        );
       }
     });
   }
@@ -254,7 +259,8 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
     final novas = songs.where((s) => !ja.contains(s.song.id)).toList();
     setState(() {
       for (final item in novas) {
-        _lista(culto.id).add(
+        addToSetlist(
+          _lista(culto.id),
           _novoItem(
             culto,
             item.song,
@@ -637,13 +643,9 @@ class _SetlistFormScreenState extends ConsumerState<SetlistFormScreen> {
                               onRemove: (index) => setState(
                                 () => _lista(culto.id).removeAt(index),
                               ),
-                              onReorder: (oldIndex, newIndex) => setState(() {
-                                final lista = _lista(culto.id);
-                                lista.insert(
-                                  newIndex,
-                                  lista.removeAt(oldIndex),
-                                );
-                              }),
+                              onReorder: (order) => setState(
+                                () => _porCulto[culto.id] = order,
+                              ),
                             ),
                           ],
                         ],
@@ -699,12 +701,22 @@ class _ServiceSetlist extends StatelessWidget {
   final VoidCallback? onSuggestAi;
   final ValueChanged<int> onEdit;
   final ValueChanged<int> onRemove;
-  final void Function(int oldIndex, int newIndex) onReorder;
+
+  /// A ordem nova do culto, depois de mover uma linha ou um momento.
+  final ValueChanged<List<ServiceEntry>> onReorder;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final rows = setlistRows(order);
+    final blockCount = orderBlocks(order).length;
+    final titled = rows.any((row) => row is MomentRow);
+
+    void moveBlock(int from, int to) {
+      if (to < 0 || to >= blockCount) return;
+      onReorder(moveSetlistBlock(order, from, to));
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
@@ -744,11 +756,17 @@ class _ServiceSetlist extends StatelessWidget {
               // painel que rola por dentro.
               physics: const NeverScrollableScrollPhysics(),
               buildDefaultDragHandles: false,
-              itemCount: order.length,
+              itemCount: rows.length,
               // `onReorderItem` e não `onReorder`: ele já entrega o índice
               // de destino corrigido para o item removido, e compensar à mão
               // aqui erraria por um ao arrastar para baixo.
-              onReorderItem: onReorder,
+              onReorderItem: (from, to) => switch (rows[from]) {
+                // O título não tem alça; aqui chega só o "mover" do leitor de
+                // tela, que leva o momento inteiro.
+                MomentRow(:final blockIndex) =>
+                  moveBlock(blockIndex, blockIndex + (to > from ? 1 : -1)),
+                EntryRow() => onReorder(moveSetlistEntry(order, from, to)),
+              },
               // A linha arrastada ganha a superfície do cartão: fora dele,
               // no meio do arraste, ela ficaria transparente sobre a página.
               proxyDecorator: (child, _, __) => Material(
@@ -757,45 +775,68 @@ class _ServiceSetlist extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                 child: child,
               ),
-              itemBuilder: (context, index) => Column(
-                // A chave precisa distinguir a linha, e não só a música: a
-                // mesma canção pode estar nos dois cultos, e o culto pode ter
-                // duas orações.
-                key: switch (order[index]) {
-                  final EventSong song =>
-                    ValueKey('${culto.id}:${song.songId}'),
-                  final EventServiceItem item => ObjectKey(item),
-                },
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (index > 0)
-                    Divider(
-                      height: 1,
-                      indent: AppSpacing.lg,
-                      endIndent: AppSpacing.lg,
-                      color: scheme.outlineVariant,
-                    ),
-                  switch (order[index]) {
-                    final EventSong song => _SetlistTile(
-                        song: song,
-                        // O número conta músicas: "a 3ª da noite".
-                        position: order
-                            .take(index + 1)
-                            .whereType<EventSong>()
-                            .length,
-                        index: index,
-                        onEdit: () => onEdit(index),
-                        onRemove: () => onRemove(index),
-                      ),
-                    final EventServiceItem item => _ServiceItemTile(
-                        item: item,
-                        index: index,
-                        onEdit: () => onEdit(index),
-                        onRemove: () => onRemove(index),
-                      ),
+              itemBuilder: (context, index) {
+                final row = rows[index];
+                if (row is MomentRow) {
+                  return _MomentHeader(
+                    key: ValueKey('${culto.id}:momento:${row.blockIndex}'),
+                    title: row.title,
+                    onUp: row.blockIndex > 0
+                        ? () => moveBlock(row.blockIndex, row.blockIndex - 1)
+                        : null,
+                    onDown: row.blockIndex < blockCount - 1
+                        ? () => moveBlock(row.blockIndex, row.blockIndex + 1)
+                        : null,
+                  );
+                }
+                final entry = (row as EntryRow).entry;
+                final entryIndex = order.indexOf(entry);
+                return Column(
+                  // A chave precisa distinguir a linha, e não só a música: a
+                  // mesma canção pode estar nos dois cultos, e o culto pode
+                  // ter duas orações.
+                  key: switch (entry) {
+                    EventSong() => ValueKey('${culto.id}:${entry.songId}'),
+                    EventServiceItem() => ObjectKey(entry),
                   },
-                ],
-              ),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // O título do momento já separa; a linha fina é só entre
+                    // vizinhas.
+                    if (index > 0 &&
+                        rows[index - 1] is EntryRow &&
+                        !(titled && entry is EventServiceItem))
+                      Divider(
+                        height: 1,
+                        indent: AppSpacing.lg,
+                        endIndent: AppSpacing.lg,
+                        color: scheme.outlineVariant,
+                      ),
+                    switch (entry) {
+                      EventSong() => _SetlistTile(
+                          song: entry,
+                          // O número conta músicas: "a 3ª da noite".
+                          position: order
+                              .take(entryIndex + 1)
+                              .whereType<EventSong>()
+                              .length,
+                          index: index,
+                          onEdit: () => onEdit(entryIndex),
+                          onRemove: () => onRemove(entryIndex),
+                        ),
+                      EventServiceItem() => _ServiceItemTile(
+                          item: entry,
+                          index: index,
+                          // Entre momentos, a oração é um deles; numa lista
+                          // sem momento, alinha com as músicas.
+                          flush: titled,
+                          onEdit: () => onEdit(entryIndex),
+                          onRemove: () => onRemove(entryIndex),
+                        ),
+                    },
+                  ],
+                );
+              },
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -848,6 +889,68 @@ class _ServiceSetlist extends StatelessWidget {
   }
 }
 
+/// O título de um momento na montagem. As setas movem o momento inteiro, com
+/// as músicas dele: arrastar cinco linhas de uma vez não cabe na tela.
+class _MomentHeader extends StatelessWidget {
+  const _MomentHeader({
+    super.key,
+    required this.title,
+    required this.onUp,
+    required this.onDown,
+  });
+
+  final String title;
+
+  /// Nulas na ponta do culto.
+  final VoidCallback? onUp;
+  final VoidCallback? onDown;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Material(
+        color: scheme.surfaceContainerLow,
+        child: Padding(
+          padding: const EdgeInsets.only(
+            left: AppSpacing.lg,
+            right: AppSpacing.xs,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: AppColors.sectionLabel(scheme),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Subir $title',
+                icon: const Icon(AppIcons.caretUp, size: 20),
+                onPressed: onUp,
+              ),
+              IconButton(
+                tooltip: 'Descer $title',
+                icon: const Icon(AppIcons.caretDown, size: 20),
+                onPressed: onDown,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Os ajustes ainda vazios de uma música da escala, na ordem da folha.
 List<String> _faltando(EventSong song, bool hasKey) => [
       if (!hasKey) 'tom',
@@ -876,7 +979,7 @@ class _SetlistTile extends StatelessWidget {
     final scheme = theme.colorScheme;
 
     final hasKey = song.key != null && song.key!.isNotEmpty;
-    final largeText = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final largeText = MediaQuery.textScalerOf(context).scale(10) > 11;
     final keyBadge = AppBadge(
       label: song.key ?? '',
       tone: song.hasCustomKey ? AppTone.primary : AppTone.neutral,
@@ -886,7 +989,6 @@ class _SetlistTile extends StatelessWidget {
     );
     final details = [
       if (song.hymnal != null) song.hymnal!.label,
-      if (song.momentText != null) song.momentText!,
       if (song.artist != null && song.artist!.isNotEmpty) song.artist!,
     ].join(' · ');
 
@@ -935,7 +1037,7 @@ class _SetlistTile extends StatelessWidget {
                           children: [
                             Text(
                               song.title,
-                              maxLines: 2,
+                              maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleSmall,
                             ),
@@ -957,8 +1059,8 @@ class _SetlistTile extends StatelessWidget {
                       ],
                     ],
                   ),
-                  // "314 CC · Dízimos e Ofertas". O hinário abre a linha
-                  // porque é o que identifica a música ("ninguém pede Pão da
+                  // "314 CC · Cantor Cristão"; o momento é o título do trecho. O
+                  // hinário abre a linha porque é o que identifica a música ("ninguém pede Pão da
                   // Vida, pede 142"), e o que não existe simplesmente não
                   // aparece -- nenhum "—" de campo vazio.
                   if (details.isNotEmpty)
@@ -1031,12 +1133,17 @@ class _ServiceItemTile extends StatelessWidget {
   const _ServiceItemTile({
     required this.item,
     required this.index,
+    required this.flush,
     required this.onEdit,
     required this.onRemove,
   });
 
   final EventServiceItem item;
   final int index;
+
+  /// Com a faixa e o alinhamento dos títulos de momento, para não parecer
+  /// parte do momento de cima.
+  final bool flush;
   final VoidCallback onEdit;
   final VoidCallback onRemove;
 
@@ -1045,7 +1152,7 @@ class _ServiceItemTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return InkWell(
+    final tile = InkWell(
       onTap: onEdit,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -1056,9 +1163,11 @@ class _ServiceItemTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SizedBox(
-              width: MediaQuery.textScalerOf(context).scale(22) + AppSpacing.sm,
-            ),
+            if (!flush)
+              SizedBox(
+                width:
+                    MediaQuery.textScalerOf(context).scale(22) + AppSpacing.sm,
+              ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1094,6 +1203,11 @@ class _ServiceItemTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+    if (!flush) return tile;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Material(color: scheme.surfaceContainerLow, child: tile),
     );
   }
 }

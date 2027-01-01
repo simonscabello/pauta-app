@@ -430,7 +430,13 @@ class _TodayCongrats extends ConsumerWidget {
       context,
       title: 'Dar parabéns',
       sendLabel: 'Dar parabéns',
-      recipients: [(id: member.id, name: member.displayName)],
+      recipients: [
+        (
+          id: member.id,
+          name: member.displayName,
+          imageUrl: member.avatarUrl,
+        ),
+      ],
       presets: birthdayPresets,
       hint: 'Feliz aniversário, ${member.displayName}!',
       onSend: (id, text) =>

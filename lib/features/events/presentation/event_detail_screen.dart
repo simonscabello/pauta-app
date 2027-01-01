@@ -6,6 +6,7 @@ import '../../../core/config/feature_flags.dart';
 import '../../../core/metronome/metronome.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/responsive/adaptive_dialog.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
@@ -45,6 +46,7 @@ import '../domain/event_datetime.dart';
 import '../domain/event_models.dart';
 import '../domain/listen_playlist.dart';
 import '../domain/schedule_share_text.dart';
+import '../domain/setlist_blocks.dart';
 import '../domain/setlist_duration.dart';
 import '../../suggestions/presentation/suggest_song_sheet.dart';
 import '../../unavailability/domain/unavailability_models.dart';
@@ -1995,6 +1997,8 @@ class _ServiceSongsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final rows = setlistRows(order);
+    final titled = rows.any((row) => row is MomentRow);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2023,16 +2027,18 @@ class _ServiceSongsSection extends StatelessWidget {
               ),
             ),
           ),
-        for (final entry in order)
-          switch (entry) {
-            EventSong() => _SongRow(
+        for (final row in rows)
+          switch (row) {
+            MomentRow(:final title) => _MomentTitle(title),
+            EntryRow(entry: final EventSong song) => _SongRow(
                 teamId: teamId,
                 eventId: eventId,
-                song: entry,
-                position: songs.indexOf(entry) + 1,
+                song: song,
+                position: songs.indexOf(song) + 1,
                 serviceSongs: songs,
               ),
-            EventServiceItem() => _ServiceItemRow(item: entry),
+            EntryRow(entry: final EventServiceItem item) =>
+              _ServiceItemRow(item: item, flush: titled),
           },
         // Modo culto: o leitor com a cifra, da primeira música em diante.
         if (songs.isNotEmpty) ...[
@@ -2101,12 +2107,41 @@ class _ServiceSongsSection extends StatelessWidget {
   }
 }
 
+/// O título de um momento, uma vez, acima das músicas dele.
+class _MomentTitle extends StatelessWidget {
+  const _MomentTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.lg),
+      child: Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: AppColors.sectionLabel(theme.colorScheme),
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Oração, avisos ou pregação entre as músicas. Sem número (ele conta músicas)
 /// e no cinza de apoio: a lista continua sendo lida pelas músicas.
 class _ServiceItemRow extends StatelessWidget {
-  const _ServiceItemRow({required this.item});
+  const _ServiceItemRow({required this.item, required this.flush});
 
   final EventServiceItem item;
+
+  /// Alinhado aos títulos de momento, quando o culto tem algum.
+  final bool flush;
 
   @override
   Widget build(BuildContext context) {
@@ -2117,11 +2152,13 @@ class _ServiceItemRow extends StatelessWidget {
       padding: EdgeInsets.only(
         // Alinhado ao título das músicas: a coluna do número mais o vão do
         // `ListTile`, que encolhe com a densidade no navegador do computador.
-        left: MediaQuery.textScalerOf(context).scale(24) +
-            AppSpacing.md +
-            theme.visualDensity.horizontal * 2,
-        top: AppSpacing.sm,
-        bottom: AppSpacing.sm,
+        left: flush
+            ? 0
+            : MediaQuery.textScalerOf(context).scale(24) +
+                AppSpacing.md +
+                theme.visualDensity.horizontal * 2,
+        top: flush ? AppSpacing.lg : AppSpacing.sm,
+        bottom: flush ? 0 : AppSpacing.sm,
       ),
       child: Text.rich(
         TextSpan(
@@ -2140,16 +2177,15 @@ class _ServiceItemRow extends StatelessWidget {
   }
 }
 
-/// A linha de apoio da música na escala: "314 CC · Dízimos e Ofertas".
+/// A linha de apoio da música na escala: "314 CC · Cantor Cristão". O momento
+/// fica no título do trecho ([_MomentTitle]).
 ///
-/// O artista continua aí, depois dos dois, e o recado por último -- a ordem é
-/// a de quem procura: identificar a música, saber quando ela entra, e só então
-/// o resto. Nulo quando nada disso existe, para o `ListTile` não abrir uma
+/// O artista vem depois do hinário, e o recado por último: identificar a
+/// música, e só então o resto. Nulo quando nada disso existe, para o `ListTile` não abrir uma
 /// segunda linha vazia.
 String? _subtitleOf(EventSong song) {
   final partes = [
     if (song.hymnal != null) song.hymnal!.label,
-    if (song.momentText != null) song.momentText!,
     if (song.artist != null && song.artist!.isNotEmpty) song.artist!,
     if (song.note != null && song.note!.isNotEmpty) song.note!,
   ];
@@ -2226,7 +2262,8 @@ class _SongRow extends ConsumerWidget {
             Flexible(
               child: Text(
                 song.title,
-                maxLines: 1,
+                // Em uma linha, "Graças Dou por Minha V…" não dizia qual era.
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 // O peso da tela de editar as músicas (12/2026): o nome é o
                 // que se procura na lista.
@@ -2243,11 +2280,11 @@ class _SongRow extends ConsumerWidget {
             ],
           ],
         ),
-        // "314 CC · Dízimos e Ofertas" -- discreto e compacto, na linha de
+        // "314 CC · Cantor Cristão" -- discreto e compacto, na linha de
         // apoio. O hinário identifica a música (a igreja pede "314", não
-        // "Estou Seguro"); o momento diz em que ponto do culto ela entra.
+        // "Estou Seguro").
         //
-        // **Sem placeholder.** A música que não tem hinário nem momento não
+        // **Sem placeholder.** A música que não tem hinário nem artista não
         // ganha um traço no lugar: a maioria das linhas é assim, e um marcador
         // de vazio em cada uma seria mais tinta que as próprias músicas.
         subtitle: _subtitleOf(song) == null

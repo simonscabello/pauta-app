@@ -6,6 +6,7 @@ import '../../../core/responsive/adaptive_dialog.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_status_colors.dart';
+import '../../../shared/widgets/app_avatar.dart';
 import '../../../shared/widgets/app_feedback.dart';
 import '../../../shared/widgets/app_labeled_field.dart';
 import '../../../shared/widgets/app_menu_item.dart';
@@ -15,13 +16,16 @@ import '../../../shared/widgets/report_content_sheet.dart';
 import '../data/kudo_repository.dart';
 import '../domain/kudo.dart';
 
+/// A quem dá para mandar o elogio.
+typedef KudoRecipient = ({String id, String name, String? imageUrl});
+
 /// Abre a folha de escrever o elogio. Com mais de um [recipients], a pessoa
 /// escolhe a quem; com um só, ele vem escolhido. Devolve `true` se mandou.
 Future<bool> showKudoComposeSheet(
   BuildContext context, {
   required String title,
   required String sendLabel,
-  required List<({String id, String name})> recipients,
+  required List<KudoRecipient> recipients,
   required List<String> presets,
   required String hint,
   required Future<void> Function(String recipientId, String text) onSend,
@@ -53,7 +57,7 @@ class _ComposeSheet extends StatefulWidget {
 
   final String title;
   final String sendLabel;
-  final List<({String id, String name})> recipients;
+  final List<KudoRecipient> recipients;
   final List<String> presets;
   final String hint;
   final Future<void> Function(String recipientId, String text) onSend;
@@ -129,33 +133,14 @@ class _ComposeSheetState extends State<_ComposeSheet> {
               const SizedBox(height: AppSpacing.lg),
               AppLabeledField(
                 label: 'Para quem',
-                child: Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    for (final r in widget.recipients)
-                      ChoiceChip(
-                        label: Text(r.name),
-                        selected: _recipient == r.id,
-                        onSelected: (_) => setState(() => _recipient = r.id),
-                      ),
-                  ],
+                child: _RecipientGrid(
+                  recipients: widget.recipients,
+                  selected: _recipient,
+                  onSelected: (id) => setState(() => _recipient = id),
                 ),
               ),
             ],
             const SizedBox(height: AppSpacing.lg),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (final preset in widget.presets)
-                  ActionChip(
-                    label: Text(preset),
-                    onPressed: () => setState(() => _text.text = preset),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
             AppLabeledField(
               label: 'Mensagem',
               child: TextField(
@@ -166,6 +151,23 @@ class _ComposeSheetState extends State<_ComposeSheet> {
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(hintText: widget.hint),
               ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Ou toque numa frase pronta',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              children: [
+                for (final preset in widget.presets)
+                  ActionChip(
+                    label: Text(preset),
+                    padding: const EdgeInsets.all(AppSpacing.xs),
+                    onPressed: () => setState(() => _text.text = preset),
+                  ),
+              ],
             ),
             if (_error != null) ...[
               const SizedBox(height: AppSpacing.md),
@@ -183,6 +185,111 @@ class _ComposeSheetState extends State<_ComposeSheet> {
               onPressed: _send,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Quem serviu na escala, em colunas: o rosto e o nome embaixo. Em chips de
+/// larguras diferentes, as pessoas se confundiam com as frases prontas.
+class _RecipientGrid extends StatelessWidget {
+  const _RecipientGrid({
+    required this.recipients,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<KudoRecipient> recipients;
+  final String? selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final minWidth = MediaQuery.textScalerOf(context).scale(70);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = (constraints.maxWidth ~/ minWidth).clamp(2, 5);
+        return Wrap(
+          runSpacing: AppSpacing.sm,
+          children: [
+            for (final person in recipients)
+              SizedBox(
+                width: constraints.maxWidth / columns,
+                child: _RecipientTile(
+                  person: person,
+                  selected: person.id == selected,
+                  onTap: () => onSelected(person.id),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _RecipientTile extends StatelessWidget {
+  const _RecipientTile({
+    required this.person,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final KudoRecipient person;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 2,
+            vertical: AppSpacing.xs,
+          ),
+          child: Column(
+            children: [
+              // O fio existe sempre, transparente: escolher não empurra o
+              // nome.
+              Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    width: 3,
+                    color: selected ? scheme.primary : Colors.transparent,
+                  ),
+                ),
+                child: AppAvatar(
+                  name: person.name,
+                  imageUrl: person.imageUrl,
+                  radius: 24,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                person.name,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: selected ? scheme.primary : scheme.onSurface,
+                  fontWeight: selected ? FontWeight.w700 : null,
+                  letterSpacing: 0,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
