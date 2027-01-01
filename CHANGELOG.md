@@ -7,7 +7,7 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
-## Próxima versão
+## 1.3.0 — 01/01/2027
 
 ### Melhorias
 - **Músicas da escala separadas por momento**: cada momento é um título com as
