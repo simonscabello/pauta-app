@@ -19,6 +19,9 @@ import 'package:timezone/data/latest.dart' as tzdata;
 /// Na equipe por dia, nada disso muda.
 const _fuso = 'America/Sao_Paulo';
 
+/// O título traz o ano quando ele não é o corrente.
+final _ano = DateTime.now().year == 2026 ? '' : ' de 2026';
+
 /// Quarta-feira, meio-dia em São Paulo.
 final _quarta = DateTime.utc(2026, 9, 2, 15);
 
@@ -135,7 +138,7 @@ void main() {
       expect(escala.serviceTag, 'Culto das 18h');
       expect(
         escala.dateAndTitle,
-        'Domingo, 6 de setembro · Culto das 18h',
+        'Domingo, 6 de setembro$_ano · Culto das 18h',
       );
       expect(ScheduleFacts.of(escala, _fuso).times, 'Culto das 18h');
       expect(
@@ -147,7 +150,7 @@ void main() {
     test('por dia: a hora limpa, como sempre', () {
       final escala = _escala('Culto', '21:00', mode: 'DAY');
       expect(escala.serviceTag, isNull);
-      expect(escala.dateAndTitle, 'Domingo, 6 de setembro');
+      expect(escala.dateAndTitle, 'Domingo, 6 de setembro$_ano');
       expect(ScheduleFacts.of(escala, _fuso).times, '18:00');
     });
   });

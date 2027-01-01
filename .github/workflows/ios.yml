@@ -106,7 +106,8 @@ jobs:
 
       - run: flutter pub get --enforce-lockfile
 
-      - run: flutter analyze
+      # Só o nosso código: no Mac o Flutter copia os plugins para `build/ios`.
+      - run: flutter analyze lib test
 
       - run: flutter test
 

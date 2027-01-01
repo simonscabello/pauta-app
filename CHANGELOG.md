@@ -7,6 +7,19 @@ com o push em `master`. A mais recente vem primeiro.
 As mudanças de servidor que acompanham cada versão estão no `CHANGELOG.md`
 do `pauta-api`.
 
+## 1.3.0 — 01/01/2027
+
+### Melhorias
+- **Músicas da escala separadas por momento**: cada momento é um título com as
+  músicas dele. Ao editar, arraste a música para mudar a ordem ou passá-la
+  para outro momento, e use as setas para mover o momento inteiro.
+- A folha de Elogiar mostra as pessoas com o rosto, em colunas, e as frases
+  prontas embaixo da mensagem.
+
+### Correções
+- Com a letra do celular maior, a hora não quebra mais em Cultos da igreja, e
+  o nome da música aparece em até três linhas na escala.
+
 ## 1.2.0 — 31/12/2026
 
 ### Novidades

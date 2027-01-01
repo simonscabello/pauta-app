@@ -70,9 +70,9 @@ class EventKudosSection extends ConsumerWidget {
     EventKudos data,
     VoidCallback reload,
   ) async {
-    final names = {
+    final people = {
       for (final group in event.assignments)
-        for (final m in group.members) m.membershipId: m.displayName,
+        for (final m in group.members) m.membershipId: m,
     };
     final sent = await showKudoComposeSheet(
       context,
@@ -80,7 +80,8 @@ class EventKudosSection extends ConsumerWidget {
       sendLabel: 'Mandar elogio',
       recipients: [
         for (final id in data.recipients)
-          if (names[id] != null) (id: id, name: names[id]!),
+          if (people[id] case final m?)
+            (id: id, name: m.displayName, imageUrl: m.avatarUrl),
       ],
       presets: kudoPresets,
       hint: 'Obrigado pela guitarra de domingo',

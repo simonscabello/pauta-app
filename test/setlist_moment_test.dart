@@ -105,13 +105,24 @@ void main() {
     );
   }
 
-  testWidgets('a linha mostra "314 CC · Dízimos e Ofertas"', (tester) async {
+  testWidgets('o momento é o título do trecho, e a linha fica com o hinário',
+      (tester) async {
     await tester.pumpWidget(repertorio());
 
-    expect(
-      find.textContaining('314 CC · Dízimos e Ofertas'),
-      findsOneWidget,
-    );
+    expect(find.text('Dízimos e Ofertas'), findsOneWidget);
+    expect(find.text('314 CC'), findsOneWidget);
+  });
+
+  testWidgets('a seta desce o momento inteiro', (tester) async {
+    await tester.pumpWidget(repertorio());
+    double y(String texto) => tester.getTopLeft(find.text(texto)).dy;
+    expect(y('Estou Seguro'), lessThan(y('Alfa e Ômega')));
+
+    await tester.tap(find.byTooltip('Descer Dízimos e Ofertas'));
+    await tester.pumpAndSettle();
+
+    expect(y('Alfa e Ômega'), lessThan(y('Dízimos e Ofertas')));
+    expect(y('Dízimos e Ofertas'), lessThan(y('Estou Seguro')));
   });
 
   testWidgets('a música sem hinário e sem momento não ganha placeholder', (
@@ -119,10 +130,10 @@ void main() {
   ) async {
     await tester.pumpWidget(repertorio());
 
-    // A linha de apoio dela é só o tom. Nada de "—" nem de "Sem momento": a
-    // maioria das músicas de uma escala é assim.
+    // A linha de apoio dela é só o tom, sem "—". "Sem momento" é o título do
+    // trecho, uma vez, porque outra música do culto tem momento.
     expect(find.widgetWithText(AppBadge, 'A'), findsOneWidget);
-    expect(find.textContaining('Sem momento'), findsNothing);
+    expect(find.text('Sem momento'), findsOneWidget);
   });
 
   testWidgets('a folha da linha oferece os momentos, e nenhum vem marcado', (

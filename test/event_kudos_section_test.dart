@@ -42,6 +42,13 @@ void main() {
             'note': null,
             'isRegisteredForPosition': true,
           },
+          {
+            'id': 'a2',
+            'membershipId': 'm-ana',
+            'displayName': 'Ana',
+            'note': null,
+            'isRegisteredForPosition': true,
+          },
         ],
       },
     ],
@@ -92,6 +99,34 @@ void main() {
       find.text('Agradeça a quem serviu com você nesta escala.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a folha escolhe a pessoa e a frase pronta preenche o campo',
+      (tester) async {
+    await pump(
+      tester,
+      const EventKudos(
+        remaining: 3,
+        recipients: ['m-joao', 'm-ana'],
+        kudos: [],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Elogiar'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('João'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.text('João')),
+      isSemantics(isButton: true, isSelected: true),
+    );
+
+    await tester.ensureVisible(find.text('Tocou demais'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tocou demais'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Tocou demais'), findsOneWidget);
   });
 
   testWidgets('todos já elogiados: o elogio fica, o botão sai', (tester) async {

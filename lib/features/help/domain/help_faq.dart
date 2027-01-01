@@ -420,6 +420,13 @@ const leaderHelpFaq = <FaqEntry>[
         '**Compartilhar escala**.',
   ),
   FaqEntry(
+    question: 'Como mudo a ordem das músicas e dos momentos?',
+    answer: 'Nas músicas da escala, elas ficam separadas por momento. Arraste '
+        'a música pela alça para mudar a ordem; solta embaixo de outro '
+        'momento, ela passa a ser dele. As setas ao lado do nome do momento '
+        'sobem ou descem o momento inteiro, com as músicas.',
+  ),
+  FaqEntry(
     question: 'Como uso as mesmas músicas de manhã e à noite?',
     answer: 'Nas músicas da escala, monte o primeiro culto. No culto que '
         'ficou vazio aparece **Copiar de Manhã**: as músicas vêm na mesma '

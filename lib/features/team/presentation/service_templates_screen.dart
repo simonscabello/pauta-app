@@ -326,12 +326,12 @@ class _TemplateRow extends StatelessWidget {
         // azul-marca uma informação puramente factual, repetida em toda linha da
         // grade. Em algarismos tabulares as horas caem na mesma vertical, que é o
         // que se quer numa grade semanal.
-        leading: SizedBox(
-          width: 58,
-          child: Text(
-            template.timeLabel,
-            style: AppTypography.time(context),
-          ),
+        // Sem largura fixa: em 58 a hora quebrava em "08:3" e "0" com a fonte
+        // maior. Os algarismos tabulares já dão a mesma largura a todas.
+        leading: Text(
+          template.timeLabel,
+          softWrap: false,
+          style: AppTypography.time(context),
         ),
         title: Text(template.label, style: theme.textTheme.titleSmall),
         // Sem lixeira em toda linha: remover é raro e mora na folha de edição.
